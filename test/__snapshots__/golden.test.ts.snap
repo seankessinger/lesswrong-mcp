@@ -813,7 +813,7 @@ exports[`golden outputs > golden get_feed frontpage 1`] = `
   "text": "get_feed — frontpage
 Request: feed frontpage · limit 3 · an approximation of the logged-out home page's post list: the site's "hot" ranking with its default settings, pinned posts first, posts over about 90 days old and event posts excluded
 Position: items 1–3
-Notes: Approximates a first-time logged-out visitor's home page: the site shows its welcome post and 2 curated posts (pinned first, then newest) above its list and leaves them out of it; this list can include them. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
+Notes: Approximates a first-time logged-out visitor's home page: the site shows its welcome post and 2 curated posts (pinned first, then newest) above its list and leaves them out of it; this list can include those curated posts. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "Open Thread: Autumn 2026" — "Open Thread Host" (user_slug open-thread-host) · post_id openThreadPost001 · 2026-10-01 · karma 14 (9 votes) · ~64 comments · LW only
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
@@ -828,7 +828,7 @@ exports[`golden outputs > golden get_feed frontpage af_only 1`] = `
   "text": "get_feed — frontpage
 Request: feed frontpage · af_only true · limit 3 · an approximation of the logged-out home page's post list: the site's "hot" ranking with its default settings, pinned posts first, posts over about 90 days old and event posts excluded
 Position: items 1–2
-Notes: Approximates a first-time logged-out visitor's home page: the site shows its welcome post and 2 curated posts (pinned first, then newest) above its list and leaves them out of it; this list can include them. ~ marks the site's own counters, which can differ from what is listed. af_only kept 2 of the 6 posts checked; continue with the cursor. karma is LessWrong's; AF karma is the Alignment Forum's.
+Notes: Approximates a first-time logged-out visitor's home page: the site shows its welcome post and 2 curated posts (pinned first, then newest) above its list and leaves them out of it; this list can include those curated posts. ~ marks the site's own counters, which can differ from what is listed. af_only kept 2 of the 6 posts checked; continue with the cursor. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
 • "Cat-Belling Problems" — "Eliezer Yudkowsky" · post_id SwYBLQvo8MddDcCwz · 2026-03-10 · karma 85 (17 votes) · ~116 comments · AF karma 31 · curated 2026-03-12
@@ -1935,7 +1935,7 @@ exports[`golden outputs > golden get_reactions comment 1`] = `
   "isError": false,
   "text": "get_reactions — comment reactsCmnt0000001
 Request: comment → comment_id reactsCmnt0000001 (AF) by "paulfchristiano" (user_slug paulfchristiano) on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)
-Notes: Reactors and likers are as of the item's last vote. karma is LessWrong's; AF karma is the Alignment Forum's.
+Notes: Reactor and liker names are each vote's snapshot. karma is LessWrong's; AF karma is the Alignment Forum's.
 karma 299 (120 votes) · AF karma 87 (40 AF votes) · agreement +45 (30 agreement votes)
 Reactions:
   disagree 2 — added by "Alice" (user_slug alice); seconded by "Bob" (user_slug bob), account not publicly visible; disputed by "Carol" (user_slug carol) · on: "the first lethality"
@@ -1951,7 +1951,7 @@ exports[`golden outputs > golden get_reactions continuation 1`] = `
   "text": "get_reactions — comment manyReactsCmnt001
 Request: comment → comment_id manyReactsCmnt001 (LW only) by "Alice" (user_slug alice) on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)
 Position: reactions 0–50 %
-Notes: Reactors and likers are as of the item's last vote.
+Notes: Reactor and liker names are each vote's snapshot.
 karma 50 (30 votes) · LW only
 Reactions:
   react01 1 — added by "Alice" (user_slug alice) · on: "Passage 1 that readers anchored this reaction to, with enough words to fill a line. with enough words to fill a line. with enough words to fill a line. with enough words to fill a line."
@@ -1985,7 +1985,7 @@ exports[`golden outputs > golden get_reactions continuation 2`] = `
   "text": "get_reactions — comment manyReactsCmnt001
 Request: comment → comment_id manyReactsCmnt001 (LW only) by "Alice" (user_slug alice) on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)
 Position: reactions 50–100 %
-Notes: Reactors and likers are as of the item's last vote.
+Notes: Reactor and liker names are each vote's snapshot.
 Reactions of comment manyReactsCmnt001 (continued)
 … react21 1 — added by "Alice" (user_slug alice) · on: "Passage 21 that readers anchored this reaction to, with enough words to fill a line. with enough words to fill a line. with enough words to fill a line. with enough words to fill a line."
   react22 1 — added by "Alice" (user_slug alice) · on: "Passage 22 that readers anchored this reaction to, with enough words to fill a line. with enough words to fill a line. with enough words to fill a line. with enough words to fill a line."
@@ -2016,7 +2016,7 @@ exports[`golden outputs > golden get_reactions lens slug 1`] = `
   "isError": false,
   "text": "get_reactions — lens "Introduction" of "Inner Alignment"
 Request: tag → "Inner Alignment" (tag_slug inner-alignment, tag_id innerAlignTag0001) · lens_slug inner-alignment-intro of page "Inner Alignment"
-Notes: Reactors and likers are as of the item's last vote.
+Notes: Reactor and liker names are each vote's snapshot.
 lens score 5 (3 votes) · likes 1: "Carol" (user_slug carol)
 Reactions: none.
 End of results.",
@@ -2060,7 +2060,7 @@ exports[`golden outputs > golden get_reactions post slug 1`] = `
   "isError": false,
   "text": "get_reactions — post "A Post Readers Reacted To"
 Request: post → "A Post Readers Reacted To" (post_id reactsPost0000001) by "Eliezer Yudkowsky"
-Notes: Reactors and likers are as of the item's last vote. karma is LessWrong's; AF karma is the Alignment Forum's.
+Notes: Reactor and liker names are each vote's snapshot. karma is LessWrong's; AF karma is the Alignment Forum's.
 karma 104 (61 votes) · AF karma 40 (17 AF votes)
 Reactions:
   insightful 1 — added by "Alice" (user_slug alice) · on: "the key claim"
@@ -2073,7 +2073,7 @@ exports[`golden outputs > golden get_reactions wiki page 1`] = `
   "isError": false,
   "text": "get_reactions — wiki page "Inner Alignment"
 Request: tag → "Inner Alignment" (tag_slug inner-alignment, tag_id innerAlignTag0001)
-Notes: Reactors and likers are as of the item's last vote.
+Notes: Reactor and liker names are each vote's snapshot.
 page score 31 (23 votes) · likes 4: "Alice" (user_slug alice), "Bob" (user_slug bob), account not publicly visible, 1 unnamed
 Reactions:
   important 1 — added by "Bob" (user_slug bob)
@@ -2324,7 +2324,7 @@ exports[`golden outputs > golden get_tag example 6 1`] = `
   "isError": false,
   "text": "get_tag — "Interpretability (ML & AI)"
 Request: tag → "Interpretability (ML & AI)" (tag_slug interpretability-ml-and-ai, tag_id 56yXXrcxRjrQs6z9R) · sort top (default) · limit 10 (default)
-Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not listed. Events and meetups aren't listed here; they open by id and can appear in search. ~ marks the site's own counters, which can differ from what is listed.
+Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. Events and meetups aren't listed here; they open by id and can appear in search. ~ marks the site's own counters, which can differ from what is listed.
 Wiki page "Interpretability (ML & AI)" · tag_slug interpretability-ml-and-ai · tag_id 56yXXrcxRjrQs6z9R · https://www.lesswrong.com/w/interpretability-ml-and-ai
 Page type: tag · parent: "AI" (tag_slug ai) · subtags: "Sparse Autoencoders" (tag_slug sparse-autoencoders), "Admin Subtag" (tag_slug admin-subtag, admin-only (left off posts and out of search)) · likes 23 · about 1,137 posts (the forum's count) · 3 discussion comments (get_comments {tag: "interpretability-ml-and-ai"}) · last updated 2025-03-01, as the site dates it (wiki text now v1.6.0)
 Lenses: none
@@ -2395,7 +2395,7 @@ exports[`golden outputs > golden get_tag long text 1`] = `
   "text": "get_tag — "Long page"
 Request: tag → "Long page" (tag_slug long-wiki-page, tag_id LongWikiPage00001) · sort top (default) · limit 10 (default)
 Position: text 1–5 %
-Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not listed. Events and meetups aren't listed here; they open by id and can appear in search. ~ marks the site's own counters, which can differ from what is listed.
+Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. Events and meetups aren't listed here; they open by id and can appear in search. ~ marks the site's own counters, which can differ from what is listed.
 Wiki page "Long page" · tag_slug long-wiki-page · tag_id LongWikiPage00001 · https://www.lesswrong.com/w/long-wiki-page
 Page type: tag · likes 0 · 0 discussion comments · last updated 2025-01-01, as the site dates it (wiki text now v1.0.0)
 Lenses: none
@@ -2739,10 +2739,8 @@ Paragraph 164 of the long page has a few more words in it.
 Paragraph 165 of the long page has a few more words in it.
 
 Paragraph 166 of the long page has a few more words in it.
-
-Paragraph 167 of the long page has a few more words in it.
 --- end text 000102 ---
-[… continues: about 36,829 more words; use the cursor]
+[… continues: about 36,842 more words; use the cursor]
 More available: call get_tag with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: text from 5 %).",
 }
 `;
@@ -2755,6 +2753,8 @@ Request: tag → "Long page" (tag_slug long-wiki-page, tag_id LongWikiPage00001)
 Position: text 5–8 %
 Wiki page "Long page" · tag_slug long-wiki-page · tag_id LongWikiPage00001 · https://www.lesswrong.com/w/long-wiki-page
 --- begin text 131415 (wiki, v1.0.0, edited 2025-01-01; written by forum users) ---
+Paragraph 167 of the long page has a few more words in it.
+
 Paragraph 168 of the long page has a few more words in it.
 
 Paragraph 169 of the long page has a few more words in it.
@@ -2916,10 +2916,8 @@ Paragraph 246 of the long page has a few more words in it.
 Paragraph 247 of the long page has a few more words in it.
 
 Paragraph 248 of the long page has a few more words in it.
-
-Paragraph 249 of the long page has a few more words in it.
 --- end text 131415 ---
-[… continues: about 35,763 more words; use the cursor]
+[… continues: about 35,776 more words; use the cursor]
 More available: call get_tag with cursor "c_FhcYGRobHB0eHyAhIiMkJQ" (next: text from 8 %).",
 }
 `;
@@ -2929,7 +2927,7 @@ exports[`golden outputs > golden get_tag match 1`] = `
   "isError": false,
   "text": "get_tag — "Interpretability (ML & AI)"
 Request: tag → "Interpretability (ML & AI)" (tag_slug interpretability-ml-and-ai, tag_id 56yXXrcxRjrQs6z9R) · match "interpretability" · sort top (default) · limit 10 (default)
-Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not listed. Events and meetups aren't listed here; they open by id and can appear in search. ~ marks the site's own counters, which can differ from what is listed.
+Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. Events and meetups aren't listed here; they open by id and can appear in search. ~ marks the site's own counters, which can differ from what is listed.
 Wiki page "Interpretability (ML & AI)" · tag_slug interpretability-ml-and-ai · tag_id 56yXXrcxRjrQs6z9R · https://www.lesswrong.com/w/interpretability-ml-and-ai
 Page type: tag · parent: "AI" (tag_slug ai) · subtags: "Sparse Autoencoders" (tag_slug sparse-autoencoders), "Admin Subtag" (tag_slug admin-subtag, admin-only (left off posts and out of search)) · likes 23 · about 1,137 posts (the forum's count) · 3 discussion comments (get_comments {tag: "interpretability-ml-and-ai"}) · last updated 2025-03-01, as the site dates it (wiki text now v1.6.0)
 Lenses: none
@@ -3428,7 +3426,7 @@ exports[`golden outputs > golden list_posts empty 1`] = `
   "isError": false,
   "text": "list_posts — posts by "Eliezer Yudkowsky" tagged "AI"
 Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469) · tag → "AI" (tag_slug ai, tag_id sYm3HiWcfZvrGu3ui) · date_from 2019-01-01T00:00:00.000Z · date_to 2019-12-31T23:59:59.999Z · sort top · limit 10 (default)
-Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not listed. Events and meetups aren't listed here; they open by id and can appear in search.
+Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. Events and meetups aren't listed here; they open by id and can appear in search.
 No posts match: by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky), tagged "AI" (tag_slug ai), posted 2019-01-01 to 2019-12-31 UTC. Widen date_from/date_to; or add query, or use search, for untagged posts.
 End of results.",
 }
@@ -3440,7 +3438,7 @@ exports[`golden outputs > golden list_posts example 3 1`] = `
   "text": "list_posts — posts by "Eliezer Yudkowsky" tagged "Interpretability (ML & AI)"
 Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469) · tag → "Interpretability (ML & AI)" (tag_slug interpretability-ml-and-ai, tag_id 56yXXrcxRjrQs6z9R) · date_from 2024-01-01T00:00:00.000Z · date_to 2024-12-31T23:59:59.999Z · query "interpretability" · sort top · limit 20
 Position: posts 1–4 · untagged matches 1–2
-Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not listed. ~ marks the site's own counters, which can differ from what is listed. Search knows only primary authors; coauthored posts are missed. Events and meetups aren't listed here; they open by id and can appear in search.
+Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. ~ marks the site's own counters, which can differ from what is listed. Search knows only primary authors; coauthored posts are missed. Events and meetups aren't listed here; they open by id and can appear in search.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "Title ey2024Post0000001" · post_id ey2024Post0000001 · 2024-05-01 · karma 90 (612 votes) · ~717 comments · LW only
   > An excerpt.
@@ -3465,7 +3463,7 @@ exports[`golden outputs > golden list_posts example 3 tagged part 1`] = `
   "text": "list_posts — posts by "Eliezer Yudkowsky" tagged "Interpretability (ML & AI)"
 Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469) · tag → "Interpretability (ML & AI)" (tag_slug interpretability-ml-and-ai, tag_id 56yXXrcxRjrQs6z9R) · date_from 2024-01-01T00:00:00.000Z · date_to 2024-12-31T23:59:59.999Z · sort top · limit 10 (default)
 Position: posts 1–4
-Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not listed. ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search.
+Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "Title ey2024Post0000001" · post_id ey2024Post0000001 · 2024-05-01 · karma 90 (612 votes) · ~717 comments · LW only
   > An excerpt.
@@ -3517,7 +3515,7 @@ exports[`golden outputs > golden list_posts tag top 1`] = `
   "text": "list_posts — posts tagged "Interpretability (ML & AI)"
 Request: tag → "Interpretability (ML & AI)" (tag_slug interpretability-ml-and-ai, tag_id 56yXXrcxRjrQs6z9R) · sort top (default) · limit 10 (default)
 Position: posts 1–10
-Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not listed. ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search.
+Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 about 1,137 posts (the forum's count)
 • "Title tagRow00000000000" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000000 · 2024-05-01 · karma 200 (612 votes) · ~717 comments · LW only
@@ -3550,7 +3548,7 @@ exports[`golden outputs > golden list_posts tag top 2`] = `
   "text": "list_posts — posts tagged "Interpretability (ML & AI)"
 Request: tag → "Interpretability (ML & AI)" (tag_slug interpretability-ml-and-ai, tag_id 56yXXrcxRjrQs6z9R) · sort top (default) · limit 10 (default)
 Position: posts 11–20
-Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not listed. ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search.
+Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "Title tagRow00000000010" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000010 · 2024-05-01 · karma 190 (612 votes) · ~717 comments · LW only
   > An excerpt.

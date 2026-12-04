@@ -116,7 +116,7 @@ describe("get_post", () => {
   });
   it("C-PRE2019 a post from before the 2019 import gets the snapshot note, by its date, not by its legacy flag", async () => {
     expect((await get({ post: "pwLastPost0000001", include_body: false })).out.text).toContain("Texts before 13 Feb 2019 exist only as");
-    expect((await get({ post: "uMQ3cqWDPHhjtiesc", include_body: false })).out.text).not.toContain("Texts from before 13 February 2019");
+    expect((await get({ post: "uMQ3cqWDPHhjtiesc", include_body: false })).out.text).not.toContain("Texts before 13 Feb 2019");
   });
   it("§7.7 a pre-2009 legacy post says it was originally on Overcoming Bias", async () => {
     expect((await get({ post: "obPost00000000001", include_body: false })).out.text).toContain("originally on Overcoming Bias");

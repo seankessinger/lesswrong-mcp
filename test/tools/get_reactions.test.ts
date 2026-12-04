@@ -11,7 +11,7 @@ import { gqlEntry, manyReactionsEntries, rawCommentList, rawMdocRef, rawPostFull
 import { loadFamilies, type FixtureEntry } from "../support/fixtures";
 
 const h0 = () => createHarness({ families: ["posts", "comments", "tags", "users"], extra: manyReactionsEntries() });
-const NOTE = "Notes: Reactors and likers are as of the item's last vote.";
+const NOTE = "Notes: Reactor and liker names are each vote's snapshot.";
 const NOTE_AF = `${NOTE} karma is LessWrong's; AF karma is the Alignment Forum's.`;
 const AGI = '"AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)';
 
