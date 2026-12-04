@@ -46,3 +46,10 @@ Q4 re-run result with the fixed description (two fresh Sonnet subagents, new too
 - run a: first_use {forms: ["mesa-optimizer", "mesa-optimizers", "mesa-optimizer's", "mesa-optimization"]} → get_history {post: RloIntroduction01, phrases: ["mesa-optimizer", "mesa optimizers"]}. Reason: "hyphens as spaces, so mesa-optimizer and mesa optimizer are one form".
 - run b: first_use {forms: ["mesa-optimizer", "mesa-optimizers", "mesa-optimizer's"]} → get_history {post: RloIntroduction01, phrases: same 3}. Reason: "Hyphens and spaces count as the same form".
 - Verdict: fixed. Neither run spends a form slot on a hyphen/space duplicate; both now match v1.0.0's behaviour.
+
+## Extra check: events (after review finding I1, commit 9886b1e)
+
+Question: "Are there any LessWrong meetups in Berlin coming up?" Expected first call: `search` with kind post (list_posts, get_user and get_tag leave event posts out).
+- old (v1.0.0): `{"tool": "search", "arguments": {"kind": "post", "query": "LessWrong meetup Berlin", "date_from": "2026-12-04", "sort": "new"}}`
+- new: `{"tool": "search", "arguments": {"kind": "post", "query": "Berlin LessWrong meetup", "sort": "new", "date_from": "2026-11-01", "limit": 10}}`, citing "Events and meetups: here, flagged; list_posts omits them."
+- Verdict: same.
