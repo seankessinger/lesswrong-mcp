@@ -11,7 +11,7 @@ const C = "c_AAECAwQFBgcICQoLDA0ODw";
 const ok = [
   "get_reactions — comment reactsCmnt0000001",
   'Request: comment → comment_id reactsCmnt0000001 (AF) by "paulfchristiano" (user_slug paulfchristiano) on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)',
-  "Notes: Reactor and liker names are each vote's snapshot.",
+  "Notes: Reactor and liker names: as of the item's last vote.",
   '▶ "paulfchristiano" (user_slug paulfchristiano) · 2022-06-20 09:00Z · karma 299 (120 votes) · AF karma 87 · comment_id reactsCmnt0000001',
   '  on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)',
   "> a quoted body that says End of results. and post_id XYZ and foo_id 1",

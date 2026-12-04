@@ -1935,7 +1935,7 @@ exports[`golden outputs > golden get_reactions comment 1`] = `
   "isError": false,
   "text": "get_reactions — comment reactsCmnt0000001
 Request: comment → comment_id reactsCmnt0000001 (AF) by "paulfchristiano" (user_slug paulfchristiano) on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)
-Notes: Reactor and liker names are each vote's snapshot. karma is LessWrong's; AF karma is the Alignment Forum's.
+Notes: Reactor and liker names: as of the item's last vote. karma is LessWrong's; AF karma is the Alignment Forum's.
 karma 299 (120 votes) · AF karma 87 (40 AF votes) · agreement +45 (30 agreement votes)
 Reactions:
   disagree 2 — added by "Alice" (user_slug alice); seconded by "Bob" (user_slug bob), account not publicly visible; disputed by "Carol" (user_slug carol) · on: "the first lethality"
@@ -1951,7 +1951,7 @@ exports[`golden outputs > golden get_reactions continuation 1`] = `
   "text": "get_reactions — comment manyReactsCmnt001
 Request: comment → comment_id manyReactsCmnt001 (LW only) by "Alice" (user_slug alice) on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)
 Position: reactions 0–50 %
-Notes: Reactor and liker names are each vote's snapshot.
+Notes: Reactor and liker names: as of the item's last vote.
 karma 50 (30 votes) · LW only
 Reactions:
   react01 1 — added by "Alice" (user_slug alice) · on: "Passage 1 that readers anchored this reaction to, with enough words to fill a line. with enough words to fill a line. with enough words to fill a line. with enough words to fill a line."
@@ -1985,7 +1985,7 @@ exports[`golden outputs > golden get_reactions continuation 2`] = `
   "text": "get_reactions — comment manyReactsCmnt001
 Request: comment → comment_id manyReactsCmnt001 (LW only) by "Alice" (user_slug alice) on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)
 Position: reactions 50–100 %
-Notes: Reactor and liker names are each vote's snapshot.
+Notes: Reactor and liker names: as of the item's last vote.
 Reactions of comment manyReactsCmnt001 (continued)
 … react21 1 — added by "Alice" (user_slug alice) · on: "Passage 21 that readers anchored this reaction to, with enough words to fill a line. with enough words to fill a line. with enough words to fill a line. with enough words to fill a line."
   react22 1 — added by "Alice" (user_slug alice) · on: "Passage 22 that readers anchored this reaction to, with enough words to fill a line. with enough words to fill a line. with enough words to fill a line. with enough words to fill a line."
@@ -2016,7 +2016,7 @@ exports[`golden outputs > golden get_reactions lens slug 1`] = `
   "isError": false,
   "text": "get_reactions — lens "Introduction" of "Inner Alignment"
 Request: tag → "Inner Alignment" (tag_slug inner-alignment, tag_id innerAlignTag0001) · lens_slug inner-alignment-intro of page "Inner Alignment"
-Notes: Reactor and liker names are each vote's snapshot.
+Notes: Reactor and liker names: as of the item's last vote.
 lens score 5 (3 votes) · likes 1: "Carol" (user_slug carol)
 Reactions: none.
 End of results.",
@@ -2060,7 +2060,7 @@ exports[`golden outputs > golden get_reactions post slug 1`] = `
   "isError": false,
   "text": "get_reactions — post "A Post Readers Reacted To"
 Request: post → "A Post Readers Reacted To" (post_id reactsPost0000001) by "Eliezer Yudkowsky"
-Notes: Reactor and liker names are each vote's snapshot. karma is LessWrong's; AF karma is the Alignment Forum's.
+Notes: Reactor and liker names: as of the item's last vote. karma is LessWrong's; AF karma is the Alignment Forum's.
 karma 104 (61 votes) · AF karma 40 (17 AF votes)
 Reactions:
   insightful 1 — added by "Alice" (user_slug alice) · on: "the key claim"
@@ -2073,7 +2073,7 @@ exports[`golden outputs > golden get_reactions wiki page 1`] = `
   "isError": false,
   "text": "get_reactions — wiki page "Inner Alignment"
 Request: tag → "Inner Alignment" (tag_slug inner-alignment, tag_id innerAlignTag0001)
-Notes: Reactor and liker names are each vote's snapshot.
+Notes: Reactor and liker names: as of the item's last vote.
 page score 31 (23 votes) · likes 4: "Alice" (user_slug alice), "Bob" (user_slug bob), account not publicly visible, 1 unnamed
 Reactions:
   important 1 — added by "Bob" (user_slug bob)

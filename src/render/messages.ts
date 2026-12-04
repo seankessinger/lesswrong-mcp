@@ -58,7 +58,7 @@ export const CAVEAT: Readonly<Record<Exclude<CaveatId, "C-STALE-CACHE">, string>
   "C-COAUTHOR-SEARCH": "Search knows only primary authors; coauthored posts are missed.",
   "C-TAGGED": "Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list.",
   "C-PRE2019": "Texts before 13 Feb 2019 exist only as a Feb-2019 import snapshot dated to first posting; earlier wording and edits are lost.",
-  "C-REACT-SNAPSHOT": "Reactor and liker names are each vote's snapshot.",
+  "C-REACT-SNAPSHOT": "Reactor and liker names: as of the item's last vote.",
   "C-FRONTPAGE-APPROX": "Approximates a first-time logged-out visitor's home page: the site shows its welcome post and 2 curated posts (pinned first, then newest) above its list and leaves them out of it; this list can include those curated posts.",
   "C-DEPTH": "This server reads to about the 2,000th result in this order.",
   "C-DRIFT": "Order can shift between pages as votes arrive.",
