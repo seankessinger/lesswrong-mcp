@@ -76,7 +76,7 @@ describe("config constants (¶7, ¶2.3, ¶3.6, ¶3.7, D12, D13)", () => {
 
   it("¶3.7 budget, shares and caps", () => {
     expect(CONFIG.render).toEqual({
-      fill: 0.95, shares: { outline: 0.25, signals: 0.15, replyMap: 0.25 }, getTagTextMinShare: 0.4,
+      fill: 0.95, shares: { outline: 0.25, signals: 0.15, replyMap: 0.25 }, getTagTextMinShare: 0.4, getCommentsSmallPage: { below: 10_000, outlineShare: 0.15 },
       listCommentCapTokens: 1500, bioCapTokens: 3000, excerptChars: 280, sequenceExcerptChars: 200, bioCardChars: 150,
       signalsMax: 10, cruxMax: 10, mindChangeMax: 10, reactsShown: 6, replyBackIdsMax: 5,
       caps: { name: 60, title: 300, snippet: 300, reactQuote: 200, signalQuote: 100, message: 200, version: 40 },

@@ -935,11 +935,12 @@ const shownCount = (c: Consumed): number => c.items + (c.sliceTo === undefined ?
  * One outline line per ranked thread none of whose comments was printed, in rank order. Pure. A root's author prints by name only
  * when an item shown whole printed them in full (`namesAfter(c.items)`; a cut item, the Request line and the blocks introduce no
  * one here), and no other person of that name is named on the page or in the outline (each outline line's author is seen first).
+ * Its share is `getCommentsSmallPage.outlineShare` below that `max_tokens`, else `shares.outline`.
  */
-function outlineOf(v: View, sort: CommentSort, postAf: boolean, namesAfter: (whole: number) => NameRegistry): TrailingBlock {
+function outlineOf(v: View, sort: CommentSort, postAf: boolean, namesAfter: (whole: number) => NameRegistry, maxTokens: number): TrailingBlock {
   return {
     title: `Other threads (by ${rankedByDate(sort, v.ranked) ? "date" : sort}):`,
-    share: CONFIG.render.shares.outline,
+    share: maxTokens < CONFIG.render.getCommentsSmallPage.below ? CONFIG.render.getCommentsSmallPage.outlineShare : CONFIG.render.shares.outline,
     lines: (c) => {
       const printed = new Set(v.slots.slice(0, shownCount(c)).map((s) => s.rt.thread.rootId));
       const rest = v.ranked.filter((rt) => !printed.has(rt.thread.rootId));
@@ -1180,7 +1181,7 @@ async function discussionPage(input: PageInput, maxTokens: number, ctx: CallCont
   const allowance = chainAllowance(maxTokens);
   const pageWith = (s: Scope, rotated: boolean, lead: number): ThreadsBuilt => {
     const v = viewOf(forest, s, ask.limit, start);
-    return threadsPage(frame, v, s, ask, start, postAf, marker, rotated, { text: v.from > 0 ? start?.data.chain ?? allowance : lead, lead });
+    return threadsPage(frame, v, s, ask, start, postAf, marker, rotated, { text: v.from > 0 ? start?.data.chain ?? allowance : lead, lead }, maxTokens);
   };
   let pageScope = scope;
   let rotated = fromTarget;
@@ -1215,7 +1216,7 @@ type ThreadsBuilt = Built & { slots: number; chained: boolean };
  * every cursor of the page keeps. `chain`: the `↑` allowances of the first item; a cursor that resumes inside it keeps `chain.text`.
  */
 function threadsPage(
-  f: Frame, v: View, scope: Scope, ask: Ask, start: Start | undefined, postAf: boolean, marker: Marker, fromTarget: boolean, chain: Chain,
+  f: Frame, v: View, scope: Scope, ask: Ask, start: Start | undefined, postAf: boolean, marker: Marker, fromTarget: boolean, chain: Chain, maxTokens: number,
 ): ThreadsBuilt {
   const { items, outlineNames } = itemsOf(v, postAf, marker, chain, f.seed);
   const target = scope.target;
@@ -1278,7 +1279,7 @@ function threadsPage(
     tool: TOOL, subject: f.title, request: f.request, ...(position !== undefined && { position }), oneItem,
     notes: f.notesOf(v.forest, true), head: f.headOf(v.forest, scope, v.drift),
     ...(f.blocks.length > 0 && { blocks: f.blocks }), items,
-    ...(first && target === undefined && { trailing: outlineOf(v, ask.sort, postAf, outlineNames) }),
+    ...(first && target === undefined && { trailing: outlineOf(v, ask.sort, postAf, outlineNames, maxTokens) }),
   };
   const firstSlot = v.slots[0];
   return {

@@ -498,14 +498,7 @@ T18 · "Writer Two" · comment_id tcThread000000017 · karma 23 · not on AF · 
 T19 · "Writer Three" · comment_id tcThread000000018 · karma 22 · not on AF · 1 comment · contested 5 · 2023-05-19 · "Invented remark number 19: a short paragraph of plain words…"
 T20 · "Writer Four" · comment_id tcThread000000019 · karma 21 · not on AF · 1 comment · contested 5 · 2023-05-20 · "Invented remark number 20: a short paragraph of plain words…"
 T21 · "Writer Five" · comment_id tcThread000000020 · karma 20 · not on AF · 1 comment · contested 5 · 2023-05-21 · "Invented remark number 21: a short paragraph of plain words…"
-T22 · "Writer Six" · comment_id tcThread000000021 · karma 19 · not on AF · 1 comment · contested 5 · 2023-05-22 · "Invented remark number 22: a short paragraph of plain words…"
-T23 · "Writer Seven" · comment_id tcThread000000022 · karma 18 · not on AF · 1 comment · contested 5 · 2023-05-23 · "Invented remark number 23: a short paragraph of plain words…"
-T24 · "Writer Eight" · comment_id tcThread000000023 · karma 17 · not on AF · 1 comment · contested 5 · 2023-05-24 · "Invented remark number 24: a short paragraph of plain words…"
-T25 · "Writer One" · comment_id tcThread000000024 · karma 16 · not on AF · 1 comment · contested 5 · 2023-05-25 · "Invented remark number 25: a short paragraph of plain words…"
-T26 · "Writer Two" · comment_id tcThread000000025 · karma 15 · not on AF · 1 comment · 2023-05-26 · "Invented remark number 26: a short paragraph of plain words…"
-T27 · "Writer Three" · comment_id tcThread000000026 · karma 14 · not on AF · 1 comment · 2023-05-27 · "Invented remark number 27: a short paragraph of plain words…"
-T28 · "Writer Four" · comment_id tcThread000000027 · karma 13 · not on AF · 1 comment · 2023-05-28 · "Invented remark number 28: a short paragraph of plain words…"
-and 12 more
+and 19 more
 More available: call get_comments with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: disagreement signals from line 7).",
 }
 `;

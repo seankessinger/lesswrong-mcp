@@ -110,6 +110,7 @@ export const CONFIG = deepFreeze({
     fill: 0.95,                      // pages are filled to at most this share of max_tokens
     shares: { outline: 0.25, signals: 0.15, replyMap: 0.25 },
     getTagTextMinShare: 0.4,
+    getCommentsSmallPage: { below: 10_000, outlineShare: 0.15 }, // get_comments below this max_tokens: the "Other threads" outline's share (shares.outline elsewhere)
     listCommentCapTokens: 1500,
     bioCapTokens: 3000,
     excerptChars: 280,
