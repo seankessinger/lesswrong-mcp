@@ -60,10 +60,34 @@ describe("checkNamesOnce", () => {
   it("accepts a page that introduces before shortening", () => {
     expect(checkNamesOnce(good)).toEqual([]);
   });
-  it("flags a short name with no earlier full form, and listed unlabelled names", () => {
-    const bad = '• "Ann Lee" first\nRequest: user → "Ann Lee" (user_slug ann_lee)';
-    expect(checkNamesOnce(bad)).toHaveLength(1);
-    expect(checkNamesOnce('• "Ann Lee" only')).toEqual([]);
-    expect(checkNamesOnce('• "Ann Lee" only', ["Ann Lee"])).toHaveLength(1);
+  it("flags a short name with no earlier full form, in every person and tag slot", () => {
+    expect(checkNamesOnce('• "T" — "Ann Lee" (user_slug ann)\n  tags (relevance): "Ann Lee" (tag_slug x)')).toEqual([]);
+    const bad = '• "T" — "Ann Lee" (user_slug ann_lee)\n  x\n• "U" — "Bob"\n  y\nRequest: user → "Ann Lee" (user_slug ann_lee)';
+    expect(checkNamesOnce(bad)).toEqual(['short name "Bob" has no labelled full form before it']);
+    // short before its full form
+    expect(checkNamesOnce('• "T" — "Ann Lee"\nRequest: user → "Ann Lee" (user_slug ann_lee)')).toHaveLength(1);
+  });
+  it("catches never-introduced names in compact records, comment headers, outlines, revisions and tag lists", () => {
+    const cases = [
+      '• "T" — "A" (user_slug a), "B" +7 · post_id X · tags "Tg" (tag_slug t), "Tg2"',
+      '▶ "Zoe" · 2024-01-01 12:00 · karma 3 · comment_id c1',
+      '▶ T1 · "Zoe" · 2024-01-01 12:00 · comment_id c1',
+      '## T1 · root by "Zoe" · comment_id c1',
+      'T1 · "Zoe" · comment_id c1 · karma 3',
+      '• revision_id r · v2 · 2024 · by "Zoe"',
+      '  tags (relevance): "Tg" (tag_slug t), "Tg2" (tag_slug t2), "Tg3"',
+    ];
+    expect(checkNamesOnce(cases[0]!).sort()).toEqual(['short name "B" has no labelled full form before it', 'short name "Tg2" has no labelled full form before it']);
+    for (const c of cases.slice(1)) expect(checkNamesOnce(c), c).toHaveLength(1);
+  });
+  it("accepts a repeated author after introduction and never treats post titles as names", () => {
+    const page = [
+      '• "Ann Lee Is Wrong" — "Ann Lee" (user_slug ann) · post_id X',
+      '• "Ann Lee" — "Bob" (user_slug bob)',
+      '▶ "Ann Lee" · 2024-01-01 12:00 · comment_id c1',
+      '## T1 · root by "Bob" · comment_id c2',
+    ].join("\n");
+    expect(checkNamesOnce(page)).toEqual([]);
+    expect(checkNamesOnce('1. "Just A Title" — no one\n  "Just A Title" again')).toEqual([]);
   });
 });
