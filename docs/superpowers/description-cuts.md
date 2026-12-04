@@ -4,7 +4,7 @@ Rule (spec change 7): a description keeps what chooses the tool and shapes the f
 reply or error line says the same thing at the moment it matters; a sentence with no such line stays (reworded shorter
 at most). Every cut is listed here with that line and where it is printed. Wording is quoted from v1.0.0.
 
-Totals (`npm run measure -- --compare docs/superpowers/token-baseline-1.0.0.json`): descriptions 11,305 → 5,982 tokens
+Totals (`npm run measure -- --compare docs/superpowers/token-baseline-1.0.0.json`): descriptions 11,305 → 6,000 tokens
 (the branch before this change: 11,270). `FORUM_TEXT` 76 → 54 tokens (decision 4).
 
 Kinds of line used below:
@@ -28,6 +28,7 @@ result in this order" (as C-DEPTH), and `DRIFT_COMMENTS` "Order can shift betwee
 | "new and old go back without limit (site-wide lists filtered by nothing but af_only stop after 500 …)" (list_posts, list_comments) | Footer `END_DEPTH_GUARD`: "this server stops site-wide lists in date order after 500 items unless a filter other than af_only narrows them; narrow with date_from/date_to" |
 | "Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments." (search, first_use) | Note C-SEARCH, the same sentence, on every search and first_use page |
 | "Events and meetups aren't listed here; they open by id and can appear in search." (list_posts, get_user, get_tag) | Note C-EVENTS, the same sentence, on every list_posts page, every get_user reply and every get_tag page that lists posts |
+| (Fix round 1, I1) The cut left no description saying where events are found: search now says "Events and meetups: here, flagged; list_posts omits them." (replaces its cut "post results include event posts, flagged"); get_feed frontpage keeps "event posts excluded" on its Request line | Note C-EVENTS on list_posts, get_user and get_tag pages; flag `event` on search hits |
 | "Each … shows its ids, title, authors, date, karma …" field lists (search, get_post, get_comments, list_posts, list_comments, get_user, get_tag, get_sequence, list_sequences, get_history, first_use, get_links, get_reactions, list_tags) | Record: the reply shows the fields; ~ counters carry note C-COUNTER, AF karma note C-KARMA |
 | "A post the forum refuses to logged-out readers gives not_public; … login_only" (get_post, get_reactions); "other items that are not publicly visible read as not found" (get_reactions) | Error `not_public` "The forum refuses to show … to logged-out readers: it is a … that is not publicly visible." and `login_only` "This post is only visible to logged-in users; this server reads the forums logged out." (`src/errors.ts`); `not_found` "no publicly visible … has this id" |
 

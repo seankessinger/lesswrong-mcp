@@ -158,6 +158,8 @@ describe("description conformance (¶4, ¶9.3, C6)", () => {
 
 describe("S rows of the quirk ledger (¶A), by their canonical sentences", () => {
   it("Q12 S both caller bounds are inclusive (the instructions)", () => { expect(INSTRUCTIONS).toContain("date_to includes the whole day, month or year it names"); });
+  // I1: the first call for events or meetups must go to search; list_posts omits them (excludeEvents).
+  it("I1 S search: events and meetups are found here, flagged; list_posts omits them", () => has(["search"], "Events and meetups: here, flagged; list_posts omits them."));
   it("Q28 S search: unquoted words are near-OR", () => has(["search"], "with several words most but not all must match (two need only one)"));
   // first_use keeps the form rules that choose its first call: hyphens are spaces, loose forms, ASCII spellings as forms.
   it("Q29b S first_use: hyphens, punctuation inside a word, accents and ASCII spellings", () => {
