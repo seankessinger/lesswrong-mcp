@@ -3,6 +3,7 @@ import { getPostRequest2Ops } from "../../src/forum/templates/get_post";
 import { createCallContext } from "../../src/call/context";
 import { CAVEAT, CONTINUED } from "../../src/render/messages";
 import type { ProcessedBody } from "../../src/domain/markdown";
+import { longHeaderPost } from "../support/tokenFixtures";
 import { estimateTokens } from "../../src/render/budget";
 import { createHarness, expectClean, type Harness } from "../support/harness";
 import { loadFamilies, type FixtureEntry } from "../support/fixtures";
@@ -197,6 +198,32 @@ describe("get_post", () => {
     expect(m).toMatch(/^section \d+ · paragraph \d+\n> text b/m);
     expect((await h.call("get_post", { post: "outlinePost000001", section: 1, match: "x y" })).text)
       .toBe("Error (bad_input): match: can't be combined with section. Give section or match, not both.");
+  });
+  it("section and match calls print the slim header, not the full one", async () => {
+    const h = createHarness({ families: FAMS });
+    const lines = (await h.call("get_post", { post: "outlinePost000001", section: 2 })).text.split("\n");
+    const at = lines.findIndex((l) => l.startsWith("Notes:"));
+    expect(lines.slice(at + 1, at + 3)).toEqual([
+      'v1.0.0 · section 2 of 4 · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}',
+      "Outline (4): 1 A · 2 B · 3   B.1 · 4 C",
+    ]);
+    expect(lines[at + 3]).toMatch(/^--- begin text/);
+    const m = (await h.call("get_post", { post: "outlinePost000001", match: "text b" })).text;
+    expect(m).toContain('\nv1.0.0 · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}\n');
+    expect(m).not.toContain("Outline (");
+    expect(m).not.toContain("Comments: ~");
+  });
+  it("the slim header of a long-headed post stays within its caps", async () => {
+    const h = createHarness({ families: FAMS, extra: longHeaderPost() });
+    const lines = (await h.call("get_post", { post: "tcLongHeaderPost1", section: 7, max_tokens: 2000 })).text.split("\n");
+    const from = lines.findIndex((l) => l.startsWith("Notes:")) + 1;
+    const to = lines.findIndex((l) => l.startsWith("--- begin text"));
+    const header = lines.slice(from, to);
+    expect(estimateTokens(header.join("\n"))).toBeLessThanOrEqual(200);
+    const outline = header.find((l) => l.startsWith("Outline ("))!;
+    expect(estimateTokens(outline)).toBeLessThanOrEqual(150);
+    expect(outline.startsWith("Outline (30): 1 Part 1")).toBe(true);
+    expect(header.some((l) => /^(Reviews|Glossary)/.test(l))).toBe(false);
   });
   it("Q96 an empty body; a quick-takes container (no body) points to its quick takes", async () => {
     expect((await get({ post: "emptyBodyPost0001" })).out.text).toContain("This post has no body text.");

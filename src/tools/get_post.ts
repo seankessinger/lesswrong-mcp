@@ -313,6 +313,24 @@ function glossaryBlock(doc: RawPostFull, from: number): ContextBlock | undefined
   return { key: "glossary", title: "Glossary:", lines, share: CONTEXT_BLOCK_SHARE, from };
 }
 
+/** The outline of a section call's slim header is cut at this many tokens (spec §3), not at a share of the page. */
+const SECTION_OUTLINE_CAP_TOKENS = 150;
+/** Authors a slim header names, as the compact record does. */
+const SLIM_AUTHORS = 3;
+
+/**
+ * The first line of the slim header of a `section` or `match` call (spec §3): version, the section's place in the outline (a
+ * section call only), the labelled authors (the Request line's post echo has none), and the way to the full header.
+ */
+function slimHeader(rec: PostRecord, id: PublicPostId, version: string | undefined, section: { n: number; of: number } | undefined): string {
+  const shown = rec.authors.slice(0, SLIM_AUTHORS).map(personText).join(", ");
+  const rest = rec.authors.length - SLIM_AUTHORS;
+  const by = shown === "" ? undefined : `by ${shown}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
+  const parts = [`v${oneLine(version, VERSION_CAP)}`, ...(section === undefined ? [] : [`section ${fmtInt(section.n)} of ${fmtInt(section.of)}`]),
+    ...(by === undefined ? [] : [by]), `full header: get_post {post: "${id}", include_body: false}`];
+  return parts.join(SEP);
+}
+
 interface ContextInput {
   doc: RawPostFull;
   rec: PostRecord;
@@ -555,6 +573,8 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
     }
   }
 
+  // A section or match call of the first page gets the slim header (spec §3), and so no review lines or glossary.
+  const slimCall = first && body !== undefined && ask.includeBody && (ask.section !== undefined || ask.match !== undefined);
   const notes: string[] = [];
   if (first) {
     notes.push(CAVEAT["C-COUNTER"]);
@@ -564,7 +584,10 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
   }
   // The first page leads with the context lines; a continuation that shows text only says when it changed since the previous page.
   const edited = start?.version !== undefined && version !== undefined && start.version !== version;
-  const lead = first
+  // A section or match call of a readable text gets the slim header instead (spec §3).
+  const lead = slimCall && body !== undefined
+    ? [slimHeader(toPostRecord(doc), id, body.version, ask.section === undefined ? undefined : { n: ask.section, of: body.headings.length })]
+    : first
     ? contextLines({ doc, rec: toPostRecord(doc), id, ...(body !== undefined && { body }), ...(sequenceLine !== undefined && { sequenceLine }) })
     : [];
 
@@ -574,7 +597,8 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
   // Paging: the review lines and the glossary are capped blocks, the first page's from their start and a
   // continuation's from where each stopped. A continuation shows only the blocks left unfinished: the reviews when `rv`
   // was asked again (a failure is its Partial line, and the block is dropped), the glossary from request 1.
-  const blocks = [
+  // The slim header of a section or match call has neither block (`slimCall`).
+  const blocks = slimCall ? [] : [
     rv.ok ? reviewsBlock(doc, rowsOf<ReviewRow>(rv.data), resume.reviews ?? 0) : undefined,
     first || resume.glossary !== undefined ? glossaryBlock(doc, resume.glossary ?? 0) : undefined,
   ].filter((b): b is ContextBlock => b !== undefined);
@@ -625,7 +649,7 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
   });
   // The outline is shown on the first page when the text does not fit it, has more than 3 headings, or is not shown.
   const headings = body?.headings ?? [];
-  const outline = first && headings.length > 0 && (headings.length > 3 || !ask.includeBody || !fitsWhole(spec([]), maxTokens));
+  const outline = first && headings.length > 0 && !(slimCall && ask.match !== undefined) && (slimCall || headings.length > 3 || !ask.includeBody || !fitsWhole(spec([]), maxTokens));
 
   // The page ends only when the text and every block are finished. Otherwise the cursor keeps the slice stream (past the
   // last item once the text is finished) and, in its data, the line each unfinished block resumes at; `next:` names the
@@ -646,7 +670,7 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
     const nextText = pending !== undefined ? BLOCK_NEXT[pending.key](pending.at) : slice.next(c);
     return { kind: "more", tool: "get_post", cursor, next: nextText };
   };
-  return reply(spec(outline ? [textOutlineLine(headings, maxTokens)] : []), maxTokens, svc, footerFor);
+  return reply(spec(outline ? [textOutlineLine(headings, maxTokens, slimCall ? SECTION_OUTLINE_CAP_TOKENS : undefined)] : []), maxTokens, svc, footerFor);
 }
 
 /** The block indices a cursor's data holds (whole numbers only; anything else is no index). */

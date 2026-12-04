@@ -549,10 +549,10 @@ export function outlineLine(rt: RankedThread, postAf: boolean, names = NameRegis
 
 /**
  * `Outline (<n>): 1 A · 2 B · 3   B.1 …` on one line; over 25 % of the budget of `maxTokens`, only the top two levels, and
- * should even those pass it, as many of them as fit, then `…`.
+ * should even those pass it, as many of them as fit, then `…`. `capTokens` replaces that 25 % cap (get_post's slim header).
  */
-export function textOutlineLine(raw: readonly Heading[], maxTokens: number): string {
-  const cap = Math.floor(CONFIG.render.shares.outline * Math.floor(CONFIG.render.fill * maxTokens));
+export function textOutlineLine(raw: readonly Heading[], maxTokens: number, capTokens?: number): string {
+  const cap = capTokens ?? Math.floor(CONFIG.render.shares.outline * Math.floor(CONFIG.render.fill * maxTokens));
   const head = `Outline (${fmtInt(raw.length)}): `;
   // A heading is a single-line field of forum text; the indentation `outlineText` adds is the line's own.
   const headings = raw.map((h) => ({ ...h, text: oneLine(h.text, CONFIG.render.caps.title) }));

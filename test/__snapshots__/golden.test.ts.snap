@@ -1879,20 +1879,8 @@ exports[`golden outputs > golden get_post long header section 1`] = `
   "text": "get_post — "A long header on an invented subject"
 Request: post → "A long header on an invented subject" (post_id tcLongHeaderPost1) by "Writer One" · section 7 · include_body true (default)
 Notes: Numbers marked ~ are the site's own counters and can differ from what is listed.
-Post "A long header on an invented subject" — "Writer One" (user_slug tc-writer-1)
-post_id tcLongHeaderPost1 · https://www.lesswrong.com/posts/tcLongHeaderPost1/a-long-header-on-an-invented-subject
-Published 2024-04-02 · last edited 2024-04-05 (v1.4.0) · 450 words · karma 77 (41 votes) · LW only · frontpage
-Tags (relevance): "Tc Topic 4" 4 (tag_slug tc-topic-4) · "Tc Topic 8" 4 (tag_slug tc-topic-8) · "Tc Topic 12" 4 (tag_slug tc-topic-12) · "Tc Topic 3" 3 (tag_slug tc-topic-3) · "Tc Topic 7" 3 (tag_slug tc-topic-7) · "Tc Topic 11" 3 (tag_slug tc-topic-11) · +6 more
-Annual Review: 3 reviews
-Reactions: insightful 2, helpful 1 (details: get_reactions {post: "tcLongHeaderPost1"})
-Comments: ~9 (site counter) — get_comments {post: "tcLongHeaderPost1"}
+v1.4.0 · section 7 of 30 · by "Writer One" (user_slug tc-writer-1) · full header: get_post {post: "tcLongHeaderPost1", include_body: false}
 Outline (30): 1 Part 1 · 2 Part 2 · 3 Part 3 · 4 Part 4 · 5 Part 5 · 6 Part 6 · 7 Part 7 · 8 Part 8 · 9 Part 9 · 10 Part 10 · 11 Part 11 · 12 Part 12 · 13 Part 13 · 14 Part 14 · 15 Part 15 · 16 Part 16 · 17 Part 17 · 18 Part 18 · 19 Part 19 · 20 Part 20 · 21 Part 21 · 22 Part 22 · 23 Part 23 · 24 Part 24 · 25 Part 25 · 26 Part 26 · 27 Part 27 · 28 Part 28 · 29 Part 29 · 30 Part 30
-Reviews (3):
-  review (2024) by "Reviewer 1" (user_slug tc-reviewer-1) · karma 29 · comment_id tcReview000000001 (LW only)
-  review (2024) by "Reviewer 2" (user_slug tc-reviewer-2) · karma 28 · comment_id tcReview000000002 (LW only)
-  review (2024) by "Reviewer 3" (user_slug tc-reviewer-3) · karma 27 · comment_id tcReview000000003 (LW only)
-Glossary:
-  "lantern effect" — a made-up term for this fixture
 --- begin text 000102 (post_id tcLongHeaderPost1, v1.4.0, section 7; written by forum users) ---
 Part 7
 ======
@@ -1909,20 +1897,8 @@ exports[`golden outputs > golden get_post match 1`] = `
   "text": "get_post — "AGI Ruin: A List of Lethalities"
 Request: post → "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc) by "Eliezer Yudkowsky" · match "alignment" · include_body true (default)
 Notes: Numbers marked ~ are the site's own counters and can differ from what is listed. 'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score.
-Post "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)
-post_id uMQ3cqWDPHhjtiesc · https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities
-Published 2022-06-05 · last edited 2024-02-27 (v1.12.0) · 13 words · karma 1,055 (612 votes) · AF (AF karma 156, ~145 AF comments) · curated 2022-06-07 · frontpage · Best of LessWrong 2022 (ai safety, #1 of the year)
-Tags (relevance): "AI Risk" 25 (tag_slug ai-risk) · "AI" 9 (tag_slug ai)
-Annual Review: 3 reviews · final vote score 1,234.6
-Reactions: insightful 2 (details: get_reactions {post: "uMQ3cqWDPHhjtiesc"})
-Comments: ~717 (site counter) — get_comments {post: "uMQ3cqWDPHhjtiesc"}
+v1.12.0 · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "uMQ3cqWDPHhjtiesc", include_body: false}
 0 of 1 paragraphs contain "alignment".
-Reviews (3):
-  review (2022) by "Rob Bensinger" (user_slug robbb) · karma 45 · comment_id agiReview00000001 (AF)
-  review (2022) by "Second Reviewer" (user_slug second-reviewer) · karma 20 · comment_id agiReview00000002 (LW only)
-  review (2022) by "Third Reviewer" (user_slug third-reviewer) · karma 12 · comment_id agiReview00000003 (LW only)
-Glossary:
-  "mesa-optimizer" — an optimizer found by an optimizer
 End of results.",
 }
 `;
@@ -1947,10 +1923,7 @@ exports[`golden outputs > golden get_post section 1`] = `
   "text": "get_post — "A Post With Headings"
 Request: post → "A Post With Headings" (post_id outlinePost000001) by "Eliezer Yudkowsky" · section 2 · include_body true (default)
 Notes: Numbers marked ~ are the site's own counters and can differ from what is listed. 'not frontpaged' can mean a personal-blog post or a recent post that may still be frontpaged (frontpaging often takes days and can take weeks).
-Post "A Post With Headings" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)
-post_id outlinePost000001 · https://www.lesswrong.com/posts/outlinePost000001/a-post-with-headings
-Published 2023-03-01 · last edited 2023-03-01 (v1.0.0) · 12 words · karma 12 (8 votes) · LW only · not frontpaged
-Comments: ~2 (site counter) — get_comments {post: "outlinePost000001"}
+v1.0.0 · section 2 of 4 · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}
 Outline (4): 1 A · 2 B · 3   B.1 · 4 C
 --- begin text 000102 (post_id outlinePost000001, v1.0.0, section 2; written by forum users) ---
 B
