@@ -202,7 +202,9 @@ describe("get_post", () => {
   it("section and match calls print the slim header, not the full one", async () => {
     const h = createHarness({ families: FAMS });
     const lines = (await h.call("get_post", { post: "outlinePost000001", section: 2 })).text.split("\n");
-    const at = lines.findIndex((l) => l.startsWith("Notes:"));
+    // A slim page has no Notes line for this post (no figure it explains is shown), so the header follows the Request line.
+    const at = lines.findIndex((l) => l.startsWith("Request:"));
+    expect(lines[at + 1]).not.toMatch(/^Notes:/);
     expect(lines.slice(at + 1, at + 3)).toEqual([
       'v1.0.0 · section 2 of 4 · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}',
       "Outline (4): 1 A · 2 B · 3   B.1 · 4 C",
@@ -213,10 +215,31 @@ describe("get_post", () => {
     expect(m).not.toContain("Outline (");
     expect(m).not.toContain("Comments: ~");
   });
+  it("a slim header prints no note for a figure it does not show (spec §3, §6)", async () => {
+    const markdown = "# Invented part one\n\nPlain invented words.\n\n# Invented part two\n\nMore plain invented words.";
+    const extra = (id: string, postedAt: string) => gqlEntry({ root: "post", id }, { result: rawPostFull({
+      _id: id, title: "Slim notes", slug: "slim-notes", af: true, frontpageDate: null, postedAt,
+      contents: { version: "1.0.0", editedAt: postedAt, markdown },
+    }) }, "§6.4");
+    const h = createHarness({ families: FAMS, extra: [extra("slimNotesPost0001", "2024-01-01T00:00:00.000Z"), extra("slimNotesPost0002", "2010-01-01T00:00:00.000Z")] });
+    const unwanted = [CAVEAT["C-COUNTER"], CAVEAT["C-KARMA"], CAVEAT["C-FRONTPAGE"]];
+    for (const args of [{ section: 2 }, { match: "invented" }]) {
+      const t = (await h.call("get_post", { post: "slimNotesPost0001", ...args })).text;
+      expect(t).toContain("full header: get_post");
+      for (const note of unwanted) expect(t).not.toContain(note);
+      expect(t).not.toMatch(/^Notes:/m);
+      // The pre-2019 note stays: the body shown is the import snapshot.
+      const old = (await h.call("get_post", { post: "slimNotesPost0002", ...args })).text;
+      expect(old.split("\n").find((l) => l.startsWith("Notes:"))).toBe(`Notes: ${CAVEAT["C-PRE2019"]}`);
+    }
+    // The full header still prints all four.
+    const full = (await h.call("get_post", { post: "slimNotesPost0001" })).text;
+    for (const note of unwanted) expect(full).toContain(note);
+  });
   it("the slim header of a long-headed post stays within its caps", async () => {
     const h = createHarness({ families: FAMS, extra: longHeaderPost() });
     const lines = (await h.call("get_post", { post: "tcLongHeaderPost1", section: 7, max_tokens: 2000 })).text.split("\n");
-    const from = lines.findIndex((l) => l.startsWith("Notes:")) + 1;
+    const from = lines.findIndex((l) => l.startsWith("Request:")) + 1;
     const to = lines.findIndex((l) => l.startsWith("--- begin text"));
     const header = lines.slice(from, to);
     expect(estimateTokens(header.join("\n"))).toBeLessThanOrEqual(200);

@@ -577,9 +577,13 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
   const slimCall = first && body !== undefined && ask.includeBody && (ask.section !== undefined || ask.match !== undefined);
   const notes: string[] = [];
   if (first) {
-    notes.push(CAVEAT["C-COUNTER"]);
-    if (doc.af) notes.push(CAVEAT["C-KARMA"]);
-    if (doc.frontpageDate == null) notes.push(CAVEAT["C-FRONTPAGE"]);
+    // The slim header shows no counter, karma or frontpage status, so it gets none of their notes (spec §3, §6); the
+    // pre-2019 note stays, because the text shown is the import snapshot.
+    if (!slimCall) {
+      notes.push(CAVEAT["C-COUNTER"]);
+      if (doc.af) notes.push(CAVEAT["C-KARMA"]);
+      if (doc.frontpageDate == null) notes.push(CAVEAT["C-FRONTPAGE"]);
+    }
     if (Date.parse(doc.postedAt) < IMPORTED_BEFORE_MS) notes.push(CAVEAT["C-PRE2019"]);
   }
   // The first page leads with the context lines; a continuation that shows text only says when it changed since the previous page.
