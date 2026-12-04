@@ -101,6 +101,14 @@ describe("shapeViolations (¶9.3)", () => {
     expect(withLine("links: (post_id PostOne00000001, LW only) (post_id PostTwo00000002) (post_id PostThree0000003, AF)"))
       .toEqual(["ref: post_id PostTwo00000002 reference without AF or LW only"]);
   });
+  it("ref: a ` · post_id X · ` or ` · sequence_id X · ` reference outside parentheses carries AF or LW only on its line", () => {
+    const withLine = (line: string) => shapeViolations("get_reactions", reply([...okBody, line]), false, afIds);
+    expect(withLine('• "T" — "A" · post_id PostOne00000001 · 2022-06-19 · karma 3 · AF karma 2')).toEqual([]);
+    expect(withLine('  3. "T" · post_id PostOne00000001 · "A" · 2022-06-19 · LW only')).toEqual([]);
+    expect(withLine('  3. "T" · sequence_id SeqOne000000001 · AF')).toEqual([]);
+    expect(withLine('  3. "T" · post_id PostOne00000001 · "A" · 2022-06-19')).toEqual(["ref: post_id PostOne00000001 reference without AF or LW only"]);
+    expect(withLine('  3. "T" · sequence_id SeqOne000000001 · 2022-06-19')).toEqual(["ref: sequence_id SeqOne000000001 reference without AF or LW only"]);
+  });
   it("ref (¶3.5, ¶3.8.1): a parent named in `reply to …` carries AF or LW only; the status-free deleted form and a quoted title are left alone", () => {
     const withLine = (line: string) => shapeViolations("get_reactions", reply([...okBody, line]), false, afIds);
     const missing = ["ref: comment_id parentCmnt000001 reference without AF or LW only"];

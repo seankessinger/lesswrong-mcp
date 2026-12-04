@@ -1001,7 +1001,7 @@ describe("find: the best match in full, three runners-up compact, the rest minim
   /** full: the star and the record's own lines (URL); compact: one line with karma and tags; minimal: title, id, author, date. */
   const formOf = (block: string): string => {
     if (block.includes("★ best match") && block.includes("\n     https://")) return "full";
-    if (/^ {2}\d+\. "[^"]*" · post_id \w+ · "Writer One"(?: \(user_slug tc-writer-1\))? · \d{4}-\d\d-\d\d \([^)]*\)$/.test(block)) return "minimal";
+    if (/^ {2}\d+\. "[^"]*" · post_id \w+ · "Writer One"(?: \(user_slug tc-writer-1\))? · \d{4}-\d\d-\d\d · LW only \([^)]*\)$/.test(block)) return "minimal";
     if (!block.includes("\n") && / · karma \d+ \(\d+ votes\) · ~717 comments · LW only · tags /.test(block)) return "compact";
     return `unknown: ${block}`;
   };
@@ -1015,7 +1015,11 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     expect(out).not.toMatch(/call find/i);
     expect(out.endsWith("End of results.")).toBe(true);
     // The runners-up and the minimal lines keep how they matched.
-    expect(out).toContain('  5. "Lantern notes volume 1, a reply 4" · post_id tcFind1Post000004 · "Writer One" · 2024-01-14 (search; title contains the query)');
+    expect(out).toContain('  5. "Lantern notes volume 1, a reply 4" · post_id tcFind1Post000004 · "Writer One" · 2024-01-14 · LW only (search; title contains the query)');
+    // Every minimal post or sequence line carries its AF status (README: every reference shows AF or LW only).
+    const minimalLines = out.split("\n").filter((l) => / · (?:post|sequence)_id \w+ · /.test(l) && !/ — /.test(l) && !l.includes("★"));
+    expect(minimalLines.length).toBeGreaterThanOrEqual(30);
+    for (const l of minimalLines) expect(l, l).toMatch(/ · (?:AF|LW only)(?: \(|$)/);
     // One links line for the records that print no URL; the person and tags are labelled once, by the first full record.
     expect(out.split("\n").filter((l) => l.startsWith("Post links: "))).toHaveLength(1);
     expect(checkNamesOnce(out)).toEqual([]);

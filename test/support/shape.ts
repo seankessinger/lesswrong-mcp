@@ -134,6 +134,10 @@ export function shapeViolations(tool: ToolName, text: string, isError: boolean, 
       // The post rule needs a boundary after the id (no backtracking into it), and the comment rule leaves the position-labelled facts
       // of thread and reply-map lines (`comment_id X (T1 · … · AF karma 87 · …)`) to their own checks.
       for (const m of bare.matchAll(/\(post_id ([A-Za-z0-9]+)(?![A-Za-z0-9])(?!, (?:AF|LW only))/g)) add(`ref: post_id ${m[1]} reference without AF or LW only`);
+      // A compact or minimal line names its post or sequence as ` · post_id X · ` outside parentheses; its AF status is then on the same line.
+      if (!/\b(?:AF|LW only)\b/.test(bare)) {
+        for (const m of bare.matchAll(/ · (post|sequence)_id ([A-Za-z0-9]+)(?![A-Za-z0-9]) · /g)) add(`ref: ${m[1]}_id ${m[2]} reference without AF or LW only`);
+      }
       for (const m of bare.matchAll(/comment_id ([A-Za-z0-9]+) \((?!AF\)|LW only\)|[TA]\d)/g)) add(`ref: comment_id ${m[1]} reference without AF or LW only`);
       // The parent of a list-form comment (¶3.8.1) prints `reply to "<Name>" (user_slug …, comment_id X, AF | LW only)`; the quoted name
       // is already gone from `bare`, so it leaves `reply to  (`. The id needs the same no-backtracking boundary as the post rule. A deleted

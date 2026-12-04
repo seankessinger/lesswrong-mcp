@@ -36,7 +36,7 @@ import { FORUM_TEXT, LIMIT_MAX, P } from "../params/vocabulary";
 import { CAVEAT, emptyText, errorText, FLAG, fmtInt, partialLine, postLinksLine } from "../render/messages";
 import { NameRegistry, namedItems, seenAll, type Named } from "../render/names";
 import {
-  compactPostLine, counted, introduceAll, personShown, postLine, postLineNames, seqRefText, sequenceLineShown, tagCardShown, userCard, type Shown as Printed,
+  afWord, compactPostLine, counted, introduceAll, personShown, postLine, postLineNames, seqRefText, sequenceLineShown, tagCardShown, userCard, type Shown as Printed,
 } from "../render/records";
 import { day } from "../text/dates";
 import { foldForMatch, queryTermsIn, sanitizeQuery } from "../text/phrases";
@@ -1197,8 +1197,8 @@ function oneLineOf(s: Extract<Shown, { kind: "echo" | "collection" | "book" }>):
 }
 
 /**
- * A candidate as one minimal line (spec §2): `"<title>" · post_id … · <first author> · <date>` for a post, `"<name>" · user_slug … ·
- * karma N` for a person, `"<name>" · tag_slug …` for a tag or wiki page, `"<title>" · sequence_id …` for a sequence; a collection,
+ * A candidate as one minimal line (spec §2): `"<title>" · post_id … · <first author> · <date> · AF|LW only` for a post, `"<name>" · user_slug … ·
+ * karma N` for a person, `"<name>" · tag_slug …` for a tag or wiki page, `"<title>" · sequence_id … · AF|LW only` for a sequence; a collection,
  * book or echo prints its one line. The first author prints in full once per page and by name after (`names`).
  */
 export function minimalCandLine(s: Shown, names: NameRegistry): Printed {
@@ -1206,7 +1206,7 @@ export function minimalCandLine(s: Shown, names: NameRegistry): Printed {
     case "post": {
       const r = toPostRecord(s.doc);
       const author = r.authors[0] === undefined ? undefined : personShown(r.authors[0], names);
-      const fields = [inQuotes(oneLine(r.title, CONFIG.render.caps.title)), `post_id ${r.id}`, ...(author === undefined ? [] : [author.text]), day(r.postedAt)];
+      const fields = [inQuotes(oneLine(r.title, CONFIG.render.caps.title)), `post_id ${r.id}`, ...(author === undefined ? [] : [author.text]), day(r.postedAt), afWord(r.af)];
       return { text: fields.join(SEP), names: author?.names ?? names };
     }
     case "user": {
@@ -1221,7 +1221,7 @@ export function minimalCandLine(s: Shown, names: NameRegistry): Printed {
     }
     case "sequence": {
       const q = toSequenceRecord(s.doc);
-      return { text: `${inQuotes(oneLine(q.title, CONFIG.render.caps.title))}${SEP}sequence_id ${q.id}`, names };
+      return { text: [inQuotes(oneLine(q.title, CONFIG.render.caps.title)), `sequence_id ${q.id}`, afWord(q.af)].join(SEP), names };
     }
     case "echo": return { text: s.text, names: seenAll(names, s.named) };
     case "collection":
