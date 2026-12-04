@@ -11,7 +11,7 @@ const C = "c_AAECAwQFBgcICQoLDA0ODw";
 const ok = [
   "get_reactions — comment reactsCmnt0000001",
   'Request: comment → comment_id reactsCmnt0000001 (AF) by "paulfchristiano" (user_slug paulfchristiano) on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)',
-  "Notes: Reactor and liker names are as of the item's last vote.",
+  "Notes: Reactors and likers are as of the item's last vote.",
   '▶ "paulfchristiano" (user_slug paulfchristiano) · 2022-06-20 09:00Z · karma 299 (120 votes) · AF karma 87 · comment_id reactsCmnt0000001',
   '  on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)',
   "> a quoted body that says End of results. and post_id XYZ and foo_id 1",
@@ -71,10 +71,10 @@ describe("shapeViolations (¶9.3)", () => {
     for (const footer of [
       "End of results.",
       `More available: call get_reactions with cursor "${C}" (next: reactions from 40 %).`,
-      `More available: call get_reactions with cursor "${C}" (next: items 11–20). Rankings can shift between pages as votes arrive.`,
+      `More available: call get_reactions with cursor "${C}" (next: items 11–20). Order can shift between pages as votes arrive.`,
       "End of reachable results: this server reads up to about the 2,000th result in this order.",
       `Stopped early (time limit); call get_reactions with cursor "${C}" to continue.`,
-      `Stopped early (request cap); call get_reactions with cursor "${C}" to continue. Rankings can shift between pages as votes arrive.`,
+      `Stopped early (request cap); call get_reactions with cursor "${C}" to continue. Order can shift between pages as votes arrive.`,
     ]) expect(ends(footer), footer).toEqual([]);
     expect(ends(`More available: call get_post with cursor "${C}" (next: text from 5 %).`)).toEqual(["footer: names get_post instead of get_reactions"]);
     expect(ends(`Stopped early (time limit); call get_post with cursor "${C}" to continue.`)).toEqual(["footer: names get_post instead of get_reactions"]);

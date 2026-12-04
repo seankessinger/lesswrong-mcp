@@ -217,7 +217,7 @@ describe("list_posts: light scans and the untagged section", () => {
     expect(p1).toContain("post_id taggedPost00000002"); expect(p1).not.toContain("taggedPost00000003");
     expect(p1).toContain('Also found by the forum\'s search for "interpretability", not tagged "Interpretability (ML & AI)"\n');
     expect(p1).toContain("post_id moreUntagged00009"); expect(p1).not.toContain("moreUntagged00010");
-    expect(p1).toMatch(/\(next: posts 3–4\)\. Rankings can shift between pages as votes arrive\.$/);
+    expect(p1).toMatch(/\(next: posts 3–4\)\. Order can shift between pages as votes arrive\.$/);
     const p2 = (await h.call("list_posts", { cursor: /cursor "(c_[A-Za-z0-9_-]{22})"/.exec(p1)![1] })).text;
     expect(p2).toContain("post_id taggedPost00000003"); expect(p2).not.toContain("Also found by the forum's search for");
     expect(p2).toMatch(/\(next: untagged matches 11–12\)\.$/);

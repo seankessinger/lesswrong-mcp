@@ -10,7 +10,7 @@ import { loadFamilies } from "../support/fixtures";
 
 const LEAN = "zHhGa3iQBQcdSifFL";
 const FAMILIES = ["posts", "comments", "tags", "revisions", "users"] as const;
-const CHANGE = "Change counts are the forum's own.";
+const CHANGE = "Change counts: the forum's own.";
 const r = (kind: ParsedRef["kind"], form: ParsedRef["form"], value: string): ParsedRef => ({ kind, form, value, given: "id", notes: [] });
 
 describe("get_history templates and definition", () => {

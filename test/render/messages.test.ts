@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { ToolError } from "../../src/errors";
 import { oneLine } from "../../src/text/sanitize";
+import { estimateTokens } from "../../src/render/budget";
 import {
   CAVEAT, CONTINUED, CUT_IN_CODE, DEPTH_HINT, END_DEPTH, END_DEPTH_GUARD, END_SEARCH_DEPTH, FLAG, SHORT_PAGE_NOTE,
   cutMarker, driftNote, emptyText, endDepth, endMostReturned, errorText, filterKeptNote, fmtInt, footerText,
@@ -41,23 +42,31 @@ describe("errors (¶3.9)", () => {
 describe("caveats (¶3.8.3, exact text)", () => {
   it("has the 17 fixed texts", () => {
     expect(CAVEAT).toEqual({
-      "C-COUNTER": "Numbers marked ~ are the site's own counters and can differ from what is listed.",
-          "C-KARMA": "'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score.",
-      "C-FRONTPAGE": "'not frontpaged' can mean a personal-blog post or a recent post that may still be frontpaged (frontpaging often takes days and can take weeks).",
-      "C-SEARCH": "Search matches each item's current text only, dated by its original posting date, and leaves out posts with negative karma, unlisted posts, retracted comments and comments by authors the site never approved.",
-      "C-COAUTHOR-SEARCH": "Search knows only each post's primary author; coauthored posts are missed.",
-      "C-TAGGED": "'Tagged' means the tag has relevance 1 or more, whether readers or the site's tagging bot applied it; untagged posts on the topic are not in the tagged list.",
-      "C-PRE2019": "Texts from before 13 February 2019 exist only as a February-2019 import snapshot dated to the original posting time; earlier wording and edits were not kept.",
-      "C-REACT-SNAPSHOT": "Reactor and liker names are as of the item's last vote.",
-      "C-FRONTPAGE-APPROX": "An approximation of the home page a first-time logged-out visitor sees: above its list the site shows its welcome post and 2 curated posts (pinned ones first, then the newest) and leaves them out of that list; this list can still include those curated posts.",
-      "C-DEPTH": "This server reads up to about the 2,000th result in this order.",
-      "C-DRIFT": "Rankings can shift between pages as votes arrive.",
-      "C-CHANGEMETRICS": "Change counts are the forum's own.",
-      "C-LABELS": "Labels such as T3.1 are positions in this result and change with sort and filters; refer to comments by comment_id.",
-      "C-HIDDEN-KARMA-ORDER": "Comments whose post hides their karma are left out of karma-ordered and karma-filtered lists.",
-      "C-EVENTS": "Event and meetup posts are not listed here; they open by id and can appear in search.",
-      "C-NO-TEX": "[equation] marks an equation that this version's page holds no text for, so a comparison can show it as changed.",
+      "C-COUNTER": "~ marks the site's own counters, which can differ from what is listed.",
+      "C-KARMA": "karma is LessWrong's; AF karma is the Alignment Forum's.",
+      "C-FRONTPAGE": "'not frontpaged': a personal post, or one not frontpaged yet (can take weeks).",
+      "C-SEARCH": "Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments.",
+      "C-COAUTHOR-SEARCH": "Search knows only primary authors; coauthored posts are missed.",
+      "C-TAGGED": "Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not listed.",
+      "C-PRE2019": "Texts before 13 Feb 2019 exist only as a Feb-2019 import snapshot dated to first posting; earlier wording and edits are lost.",
+      "C-REACT-SNAPSHOT": "Reactors and likers are as of the item's last vote.",
+      "C-FRONTPAGE-APPROX": "Approximates a first-time logged-out visitor's home page: the site shows its welcome post and 2 curated posts (pinned first, then newest) above its list and leaves them out of it; this list can include them.",
+      "C-DEPTH": "This server reads to about the 2,000th result in this order.",
+      "C-DRIFT": "Order can shift between pages as votes arrive.",
+      "C-CHANGEMETRICS": "Change counts: the forum's own.",
+      "C-LABELS": "T3.1-style labels are positions in this reply; cite comment_id.",
+      "C-HIDDEN-KARMA-ORDER": "Comments on posts that hide karma are not in karma-ordered or karma-filtered lists.",
+      "C-EVENTS": "Events and meetups aren't listed here; they open by id and can appear in search.",
+      "C-NO-TEX": "[equation]: an equation with no text on this version's page; comparisons can show it as changed.",
     });
+  });
+  it("every note is shorter than in v1.0.0 (token-cost change 6)", () => {
+    const V1: Readonly<Record<keyof typeof CAVEAT, number>> = {
+      "C-COUNTER": 25, "C-KARMA": 21, "C-FRONTPAGE": 46, "C-SEARCH": 63, "C-COAUTHOR-SEARCH": 23, "C-TAGGED": 48,
+      "C-PRE2019": 51, "C-REACT-SNAPSHOT": 17, "C-FRONTPAGE-APPROX": 81, "C-DEPTH": 20, "C-DRIFT": 15,
+      "C-CHANGEMETRICS": 11, "C-LABELS": 35, "C-HIDDEN-KARMA-ORDER": 34, "C-EVENTS": 26, "C-NO-TEX": 34,
+    };
+    for (const id of Object.keys(V1) as (keyof typeof CAVEAT)[]) expect(estimateTokens(CAVEAT[id]), id).toBeLessThan(V1[id]);
   });
   it("C-STALE-CACHE has its two variants", () => {
     // #192 #195: the forum serves its copy only when it holds as many items as asked for (paginatedResolver), else it recomputes.
@@ -143,9 +152,9 @@ describe("footers (¶3.6: exactly one of four forms)", () => {
   });
   it("Q15 drift appends the C-DRIFT sentence to the cursor forms", () => {
     expect(footerText({ kind: "more", tool: "list_posts", cursor: C, next: "items 11–20", drift: true }))
-      .toBe('More available: call list_posts with cursor "c_AAECAwQFBgcICQoLDA0ODw" (next: items 11–20). Rankings can shift between pages as votes arrive.');
+      .toBe('More available: call list_posts with cursor "c_AAECAwQFBgcICQoLDA0ODw" (next: items 11–20). Order can shift between pages as votes arrive.');
     expect(footerText({ kind: "stopped", why: "time limit", tool: "get_feed", cursor: C, drift: true }))
-      .toBe('Stopped early (time limit); call get_feed with cursor "c_AAECAwQFBgcICQoLDA0ODw" to continue. Rankings can shift between pages as votes arrive.');
+      .toBe('Stopped early (time limit); call get_feed with cursor "c_AAECAwQFBgcICQoLDA0ODw" to continue. Order can shift between pages as votes arrive.');
   });
   it("¶3.6 the C-DEPTH end line is the bare forum-limit sentence plus the printing tool's hint, when it has one", () => {
     expect(endDepth()).toBe(END_DEPTH);
@@ -155,7 +164,7 @@ describe("footers (¶3.6: exactly one of four forms)", () => {
     expect(endDepth(DEPTH_HINT.datesOnly)).toBe("this server reads up to about the 2,000th result in this order; narrow with date_from/date_to");
     expect(endDepth(DEPTH_HINT.afOnly)).toBe("this server reads up to about the 2,000th result in this order; use af_only to shorten the list");
     // the description caveat stays the one sentence (C6: the descriptions quote it)
-    expect(CAVEAT["C-DEPTH"]).toBe("This server reads up to about the 2,000th result in this order.");
+    expect(CAVEAT["C-DEPTH"]).toBe("This server reads to about the 2,000th result in this order.");
   });
   it("has the canonical end reasons", () => {
     expect(footerText({ kind: "reachable", reason: END_DEPTH_GUARD })).toBe(
@@ -252,6 +261,6 @@ describe("rules the exact strings leave open", () => {
   it("the caveat and flag tables cannot be changed at run time", () => {
     expect(() => { (CAVEAT as Record<string, string>)["C-DRIFT"] = "changed"; }).toThrow(TypeError);
     expect(() => { (FLAG as Record<string, unknown>).MODERATOR = "changed"; }).toThrow(TypeError);
-    expect(CAVEAT["C-DRIFT"]).toBe("Rankings can shift between pages as votes arrive.");
+    expect(CAVEAT["C-DRIFT"]).toBe("Order can shift between pages as votes arrive.");
   });
 });

@@ -51,22 +51,22 @@ export type CaveatId =
 
 /** The fixed caveat texts, verbatim. C-STALE-CACHE has two variants and is `staleCacheCaveat`. */
 export const CAVEAT: Readonly<Record<Exclude<CaveatId, "C-STALE-CACHE">, string>> = Object.freeze({
-  "C-COUNTER": "Numbers marked ~ are the site's own counters and can differ from what is listed.",
-  "C-KARMA": "'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score.",
-  "C-FRONTPAGE": "'not frontpaged' can mean a personal-blog post or a recent post that may still be frontpaged (frontpaging often takes days and can take weeks).",
-  "C-SEARCH": "Search matches each item's current text only, dated by its original posting date, and leaves out posts with negative karma, unlisted posts, retracted comments and comments by authors the site never approved.",
-  "C-COAUTHOR-SEARCH": "Search knows only each post's primary author; coauthored posts are missed.",
-  "C-TAGGED": "'Tagged' means the tag has relevance 1 or more, whether readers or the site's tagging bot applied it; untagged posts on the topic are not in the tagged list.",
-  "C-PRE2019": "Texts from before 13 February 2019 exist only as a February-2019 import snapshot dated to the original posting time; earlier wording and edits were not kept.",
-  "C-REACT-SNAPSHOT": "Reactor and liker names are as of the item's last vote.",
-  "C-FRONTPAGE-APPROX": "An approximation of the home page a first-time logged-out visitor sees: above its list the site shows its welcome post and 2 curated posts (pinned ones first, then the newest) and leaves them out of that list; this list can still include those curated posts.",
-  "C-DEPTH": "This server reads up to about the 2,000th result in this order.",
-  "C-DRIFT": "Rankings can shift between pages as votes arrive.",
-  "C-CHANGEMETRICS": "Change counts are the forum's own.",
-  "C-LABELS": "Labels such as T3.1 are positions in this result and change with sort and filters; refer to comments by comment_id.",
-  "C-HIDDEN-KARMA-ORDER": "Comments whose post hides their karma are left out of karma-ordered and karma-filtered lists.",
-  "C-EVENTS": "Event and meetup posts are not listed here; they open by id and can appear in search.",
-  "C-NO-TEX": "[equation] marks an equation that this version's page holds no text for, so a comparison can show it as changed.",
+  "C-COUNTER": "~ marks the site's own counters, which can differ from what is listed.",
+  "C-KARMA": "karma is LessWrong's; AF karma is the Alignment Forum's.",
+  "C-FRONTPAGE": "'not frontpaged': a personal post, or one not frontpaged yet (can take weeks).",
+  "C-SEARCH": "Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments.",
+  "C-COAUTHOR-SEARCH": "Search knows only primary authors; coauthored posts are missed.",
+  "C-TAGGED": "Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not listed.",
+  "C-PRE2019": "Texts before 13 Feb 2019 exist only as a Feb-2019 import snapshot dated to first posting; earlier wording and edits are lost.",
+  "C-REACT-SNAPSHOT": "Reactors and likers are as of the item's last vote.",
+  "C-FRONTPAGE-APPROX": "Approximates a first-time logged-out visitor's home page: the site shows its welcome post and 2 curated posts (pinned first, then newest) above its list and leaves them out of it; this list can include them.",
+  "C-DEPTH": "This server reads to about the 2,000th result in this order.",
+  "C-DRIFT": "Order can shift between pages as votes arrive.",
+  "C-CHANGEMETRICS": "Change counts: the forum's own.",
+  "C-LABELS": "T3.1-style labels are positions in this reply; cite comment_id.",
+  "C-HIDDEN-KARMA-ORDER": "Comments on posts that hide karma are not in karma-ordered or karma-filtered lists.",
+  "C-EVENTS": "Events and meetups aren't listed here; they open by id and can appear in search.",
+  "C-NO-TEX": "[equation]: an equation with no text on this version's page; comparisons can show it as changed.",
 });
 
 /**

@@ -36,7 +36,7 @@ describe("list_comments: a light set's refill failing", () => {
     expect(out.text).not.toContain("GapTopB0000000001");
     expect(out.text).not.toContain("GapOnHiddenPost01");
     expect(out.text).toMatch(/^Partial: comments after 1 unavailable \(forum_error: /m);
-    expect(out.text.split("\n").at(-1)).toMatch(/^More available: call list_comments with cursor "c_[A-Za-z0-9_-]{22}" \(next: items 2–3\)\. Rankings can shift between pages as votes arrive\.$/);
+    expect(out.text.split("\n").at(-1)).toMatch(/^More available: call list_comments with cursor "c_[A-Za-z0-9_-]{22}" \(next: items 2–3\)\. Order can shift between pages as votes arrive\.$/);
     const next = await h.call("list_comments", { cursor: printedCursor(out.text) });
     expect(next.text).toContain("comment_id GapTopB0000000001");
     expect(next.text).toContain("comment_id GapTopC0000000001");

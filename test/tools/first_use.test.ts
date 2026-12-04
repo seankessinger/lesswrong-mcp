@@ -11,7 +11,7 @@ import { loadFamilies } from "../support/fixtures";
 const FAMILIES = ["search", "posts", "comments", "revisions", "users"] as const;
 const FORMS = ["mesa optimizer", "mesa optimizers", "mesa optimization"];
 const NEWCOMB_QUERY = "Newcomb's problem Newcomb's problem Newcomb's problem Newcomb's problem";
-const SEARCH = "Search matches each item's current text only, dated by its original posting date, and leaves out posts with negative karma, unlisted posts, retracted comments and comments by authors the site never approved.";
+const SEARCH = "Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments.";
 
 describe("first_use templates", () => {
   it("the hydrate: posts by id with POST_CARD, comments one alias each with their post and tag joins", () => {

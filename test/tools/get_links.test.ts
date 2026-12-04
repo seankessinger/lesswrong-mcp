@@ -77,7 +77,7 @@ describe("get_links: a post, both directions", () => {
     expect(out.text).toContain("Incoming (10 shown; the forum's link index: linking posts with positive karma, as of each one's last edit; it can miss a link made through a comment's link or an old #anchor)");
     expect(out.text.indexOf("post_id LinkingPost000001")).toBeLessThan(out.text.indexOf("post_id LinkingPost000002"));
     expect(out.text).toContain("event");
-    expect(out.text).toContain("Rankings can shift between pages as votes arrive.");
+    expect(out.text).toContain("Order can shift between pages as votes arrive.");
     expect(out.text).toContain("Outgoing: 14 forum links, 3 external links (2 sites)");
     expectClean(h);
   });
@@ -100,11 +100,11 @@ describe("get_links: a post, both directions", () => {
     expect(out.text).toContain("Incoming (10 shown;");
     expect(out.text).not.toContain("Outgoing:");
     // ¶3.6 Drift, ¶4.13 Paging: the cursor continues a `top` (offset) list, so the stopped footer carries C-DRIFT as the `more` footer does.
-    expect(out.text).toMatch(/Stopped early \(time limit\); call get_links with cursor "c_[A-Za-z0-9_-]{22}" to continue\. Rankings can shift between pages as votes arrive\.$/);
+    expect(out.text).toMatch(/Stopped early \(time limit\); call get_links with cursor "c_[A-Za-z0-9_-]{22}" to continue\. Order can shift between pages as votes arrive\.$/);
   });
 
   it("¶3.6 Drift: a stopped page has no C-DRIFT sentence when its cursor does not continue an offset incoming list", async () => {
-    const DRIFT = "Rankings can shift between pages as votes arrive.";
+    const DRIFT = "Order can shift between pages as votes arrive.";
     // A wiki-page backlink list is not vote-driven: the stopped page ends without the sentence.
     const tag = createHarness({ families: FAMILIES });
     tag.forum.inject({ endpoint: "graphql", when: (b) => b.includes("pingbackWikiPages"), delayMs: 41_000, times: 1 });
@@ -461,7 +461,7 @@ describe("get_links: the incoming list", () => {
     const first = await h.call("get_links", { post: HUB, direction: "incoming", sort: "new", limit: 2 });
     expect(first.text).toContain("Incoming (2 shown;");
     expect(first.text).toMatch(/\(next: incoming 3–3\)\.$/);
-    expect(first.text).not.toContain("Rankings can shift");
+    expect(first.text).not.toContain("Order can shift between pages as votes");
     const second = await h.call("get_links", { cursor: printedCursor(first.text) });
     expect(second.text).toContain("post_id LinkingPost000003");
     expect(second.text).not.toContain("post_id LinkingPost000001");
@@ -922,7 +922,7 @@ describe("get_links: wiki pages and lenses", () => {
     expect(first.text).toContain("Incoming (1 shown; the wiki pages the forum's link index records as linking here, newest page first, then the lens pages that link here; it records only some of them)");
     expect(first.text).toContain('"Mechanistic interpretability"');
     expect(first.text).toMatch(/\(next: incoming 2–2\)\.$/);
-    expect(first.text).not.toContain("Rankings can shift");
+    expect(first.text).not.toContain("Order can shift between pages as votes");
     const second = await both.call("get_links", { cursor: printedCursor(first.text) });
     expect(second.text).toContain('lens "Guide" (lens_slug bayes-rule-guide)');
     expect(second.text).not.toContain('"Mechanistic interpretability"');

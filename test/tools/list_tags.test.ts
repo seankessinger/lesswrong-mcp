@@ -11,7 +11,7 @@ import { aiGrouping, aiGroupingRows, gqlEntry, rawMdocRef, rawTagFull, rawTagRef
 import { rememberResolution, resolvedFrom } from "../../src/ids/resolve";
 
 const AI = "sYm3HiWcfZvrGu3ui";
-const COUNTER = "Numbers marked ~ are the site's own counters and can differ from what is listed.";
+const COUNTER = "~ marks the site's own counters, which can differ from what is listed.";
 const CORE_TAGS = "rationality, ai, world-modeling, world-optimization, practical, community, site-meta";
 const TAG_IDS = /tag_id (TagRow\d{11})/g;
 

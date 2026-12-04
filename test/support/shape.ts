@@ -26,7 +26,7 @@ const QUOTED = /"(?:[^"\\]|\\.)*"/g;
 const LABELS = Object.keys(LABEL_PARAMS);
 const HAS_LABEL = new RegExp(`\\b(?:${LABELS.join("|")}) `);
 const ANY_LABEL = /\b([a-z]+(?:_[a-z]+)*_(?:id|slug))\b/g;
-const DRIFT = "( Rankings can shift between pages as votes arrive\\.| The order can shift between pages as comments arrive\\.)?";
+const DRIFT = "( Order can shift between pages as votes arrive\\.| The order can shift between pages as comments arrive\\.)?";
 /** The four footer forms of ¶3.6; `tool` is the capture group that names the tool to call, when the form names one. */
 const FOOTERS: readonly { re: RegExp; tool?: number }[] = [
   { re: /^End of results\.$/ },

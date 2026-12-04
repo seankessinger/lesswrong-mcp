@@ -16,7 +16,7 @@ const PHRASES: readonly { mechanism: string; tools: readonly ToolName[]; texts: 
   { mechanism: "event exclusion", tools: ["list_posts", "get_user", "get_tag"], texts: [CAVEAT["C-EVENTS"]] },
   { mechanism: "event exclusion (feeds)", tools: ["get_feed"], texts: ["event posts excluded", "events, group posts and posts moderators excluded from recommendations are left out"] },
   { mechanism: "list_posts quirks", tools: ["list_posts"], texts: ["coauthored", "relevance 1 or more"] },
-  { mechanism: "search quirks", tools: ["search"], texts: ["primary author", "negative karma", "10,000", "debate turn", "any one of the query words"] },
+  { mechanism: "search quirks", tools: ["search"], texts: ["primary author", "negative-karma", "10,000", "debate turn", "any one of the query words"] },
   { mechanism: "get_feed quirks", tools: ["get_feed"], texts: ["zero or negative karma", "single top comment", "karma at least 1"] },
   { mechanism: "get_history quirks", tools: ["get_history"], texts: ["match reads whole words"] },
   // The site's links sort chapters by number alone (ties undefined); a post's own page follows its stored next and previous posts.
@@ -155,7 +155,7 @@ describe("S rows of the quirk ledger (¶A), by their canonical sentences", () =>
     has(["search"], "the primary author only, so coauthored posts are missed");
     has(["list_posts"], "it knows only primary authors, so coauthored posts are missed");
   });
-  it("Q42 S search and first_use: only the current text is indexed", () => has(["search", "first_use"], "Search matches each item's current text only"));
+  it("Q42 S search and first_use: only the current text is indexed", () => has(["search", "first_use"], "Search sees only current text"));
   it("Q43 Q120 S search and first_use: what search leaves out, retracted comments included", () => has(["search", "first_use"], CAVEAT["C-SEARCH"]));
   it("Q46 S search: karma as of the index's last update", () => has(["search"], "top (karma as of the search index's last update)"));
   it("Q48 S search: a name also matches what the person wrote", () => has(["search"], "A person's name in query also matches what they wrote"));

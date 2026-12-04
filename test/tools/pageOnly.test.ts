@@ -278,9 +278,9 @@ describe("a version whose page has no equation text", () => {
   it("an older version says what its [equation] means, and that a comparison can show it as changed", async () => {
     const shown = await h().call("get_history", { post: POST, revision: "original" });
     expect(shown.text).toContain("An equation [equation] here");
-    expect(shown.text).toContain("[equation] marks an equation that this version's page holds no text for");
+    expect(shown.text).toContain("[equation]: an equation with no text on this version's page");
     const compared = await h().call("get_history", { post: POST, revision: "original", compare_to: "current" });
-    expect(compared.text).toContain("[equation] marks an equation that this version's page holds no text for");
+    expect(compared.text).toContain("[equation]: an equation with no text on this version's page");
   });
 });
 

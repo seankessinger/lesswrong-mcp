@@ -140,7 +140,7 @@ describe("get_feed: the list feeds and the spotlight", () => {
     const p1 = await feed(h, { feed: "best_of", date_from: "2019", limit: 2 });
     expect(ids(p1)).toEqual(["uMQ3cqWDPHhjtiesc", "bestOf2022Post002"]);
     expect(p1).toMatch(/More available: call get_feed with cursor "c_[A-Za-z0-9_-]{22}" \(next: items 3–3\)\.$/);
-    expect(p1).not.toContain("Rankings can shift");
+    expect(p1).not.toContain("Order can shift between pages as votes");
     const p2 = await feed(h, { cursor: printedCursor(p1)! });
     expect(ids(p2)).toEqual(["bestOf2019Post001"]);
     // Dates are settings, echoed `<name> <value>` as in list_posts; the arrow is for identifiers.

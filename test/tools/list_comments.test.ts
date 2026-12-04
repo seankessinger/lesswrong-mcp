@@ -11,7 +11,7 @@ const EY = "nmk3nLpQE89dMRzzN";
 const SAMPLE_COMMENTER = { _id: "sampleCommenter01", slug: "sample-commenter", displayName: "Sample Commenter", deleted: false, deleteContent: false };
 const MARCH = { after: "2024-03-01T00:00:00.000Z", before: "2024-04-01T00:00:00.000Z" };
 const FAMILIES = ["users", "posts", "comments", "lists", "joins"] as const;
-const HIDDEN_KARMA = "Comments whose post hides their karma are left out of karma-ordered and karma-filtered lists.";
+const HIDDEN_KARMA = "Comments on posts that hide karma are not in karma-ordered or karma-filtered lists.";
 
 describe("list_comments templates", () => {
   it("Q73 allRecentComments carries every term as a literal, never a view term or a limit inside the view", () => {
@@ -196,7 +196,7 @@ describe("list_comments: site-wide windows", () => {
     expect(gqlTexts(h.forum)[0]).toContain('allRecentComments: {sortBy: "top", after: "2024-03-01T00:00:00.000Z", before: "2024-04-01T00:00:00.000Z"}}, limit: 20)');
     expect(gqlTexts(h.forum)[0]).not.toContain("enableTotal");
     expect(out.text.indexOf("TopMarch000000002")).toBeLessThan(out.text.indexOf("TopMarch000000003"));
-    expect(out.text).toContain("Rankings can shift between pages as votes arrive.");
+    expect(out.text).toContain("Order can shift between pages as votes arrive.");
     expect(out.text).toContain(HIDDEN_KARMA);
     expectClean(h);
   });
@@ -588,7 +588,7 @@ describe("list_comments: windows, light sets and filters", () => {
     expect(places).toEqual([...places].sort((a, b) => a - b));
     expect(places.every((p) => p >= 0)).toBe(true);
     expect(out.text).toContain("af_only kept 3 of the 1,500 comments checked; continue with the cursor");
-    expect(out.text).toContain("Rankings can shift between pages as votes arrive.");
+    expect(out.text).toContain("Order can shift between pages as votes arrive.");
     expect(out.text).toContain(HIDDEN_KARMA);
     expectClean(h);
     // The cursor resumes the scan where it stopped: the next raw page is at offset 1500 (the offset-less fixture answers it).

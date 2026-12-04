@@ -25,7 +25,7 @@ describe("layout (D3, ¶3.7)", () => {
       "list_posts — posts",
       'Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · sort new (default)',
       "Position: items 1–2",
-      "Notes: Numbers marked ~ are the site's own counters and can differ from what is listed.",
+      "Notes: ~ marks the site's own counters, which can differ from what is listed.",
       "Counted: 3", "• one", "• two", "End of results.",
     ].join("\n"));
     expect(r.consumed).toEqual({ items: 2, blocks: {} });

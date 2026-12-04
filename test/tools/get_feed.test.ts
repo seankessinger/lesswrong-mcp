@@ -79,7 +79,7 @@ describe("get_feed: the offset feeds", () => {
     // The compact record leaves out the front-page pin (spec §1); the pinned post's place first in the list shows it.
     expect(out).not.toContain("pinned on front page");
     for (const s of ["PLANTED", "Berkeley Meetup", "rejectedPost00001"]) expect(out).not.toContain(s);
-    expect(lines.at(-1)).toMatch(/^More available: call get_feed with cursor "c_[A-Za-z0-9_-]{22}" \(next: items 4–6\)\. Rankings can shift between pages as votes arrive\.$/);
+    expect(lines.at(-1)).toMatch(/^More available: call get_feed with cursor "c_[A-Za-z0-9_-]{22}" \(next: items 4–6\)\. Order can shift between pages as votes arrive\.$/);
     expect(gqlTexts(h.forum)[0]).toContain(`${FRONT}, limit: 20, offset: 0)`);
     const next = await feed(h, { cursor: printedCursor(out)! });
     expect(ids(next)[0]).toBe("SwYBLQvo8MddDcCwz");
@@ -106,7 +106,7 @@ describe("get_feed: the offset feeds", () => {
     expect(out).toContain(SHORT_PAGE_NOTE);
     expect(out).not.toContain("privDeletedCmnt01");
     expect(gqlTexts(h.forum)[0]).toContain("q: comments(selector: {shortformFrontpage: {}}, limit: 20, offset: 0)");
-    expect(out.split("\n").at(-1)).toMatch(/^Stopped early \(request cap\); call get_feed with cursor "c_[A-Za-z0-9_-]{22}" to continue\. Rankings can shift between pages as votes arrive\.$/);
+    expect(out.split("\n").at(-1)).toMatch(/^Stopped early \(request cap\); call get_feed with cursor "c_[A-Za-z0-9_-]{22}" to continue\. Order can shift between pages as votes arrive\.$/);
     expect(h.forum.requests).toHaveLength(2);
   });
 

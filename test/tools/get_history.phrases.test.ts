@@ -42,7 +42,7 @@ describe("get_history phrases", () => {
       gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: "PreNineteenPost01", fieldName: "contents" }, offset: 0 }, { results: [preRow], totalCount: 1 }, "§7.3"),
       gqlEntry({ root: "revision", id: "PreNineteenRev001" }, { result: { _id: "PreNineteenRev001", documentId: "PreNineteenPost01", fieldName: "contents", version: "1.0.0", editedAt: "2010-03-13T12:00:00.000Z", wordCount: 150, markdown: "On Goodhart's law." } }, "§7.4"),
     ] });
-    const note = "Texts from before 13 February 2019 exist only as";
+    const note = "Texts before 13 Feb 2019 exist only as";
     const phrases = (await world().call("get_history", { post: "PreNineteenPost01", phrases: ["Goodhart's law"] })).text;
     expect(phrases).toContain("present in the oldest kept text (a February-2019 snapshot)");
     expect(phrases).toContain(note);

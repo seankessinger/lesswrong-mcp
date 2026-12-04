@@ -180,7 +180,7 @@ describe("list_posts: views", () => {
   });
   it("Q15 offset pages in a vote-driven order carry the drift sentence", async () => {
     const h = H(view("top", { sortedBy: "top" }, Array.from({ length: 20 }, (_, i) => card(`driftRow${String(i).padStart(9, "0")}`, { baseScore: 100 - i }))));
-    expect((await h.call("list_posts", { sort: "top", limit: 2 })).text).toMatch(/\(next: posts 3–4\)\. Rankings can shift between pages as votes arrive\.$/);
+    expect((await h.call("list_posts", { sort: "top", limit: 2 })).text).toMatch(/\(next: posts 3–4\)\. Order can shift between pages as votes arrive\.$/);
   });
   // The forum's stored date moves for every new comment, a draft's too, and no page prints it (commentsNewOperations,
   // PostsItemDate): the forum's order stands, and no post shows that date.
