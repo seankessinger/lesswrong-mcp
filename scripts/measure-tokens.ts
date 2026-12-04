@@ -18,6 +18,7 @@ export type GoldenCaseRef = string;
 /** The cases whose replies are measured: every case the token-cost plan adds, then the existing ones it expects to shrink. */
 export const MEASURED_CASES: readonly GoldenCaseRef[] = [
   "list_posts ten authors",
+  "list_posts ten posts",
   "get_sequence shared coauthors",
   "find five titles best match",
   "get_post long header section",

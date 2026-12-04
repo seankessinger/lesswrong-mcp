@@ -7,7 +7,7 @@ import {
   searchEntry, sequenceSetEntry, smallAgiRuinForest, tagCatalogue,
 } from "./builders";
 import type { FixtureEntry, FixtureFamily } from "./fixtures";
-import { fiveTitlesBestMatch, listCommentsUserFilter, searchUserManyHits, longHeaderPost, manySignalsForest, recentDiscussionSamePost, twoWordEdit, sharedCoauthorsSequence, tenAuthorsEntries } from "./tokenFixtures";
+import { fiveTitlesBestMatch, listCommentsUserFilter, searchUserManyHits, longHeaderPost, manySignalsForest, recentDiscussionSamePost, twoWordEdit, sharedCoauthorsSequence, tenAuthorsEntries, tenPostsEntries } from "./tokenFixtures";
 
 interface GoldenCase {
   /** Unique; the snapshot key. */
@@ -242,6 +242,7 @@ export const GOLDEN: GoldenCase[] = [
   },
   { name: "list_posts new", tool: "list_posts", families: LIST_POSTS_FAMILIES, args: {} },
   { name: "list_posts ten authors", tool: "list_posts", families: LIST_POSTS_FAMILIES, extra: tenAuthorsEntries, args: { limit: 1 } },
+  { name: "list_posts ten posts", tool: "list_posts", families: LIST_POSTS_FAMILIES, extra: tenPostsEntries, args: { limit: 10 } },
   {
     name: "list_posts empty", tool: "list_posts", families: LIST_POSTS_FAMILIES, extra: noEy2019AiPosts,
     args: { user: "eliezer_yudkowsky", tag: "ai", date_from: "2019", date_to: "2019", sort: "top" },

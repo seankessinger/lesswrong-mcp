@@ -87,6 +87,10 @@
       "tokens": 410
     },
     {
+      "name": "list_posts ten posts",
+      "tokens": 2400
+    },
+    {
       "name": "get_sequence shared coauthors",
       "tokens": 1169
     },

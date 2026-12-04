@@ -24,6 +24,30 @@ export function tenAuthorsEntries(): FixtureEntry[] {
   return [gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" }, limit: 20, offset: 0 }, { results: [post], totalCount: 1 }, "§6.2")];
 }
 
+/**
+ * list_posts (default new) with limit 10: ten posts by four people (two posts coauthored), each carrying three or four of six
+ * tags and a two-sentence excerpt; the shape of an ordinary page of a busy tag or a front page.
+ */
+export function tenPostsEntries(): FixtureEntry[] {
+  const p = people(4);
+  const t = tags(6);
+  const posts = Array.from({ length: 10 }, (_, i) => {
+    const author = p[i % 4]!;
+    const own = [t[i % 6]!, t[(i + 1) % 6]!, t[(i + 3) % 6]!, ...(i % 2 === 0 ? [t[(i + 4) % 6]!] : [])];
+    return {
+      ...rawPostCard({
+        _id: `tcTenPosts${String(i + 1).padStart(7, "0")}`, title: `Invented essay number ${i + 1} on lantern repair`, slug: `invented-essay-number-${i + 1}-on-lantern-repair`,
+        af: i % 3 === 0, postedAt: `2024-05-${String(20 - i).padStart(2, "0")}T12:00:00.000Z`, baseScore: 40 + 7 * i, voteCount: 20 + 3 * i, afBaseScore: i % 3 === 0 ? 12 + i : 0,
+        commentCount: 5 + 2 * i, afCommentCount: i % 3 === 0 ? 2 : 0, frontpageDate: i === 4 ? null : `2024-05-${String(20 - i).padStart(2, "0")}T14:00:00.000Z`,
+        user: author, userId: author._id, coauthors: i === 2 || i === 7 ? [p[(i + 1) % 4]!] : [],
+      }),
+      tags: own, tagRelevance: Object.fromEntries(own.map((x, j) => [x._id, 4 - j])),
+      contents: { plaintextDescription: `An invented excerpt for essay ${i + 1}: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.` },
+    };
+  });
+  return [gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" }, limit: 20, offset: 0 }, { results: posts, totalCount: 10 }, "§6.2")];
+}
+
 /** get_sequence tcSharedSeq000001: five posts, each by the same five coauthors and carrying the same three tags. */
 export function sharedCoauthorsSequence(): FixtureEntry[] {
   const SEQ = "tcSharedSeq000001";
