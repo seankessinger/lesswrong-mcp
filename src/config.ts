@@ -121,6 +121,7 @@ export const CONFIG = deepFreeze({
     mindChangeMax: 10,
     reactsShown: 6,
     replyBackIdsMax: 5,
+    diffHunkWords: 60,               // get_history compare_to: the most words a hunk shows of the sentences its change touches
     caps: { name: 60, title: 300, snippet: 300, reactQuote: 200, signalQuote: 100, message: 200, version: 40 }, // version: a forum version string, on one line
   },
 

@@ -137,24 +137,33 @@ export function recentDiscussionSamePost(): FixtureEntry[] {
 
 /** get_history tcEditedPost0001: two versions of a 400-word paragraph; the second changes two words. */
 export function twoWordEdit(): FixtureEntry[] {
-  const DOC = "tcEditedPost00001";
-  const [author] = people(1);
   const base = ["river", "stone", "lamp", "garden", "window", "paper", "orchard", "bridge", "candle", "meadow"];
   const words = Array.from({ length: 400 }, (_, i) => `${base[i % base.length]}${i % 7 === 0 ? "," : ""}`);
   const before = words.join(" ") + ".";
   const after = words.map((w, i) => (i === 200 ? "harbor" : i === 201 ? "ladder" : w)).join(" ") + ".";
+  return twoVersionPost(before, after);
+}
+
+/**
+ * get_history tcEditedPost0001 "A paragraph with a small fix": two versions of its text, `before` (v1.0.0, tcEditRev00000001) and `after`
+ * (v1.1.0, tcEditRev00000002), each row's word count that of its text.
+ */
+export function twoVersionPost(before: string, after: string): FixtureEntry[] {
+  const DOC = "tcEditedPost00001";
+  const [author] = people(1);
+  const wordCount = (t: string) => t.split(/\s+/u).filter(Boolean).length;
   const rows = [
     rawRevRow({ _id: "tcEditRev00000002", documentId: DOC, collectionName: "Posts", version: "1.1.0", editedAt: "2024-06-02T10:00:00.000Z", updateType: "minor",
-      commitMessage: "", changeMetrics: { added: 14, removed: 12 }, wordCount: 400, userId: author!._id, user: author }),
+      commitMessage: "", changeMetrics: { added: 14, removed: 12 }, wordCount: wordCount(after), userId: author!._id, user: author }),
     rawRevRow({ _id: "tcEditRev00000001", documentId: DOC, collectionName: "Posts", version: "1.0.0", editedAt: "2024-06-01T10:00:00.000Z", updateType: "initial",
-      commitMessage: "", changeMetrics: { added: 2600, removed: 0 }, wordCount: 400, userId: author!._id, user: author }),
+      commitMessage: "", changeMetrics: { added: 2600, removed: 0 }, wordCount: wordCount(before), userId: author!._id, user: author }),
   ];
   const post = {
     ...rawPostRef({ _id: DOC, title: "A paragraph with a small fix", slug: "a-paragraph-with-a-small-fix", af: false }), debate: false, collabEditorDialogue: false,
     postedAt: "2024-06-01T10:00:00.000Z", contents: { version: "1.1.0", editedAt: "2024-06-02T10:00:00.000Z" },
   };
   const text = (row: (typeof rows)[number], markdown: string) => gqlEntry({ root: "revision", id: row._id }, {
-    result: { _id: row._id, documentId: DOC, fieldName: "contents", version: row.version, editedAt: row.editedAt, wordCount: 400, markdown },
+    result: { _id: row._id, documentId: DOC, fieldName: "contents", version: row.version, editedAt: row.editedAt, wordCount: row.wordCount, markdown },
   }, "§7.4");
   return [
     gqlEntry({ root: "post", id: DOC }, { result: post }, "§7.2"),

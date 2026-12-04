@@ -1,13 +1,15 @@
 // Layer 3. Revision records and their labels: a REV_ROW becomes a `RevisionRecord` with its edit kind, editor, the forum's
 // change count and its own labels; `labelRevisions` folds the automatic image copies into the edit before them and marks
 // repeated version strings over the rows it returns; `originalOf` picks the version current at publication; `allListed` is
-// the fullness test; `wordDiff` is the local word diff of two public texts (the forum's `RevisionsDiff` is never used);
+// the fullness test; `wordDiff` is the local word diff of two public texts (the forum's `RevisionsDiff` is never used), its
+// paragraphs placed as `match` numbers them (`blocksOf`), and `diffHunks` cuts it into hunks of the sentences each change touches;
 // `findIntroduction` is the one k-ary search for the version that introduced a phrase, shared by `get_history` and
 // `first_use`. Rows arrive already public (`revisionsOnDocument` of a confirmed document, or wiki edits that passed
 // `revisionRowPublic`). Nothing here throws or logs; `findIntroduction` only awaits the texts its caller fetches (a failure
 // there propagates). This is the only module that imports jsdiff.
 import { type ChangeObject, diffArrays } from "diff";
 import { contains } from "../text/phrases";
+import { blocksOf } from "./markdown";
 import type { ClassifiedPhrase, RawRevRow, RevisionDoc, RevisionLabel, RevisionRecord } from "../types";
 import { authorOf, wikiEditPage } from "./visibility";
 
@@ -223,7 +225,21 @@ export function allListed(page: { rows: number; limit: number; totalCount: numbe
 
 // ---------------- word diffs ----------------
 
-export interface DiffResult { paragraphs: { context?: string; text: string }[]; added: number; removed: number; changed: number }
+/** One token of a changed paragraph's diff: common (as the newer text has it), removed or added; `brk` when a line break follows it. */
+export interface DiffToken { text: string; kind: "common" | "removed" | "added"; brk: boolean }
+/**
+ * Where a changed paragraph stands in the newer text, numbered as `match` numbers its paragraphs: `paragraph` with the `section` it
+ * starts under; or, for a paragraph the newer text does not have (`after`), after paragraph `paragraph` (0: before paragraph 1) and
+ * in that paragraph's section.
+ */
+export interface DiffPlace { section: number | null; paragraph: number; after: boolean }
+/** A changed paragraph: its tokens, its place, and in a named dialogue the label of the turn it is in (when that label is unchanged). */
+export interface DiffParagraph { tokens: DiffToken[]; place: DiffPlace; speaker?: string }
+export interface DiffResult { paragraphs: DiffParagraph[]; added: number; removed: number; changed: number }
+/** One hunk of a diff: the sentences one or more nearby changes touch (or a word window), marked, at its paragraph's place. */
+export interface Hunk { section: number | null; paragraph: number; after: boolean; text: string }
+/** A named dialogue's speaker labels and turn ends in the newer text, by line (`processBody`'s `labels` and `turnEnds`). */
+export interface DiffTurns { labels: readonly number[]; turnEnds: readonly number[] }
 
 /**
  * A changed paragraph pair that needs more token edits than this is shown removed and added whole. jsdiff runs
@@ -261,11 +277,6 @@ function runsOf<T>(parts: readonly ChangeObject<T[]>[]): Run<T>[] {
   return runs;
 }
 
-/** Blocks separated by blank lines, trimmed, empty ones dropped. */
-function paragraphsOf(text: string): string[] {
-  return text.split(/\n\s*\n/u).map((p) => p.trim()).filter((p) => p !== "");
-}
-
 function tokensOf(paragraph: string): string[] {
   return paragraph.split(/\s+/u).filter(Boolean);
 }
@@ -287,80 +298,98 @@ function linedOf(paragraph: string): Lined {
   return { tokens, breaks };
 }
 
-/** Pieces of a diff, each followed by a line break or a space as the last token in it was. */
-interface Piece { text: string; brk: boolean }
-const joinPieces = (pieces: readonly Piece[]): string =>
-  pieces.map((p, i) => (i === pieces.length - 1 ? p.text : p.text + (p.brk ? "\n" : " "))).join("");
-/** Tokens `from` to `to` of a paragraph, as one piece, with its own line breaks. */
-function span(l: Lined, from: number, to: number): Piece {
-  return { text: joinPieces(l.tokens.slice(from, to).map((text, k) => ({ text, brk: l.breaks[from + k]! }))), brk: l.breaks[to - 1]! };
+/** Tokens `from` to `to` of a paragraph, of one kind, with their own line breaks. */
+function span(l: Lined, from: number, to: number, kind: DiffToken["kind"]): DiffToken[] {
+  return l.tokens.slice(from, to).map((text, k) => ({ text, kind, brk: l.breaks[from + k]! }));
 }
 
 /**
- * One changed paragraph against its counterpart: common tokens as they are, each change as `[-…-]` then `{+…+}`; the
- * whole pair as one change when it needs more than `MAX_TOKEN_EDITS` edits. Line breaks inside the paragraph are kept: the
- * newer text's for common and added tokens, the older text's for removed ones (and around words removed alone).
+ * One changed paragraph against its counterpart: common tokens as the newer text has them, each change its removed then its
+ * added tokens; the whole pair as one change when it needs more than `MAX_TOKEN_EDITS` edits. Line breaks inside the paragraph
+ * are kept: the newer text's for common and added tokens, the older text's for removed ones (and around words removed alone).
  */
-function tokenDiff(a: string, b: string, counts: { added: number; removed: number }): string {
+function tokenDiff(a: string, b: string, counts: { added: number; removed: number }): DiffToken[] {
   const older = linedOf(a), newer = linedOf(b);
   const parts = diffArrays(older.tokens, newer.tokens, { maxEditLength: MAX_TOKEN_EDITS });
-  const pieces: Piece[] = [];
+  const out: DiffToken[] = [];
   let i = 0, j = 0;   // tokens of `a` and `b` walked so far
   for (const run of parts !== undefined ? runsOf(parts) : [{ removed: older.tokens, added: newer.tokens }]) {
     if ("common" in run) {
-      for (let k = 0; k < run.common.length; k += 1) pieces.push({ text: newer.tokens[j + k]!, brk: newer.breaks[j + k]! });
+      append(out, span(newer, j, j + run.common.length, "common"));
       i += run.common.length;
       j += run.common.length;
       continue;
     }
     if (run.removed.length > 0) {
-      const s = span(older, i, i + run.removed.length);
-      let brk = run.added.length > 0 ? false : s.brk;
-      const prev = pieces.at(-1);
+      const removed = span(older, i, i + run.removed.length, "removed");
+      const last = removed.at(-1)!;
+      // Removed words followed by added ones are one change, on one line.
+      if (run.added.length > 0) last.brk = false;
+      const prev = out.at(-1);
       if (run.added.length === 0 && prev !== undefined) {
         // Removed words alone sit on their older line: the break before them is the older text's, and the newer
         // text's break at that point, when the older text has none there, follows them.
         const before = older.breaks[i - 1]!;
-        brk ||= prev.brk && !before;
+        last.brk ||= prev.brk && !before;
         prev.brk = before;
       }
-      pieces.push({ text: `[-${s.text}-]`, brk });
+      append(out, removed);
     }
-    if (run.added.length > 0) {
-      const s = span(newer, j, j + run.added.length);
-      pieces.push({ text: `{+${s.text}+}`, brk: s.brk });
-    }
+    append(out, span(newer, j, j + run.added.length, "added"));
     i += run.removed.length;
     j += run.added.length;
     counts.removed += run.removed.length;
     counts.added += run.added.length;
   }
-  return joinPieces(pieces);
+  return out;
 }
 
 /** A paragraph removed or added whole, its lines kept. */
-function wholeText(p: string): string {
+const wholeTokens = (p: string, kind: DiffToken["kind"]): DiffToken[] => {
   const l = linedOf(p);
-  return l.tokens.length === 0 ? "" : span(l, 0, l.tokens.length).text;
+  return span(l, 0, l.tokens.length, kind);
+};
+
+const OPEN = { common: "", removed: "[-", added: "{+" } as const;
+const CLOSE = { common: "", removed: "-]", added: "+}" } as const;
+
+/**
+ * Tokens as printed: common ones as they are, each run of removed or added ones inside `[-…-]` or `{+…+}`, each token followed by
+ * a line break or a space as it says (the last by nothing). A mark wraps only the tokens given, so any stretch of a diff prints
+ * with its marks balanced.
+ */
+export function markedText(tokens: readonly DiffToken[]): string {
+  let out = "";
+  tokens.forEach((t, k) => {
+    const prev = tokens[k - 1];
+    const next = tokens[k + 1];
+    if (prev?.kind !== t.kind) out += OPEN[t.kind];
+    out += t.text;
+    if (next?.kind !== t.kind) out += CLOSE[t.kind];
+    if (next !== undefined) out += t.brk ? "\n" : " ";
+  });
+  return out;
 }
 
 /**
- * The local word diff of two public texts, `a` the older. Paragraphs are diffed with jsdiff by
- * their words, so a paragraph whose words are unchanged (only its whitespace differs) is common; each maximal run of
- * removed and added paragraphs is one region, whose removed and added paragraphs are paired in order and diffed by
- * whitespace-separated tokens, a paragraph left over being removed or added whole. Only changed paragraphs are
- * returned; the first of each region carries the common paragraph just before it, as it reads in `b`, as `context`
- * (none at the start of the text). `added` and `removed` count tokens; `changed` counts the entries. A paragraph diff
- * that needs more than `MAX_PARAGRAPH_EDITS` edits is one region of every paragraph (jsdiff's time grows with the edit
- * count, and the diff is synchronous).
+ * The local word diff of two public texts, `a` the older. Paragraphs are the blocks between blank lines, as `match` reads them
+ * (`blocksOf`), diffed with jsdiff by their words, so a paragraph whose words are unchanged (only its whitespace differs) is common;
+ * each maximal run of removed and added paragraphs is one region, whose removed and added paragraphs are paired in order and
+ * diffed by whitespace-separated tokens, a paragraph left over being removed or added whole. Only changed paragraphs are
+ * returned, each with its place in `b` (`DiffPlace`): a paired or added paragraph is its newer paragraph, a removed one is after
+ * the newer paragraph before it. In a named dialogue (`turns`, of `b`) a speaker's label is no paragraph, and a paragraph in a
+ * turn whose label is unchanged carries that label as `speaker`. `added` and `removed` count tokens; `changed` counts the
+ * entries. A paragraph diff that needs more than `MAX_PARAGRAPH_EDITS` edits is one region of every paragraph (jsdiff's time
+ * grows with the edit count, and the diff is synchronous).
  */
-export function wordDiff(a: string, b: string): DiffResult {
+export function wordDiff(a: string, b: string, turns?: DiffTurns): DiffResult {
   const words = (p: string): string => tokensOf(p).join(" ");
-  const older = paragraphsOf(a);
-  const newer = paragraphsOf(b);
+  const older = blocksOf(a).map((x) => x.text);
+  const blocks = blocksOf(b, turns === undefined ? undefined : new Set(turns.labels));
+  const newer = blocks.map((x) => x.text);
   const counts = { added: 0, removed: 0 };
-  const paragraphs: DiffResult["paragraphs"] = [];
-  let context: string | undefined;
+  const found: { tokens: DiffToken[]; at: number; after: boolean }[] = [];   // `at`: the block of `b` it is, or follows (-1: none)
+  const changedBlocks = new Set<number>();
   let inNewer = 0;   // paragraphs of `b` walked so far
   let inOlder = 0;   // and of `a`
   const parts = diffArrays(older.map(words), newer.map(words), { maxEditLength: MAX_PARAGRAPH_EDITS });
@@ -368,28 +397,96 @@ export function wordDiff(a: string, b: string): DiffResult {
     if ("common" in run) {
       inNewer += run.common.length;
       inOlder += run.common.length;
-      context = newer[inNewer - 1];
       continue;
     }
     // The paragraphs as written (the run holds their words only), so a diff keeps their line breaks.
     const removed = older.slice(inOlder, inOlder + run.removed.length);
     const added = newer.slice(inNewer, inNewer + run.added.length);
-    inNewer += run.added.length;
-    inOlder += run.removed.length;
-    const texts: string[] = [];
     const paired = Math.min(removed.length, added.length);
-    for (let i = 0; i < paired; i += 1) texts.push(tokenDiff(removed[i]!, added[i]!, counts));
+    for (let i = 0; i < paired; i += 1) found.push({ tokens: tokenDiff(removed[i]!, added[i]!, counts), at: inNewer + i, after: false });
     for (const p of removed.slice(paired)) {
       counts.removed += tokensOf(p).length;
-      texts.push(`[-${wholeText(p)}-]`);
+      found.push({ tokens: wholeTokens(p, "removed"), at: inNewer + paired - 1, after: true });
     }
-    for (const p of added.slice(paired)) {
+    added.slice(paired).forEach((p, i) => {
       counts.added += tokensOf(p).length;
-      texts.push(`{+${wholeText(p)}+}`);
-    }
-    texts.forEach((text, i) => paragraphs.push(i === 0 && context !== undefined ? { context, text } : { text }));
+      found.push({ tokens: wholeTokens(p, "added"), at: inNewer + paired + i, after: false });
+    });
+    for (let i = 0; i < added.length; i += 1) changedBlocks.add(inNewer + i);
+    inNewer += run.added.length;
+    inOlder += run.removed.length;
   }
+  const ends = turns?.turnEnds ?? [];
+  /**
+   * The label of the turn block `k` is in (`after`: the turn its last line is in), when that label is unchanged: the nearest label
+   * before it, unless a turn ends between the two (text outside the dialogue).
+   */
+  const speakerOf = (k: number, after: boolean): string | undefined => {
+    const line = k < 0 ? 0 : after ? blocks[k]!.last + 1 : blocks[k]!.first;
+    for (let l = k - (after ? 0 : 1); l >= 0; l -= 1) {
+      const block = blocks[l]!;
+      if (block.label) return changedBlocks.has(l) ? undefined : block.text;
+      if (ends.some((e) => e >= block.first && e < line)) return undefined;
+    }
+    return undefined;
+  };
+  const paragraphs = found.map(({ tokens, at, after }): DiffParagraph => {
+    const block = at < 0 ? undefined : blocks[at]!;
+    // A label is no paragraph: a change of one is placed after the paragraph before it.
+    const place: DiffPlace = block === undefined ? { section: null, paragraph: 0, after: true }
+      : { section: block.section, paragraph: block.paragraph, after: after || block.label };
+    const speaker = turns === undefined || block?.label === true ? undefined : speakerOf(at, after);
+    return { tokens, place, ...(speaker !== undefined && { speaker }) };
+  });
   return { paragraphs, added: counts.added, removed: counts.removed, changed: paragraphs.length };
+}
+
+/** A token that ends a sentence: `.`, `!` or `?`, then perhaps closing quotes, brackets or emphasis; or one a line break follows. */
+const SENTENCE_END = /[.!?]["'\u{201D}\u{2019})\]*_]*$/u;
+const endsSentence = (t: DiffToken): boolean => t.brk || SENTENCE_END.test(t.text);
+
+/** A stretch `[from, to)` of a paragraph's tokens to print, with whether it was cut inside a sentence on either side. */
+interface Window { from: number; to: number; cutBefore: boolean; cutAfter: boolean }
+
+/**
+ * The hunks of a diff, in order: each maximal run of removed and added tokens (a change) shows the sentences it touches
+ * (`SENTENCE_END`; the run itself is whole); when those hold more than `maxWords` tokens, a window of `maxWords` tokens around
+ * the change instead (the change whole and the rest split evenly before and after it, within its sentences), with `…` on each
+ * side cut inside a sentence; a change longer than `maxWords` is shown alone. Hunks of one paragraph that overlap or touch merge.
+ * Windows are stretches of the diff's tokens, never of its printed text, so every mark a hunk opens it closes. In a named
+ * dialogue each hunk opens with its turn's label.
+ */
+export function diffHunks(d: DiffResult, maxWords: number): Hunk[] {
+  const hunks: Hunk[] = [];
+  for (const p of d.paragraphs) {
+    const t = p.tokens;
+    const windows: Window[] = [];
+    for (let s = 0; s < t.length; s += 1) {
+      if (t[s]!.kind === "common") continue;
+      let e = s;
+      while (e < t.length && t[e]!.kind !== "common") e += 1;
+      let from = s, to = e;
+      while (from > 0 && !endsSentence(t[from - 1]!)) from -= 1;
+      while (to < t.length && !endsSentence(t[to - 1]!)) to += 1;
+      let w: Window = { from, to, cutBefore: false, cutAfter: false };
+      if (to - from > maxWords) {
+        const room = Math.max(0, maxWords - (e - s));
+        const after = Math.min(to - e, room - Math.min(s - from, Math.floor(room / 2)));
+        const before = Math.min(s - from, room - after);
+        w = { from: s - before, to: e + after, cutBefore: s - before > from, cutAfter: e + after < to };
+      }
+      const last = windows.at(-1);
+      if (last !== undefined && w.from <= last.to) {
+        if (w.to >= last.to) Object.assign(last, { to: w.to, cutAfter: w.cutAfter });
+      } else windows.push(w);
+      s = e - 1;
+    }
+    for (const w of windows) {
+      const body = `${w.cutBefore ? "… " : ""}${markedText(t.slice(w.from, w.to))}${w.cutAfter ? " …" : ""}`;
+      hunks.push({ ...p.place, text: p.speaker === undefined ? body : `${p.speaker}\n\n${body}` });
+    }
+  }
+  return hunks;
 }
 
 // ---------------- phrase introduction ----------------

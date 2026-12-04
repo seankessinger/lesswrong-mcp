@@ -20,7 +20,7 @@ import { z } from "zod";
 import { CONFIG } from "../config";
 import { EQUATION_NOTE, matchInText, processBody } from "../domain/markdown";
 import {
-  allListed, byDate, findIntroduction, IMPORTED_BEFORE_MS, labelRevisions, originalOf, toRevisionRecord, wordDiff, type DiffResult, type IntroSeries,
+  allListed, byDate, findIntroduction, IMPORTED_BEFORE_MS, labelRevisions, originalOf, toRevisionRecord, wordDiff, diffHunks, type Hunk, type IntroSeries,
   type IntroState,
 } from "../domain/revisions";
 import { maskPostRef, maskTagRef, wikiEditPage } from "../domain/visibility";
@@ -88,6 +88,8 @@ const NOT_WITH_USER = ["revision", "compare_to", "phrases", "match"] as const sa
 
 const TITLE_CAP = CONFIG.render.caps.title;
 const VERSION_CAP = CONFIG.render.caps.version;
+/** The most words a diff hunk shows (spec §8). */
+const HUNK_WORDS = CONFIG.render.diffHunkWords;
 const RAW_PAGE = CONFIG.paging.revisionPage;
 
 /** `revision` (and `compare_to`) words; the rest are revision ids. */
@@ -124,10 +126,10 @@ const over2000 = (oldFirst: boolean): string =>
 
 const quoted = (s: string | null | undefined): string => inQuotes(oneLine(s, TITLE_CAP));
 const versionText = (v: string): string => `v${oneLine(v, VERSION_CAP)}`;
-/** An ISO time as `get_history` prints every time (`YYYY-MM-DDTHH:MM:SS.SSSZ`); undefined for an unreadable one. */
+/** An ISO time as `get_history` prints every time (`instant`: no `.000`); undefined for an unreadable one. */
 function timeText(iso: string | null | undefined): string | undefined {
   const ms = Date.parse(iso ?? "");
-  return Number.isFinite(ms) ? isoMs(ms) : undefined;
+  return Number.isFinite(ms) ? instant(ms) : undefined;
 }
 
 // the version list
@@ -644,19 +646,17 @@ function cleanText(markdown: string, version: string): string {
   return blockText(processBody({ markdown, version }).md);
 }
 
-/** The changed paragraphs, each region after its context paragraph, regions apart by a `…` line. */
-function diffText(d: DiffResult): string {
-  const parts: string[] = [];
-  d.paragraphs.forEach((p, i) => {
-    if (i > 0 && p.context !== undefined) parts.push("…");
-    if (p.context !== undefined) parts.push(p.context);
-    parts.push(p.text);
-  });
-  return parts.join("\n\n");
+/** A hunk's place, as a fence label ends: `section N · paragraph M` (no section before the first heading), or after one. */
+function placeText(h: Hunk): string {
+  const where = !h.after ? `paragraph ${h.paragraph}` : h.paragraph === 0 ? "before paragraph 1" : `after paragraph ${h.paragraph}`;
+  return `${h.section === null ? "" : `section ${h.section}${SEP}`}${where}`;
 }
 
-/** What a text or diff page shows: its rows (one, or the base and the other), the head lines and the items. */
-interface Shown { rows: RevisionRecord[]; head: string[]; items: PageItem[] }
+/**
+ * What a text or diff page shows: its rows (one, or the base and the other), the head lines and the items; `whole` when the items
+ * are parts of one whole (a diff's hunks), so a first page that shows them all needs no position.
+ */
+interface Shown { rows: RevisionRecord[]; head: string[]; items: PageItem[]; whole?: true }
 
 /** Text mode: the version's revision line and its text, fenced, or the paragraphs `match` keeps. */
 function textShown(row: RevisionRecord, markdown: string, match: string | undefined): Shown {
@@ -671,25 +671,31 @@ function textShown(row: RevisionRecord, markdown: string, match: string | undefi
   return { rows: [row], head, items: [{ text, fence: `revision_id ${row.id}, ${versionText(row.version)}` }] };
 }
 
-/** Diff mode: both revision lines, the summary against the older version, and the changed paragraphs in one fenced item. */
+/**
+ * Diff mode: both revision lines, the summary against the older version, and each hunk (`diffHunks`: the sentences a change
+ * touches, up to `HUNK_WORDS` words) as its own fenced item, its place in the newer version in the fence label, so no forum text
+ * can pass for a place. A named dialogue's labelled text names each hunk's speaker.
+ */
 function diffShown(a: RevisionRecord, b: RevisionRecord, texts: ReadonlyMap<string, string>, listed: readonly RevisionRecord[]): Shown {
   // The base is the older of the two: the later one in the newest-first list, which places a row with an unreadable date too.
   const at = (r: RevisionRecord): number => listed.findIndex((l) => l.id === r.id);
   const [base, other] = at(a) > at(b) ? [a, b] : [b, a];
   const rows = base.id === other.id ? [base] : [base, other];
-  const d = wordDiff(cleanText(texts.get(base.id)!, base.version), cleanText(texts.get(other.id)!, other.version));
+  const newer = processBody({ markdown: texts.get(other.id)!, version: other.version });
+  const d = wordDiff(cleanText(texts.get(base.id)!, base.version), blockText(newer.md), newer.labels.length > 0 ? newer : undefined);
   const paragraphs = `${fmtInt(d.changed)} paragraph${d.changed === 1 ? "" : "s"} changed`;
   // Computed here, and labelled so: the page's note says its change counts are the forum's own.
   const summary = `+${fmtInt(d.added)} / −${fmtInt(d.removed)} words against ${versionText(base.version)}, ${paragraphs} (computed here)`;
-  const items = d.changed === 0 ? [] : [{ text: diffText(d), fence: `diff ${versionText(base.version)} → ${versionText(other.version)}` }];
-  return { rows, head: [...rows.map(revisionLine), summary], items };
+  const label = `diff ${versionText(base.version)} → ${versionText(other.version)}`;
+  const items = diffHunks(d, HUNK_WORDS).map((h) => ({ text: h.text, fence: `${label}, ${placeText(h)}` }));
+  return { rows, head: [...rows.map(revisionLine), summary], items, whole: true };
 }
 
 /** The revision ids a text or diff page shows, kept in its cursor so that a continuation shows the same versions. */
 interface TextIds { rev: string; cmp?: string }
 
 /** The part of a text or diff page below its head lines. */
-type TextBody = Pick<PageSpec, "notes" | "items" | "position">;
+type TextBody = Pick<PageSpec, "notes" | "items" | "position" | "oneItem">;
 
 async function textMode(x: PageInput, start: SliceState | undefined, ids: TextIds | undefined, maxTokens: number, ctx: CallContext, svc: Services): Promise<ToolOutput> {
   const { opened, ask } = x;
@@ -748,7 +754,10 @@ async function textMode(x: PageInput, start: SliceState | undefined, ids: TextId
     const cursor = cursorFor(svc, x, { streams: [next], current: 0, data: { ...kept } });
     return { kind: "more", tool: "get_history", cursor, next: slice.next(c) };
   };
-  return page(list, shown.head, footerFor, { notes, items: slice.items, ...(slice.position !== undefined && { position: slice.position }) });
+  return page(list, shown.head, footerFor, {
+    notes, items: slice.items, ...(slice.position !== undefined && { position: slice.position }),
+    ...(shown.whole && { oneItem: slice.start === undefined }),
+  });
 }
 
 // phrases

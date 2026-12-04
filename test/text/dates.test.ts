@@ -193,4 +193,12 @@ describe("output formats", () => {
       expect(instant(bad)).toBe(UNKNOWN_DATE);
     }
   });
+
+  it("instant drops a .000 millisecond part only; a non-zero one stays, since it can separate two revisions", () => {
+    expect(instant("2024-11-02T15:00:00.000Z")).toBe("2024-11-02T15:00:00Z");
+    expect(instant(ms("2024-11-02T15:00:00.000Z"))).toBe("2024-11-02T15:00:00Z");
+    expect(instant("2024-11-02T15:00:00.400Z")).toBe("2024-11-02T15:00:00.400Z");
+    expect(instant("2024-11-02T15:00:00.040Z")).toBe("2024-11-02T15:00:00.040Z");
+    expect(instant("2024-11-02T15:00:00.001Z")).toBe("2024-11-02T15:00:00.001Z");
+  });
 });

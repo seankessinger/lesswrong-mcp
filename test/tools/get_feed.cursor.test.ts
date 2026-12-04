@@ -77,7 +77,7 @@ describe("get_feed: the feed-cursor feeds", () => {
     const h = h0();
     const out = await feed(h, { feed: "wiki_activity" });
     expect(out).toContain('• new tag "Gradient Hacking" (tag_slug gradient-hacking)');
-    expect(out).toContain('• wiki edit · "AI" (tag_slug ai) · revision_id wikiRevision00001 · 2026-10-22T07:00:00.000Z · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +120/−4 chars');
+    expect(out).toContain('• wiki edit · "AI" (tag_slug ai) · revision_id wikiRevision00001 · 2026-10-22T07:00:00Z · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +120/−4 chars');
     expect(out).toContain('  on wiki page "AI" (tag_slug ai)');
     expect(out).toContain(CAVEAT["C-CHANGEMETRICS"]);
     for (const s of ["PLANTED", "wikiRevision00002", "adminTagNew000001"]) expect(out).not.toContain(s);
@@ -327,7 +327,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
       { type: "somethingTheForumAddedLater" },
     ]), "§14.3")]);
     const out = await feed(h, { feed: "recent_discussion" });
-    expect(out).toContain('• wiki edit · "AI" (tag_slug ai) · revision_id rdTagRevision0002 · 2026-10-22T09:30:00.000Z · forum change count +150/−0 chars');
+    expect(out).toContain('• wiki edit · "AI" (tag_slug ai) · revision_id rdTagRevision0002 · 2026-10-22T09:30:00Z · forum change count +150/−0 chars');
     expect(out).not.toContain(" · by ");
     expect(out).toContain(CAVEAT["C-CHANGEMETRICS"]);
     // The forum sent no list of its quick takes, so no date and the pointer.
@@ -546,8 +546,8 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
       { type: "tagDiscussionComment", tagDiscussionComment: onHidden },
     ]), "§14.3")]);
     const out = await feed(h, { feed: "wiki_activity" });
-    expect(out).toContain('• new tag "Bayes\' rule" (tag_slug bayes-rule) · wiki-only page · 2026-10-22T05:00:00.000Z');
-    expect(out).toContain('• wiki edit · "AI" (tag_slug ai) · revision_id wikiRevision00003 · 2026-10-22T04:00:00.000Z · by account not publicly visible · forum change count +0/−30 chars');
+    expect(out).toContain('• new tag "Bayes\' rule" (tag_slug bayes-rule) · wiki-only page · 2026-10-22T05:00:00Z');
+    expect(out).toContain('• wiki edit · "AI" (tag_slug ai) · revision_id wikiRevision00003 · 2026-10-22T04:00:00Z · by account not publicly visible · forum change count +0/−30 chars');
     expect(out).not.toContain("PLANTED");
     expectClean(h);
   });

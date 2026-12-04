@@ -454,10 +454,11 @@ export async function readRevisions(ops: readonly GqlOp[], task: string, ctx: Ca
 
 /**
  * A post's text from a forum answer holding its `html`; `undefined` without one. `get_history` and `first_use` read it so;
- * `speakers` names a named dialogue's speakers, as its page does.
+ * `speakers` names a named dialogue's speakers, as its page does, and marks their label lines and turn ends (`pageText`'s
+ * `markLabels`), so such a text is read only through `processBody`, which records the marks and clears them.
  */
 export function postText(field: Record<string, unknown>, speakers = false): string | undefined {
-  return pageText({ html: typeof field.html === "string" ? field.html : undefined, speakers });
+  return pageText({ html: typeof field.html === "string" ? field.html : undefined, speakers, markLabels: speakers });
 }
 
 /** A revision whose text is wanted: its id, the revision whose page is read (`source`), and the document both are of. */

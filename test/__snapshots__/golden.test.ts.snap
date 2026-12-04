@@ -958,8 +958,8 @@ exports[`golden outputs > golden get_feed wiki_activity 1`] = `
 Request: feed wiki_activity · limit 10 (default) · new tags, wiki edits and wiki discussion comments, newest first
 Position: items 1–3
 Notes: Change counts are the forum's own.
-• new tag "Gradient Hacking" (tag_slug gradient-hacking) · 2026-10-22T08:00:00.000Z
-• wiki edit · "AI" (tag_slug ai) · revision_id wikiRevision00001 · 2026-10-22T07:00:00.000Z · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +120/−4 chars
+• new tag "Gradient Hacking" (tag_slug gradient-hacking) · 2026-10-22T08:00:00Z
+• wiki edit · "AI" (tag_slug ai) · revision_id wikiRevision00001 · 2026-10-22T07:00:00Z · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +120/−4 chars
 ▶ "Carol" (user_slug carol) · 2026-10-22 05:00Z · karma 2 (1 vote) · LW only · comment_id waDiscussCmnt0001
   on wiki page "AI" (tag_slug ai)
 > Should this tag cover forecasting?
@@ -973,15 +973,14 @@ exports[`golden outputs > golden get_history Lean4 diff 1`] = `
   "text": "get_history — post "A critical look at Lean4"
 Request: post → "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL) · revision original · compare_to current
 Notes: Change counts are the forum's own.
-History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00.000Z · current v1.12.0 (2025-01-10T00:00:00.000Z)
+History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00Z · current v1.12.0 (2025-01-10T00:00:00Z)
 • revision_id LeanRev0000000002 · v1.1.0 · 2024-11-02T15:00:00.400Z · published by "Lean Author" (user_slug lean-author) · forum change count +300/−0 chars · 4,300 words
-• revision_id LeanRev0000000007 · v1.12.0 · 2025-01-10T00:00:00.000Z · edit by "Lean Author" (user_slug lean-author) · forum change count +412/−37 chars · 4,410 words
+• revision_id LeanRev0000000007 · v1.12.0 · 2025-01-10T00:00:00Z · edit by "Lean Author" (user_slug lean-author) · forum change count +412/−37 chars · 4,410 words
 +5 / −0 words against v1.1.0, 2 paragraphs changed (computed here)
---- begin text 000102 (diff v1.1.0 → v1.12.0; written by forum users) ---
-Lean4 is a proof assistant.
-
+--- begin text 000102 (diff v1.1.0 → v1.12.0, paragraph 2; written by forum users) ---
 It has a small {+trusted+} kernel.
-
+--- end text 000102 ---
+--- begin text 000102 (diff v1.1.0 → v1.12.0, paragraph 3; written by forum users) ---
 {+Don't trust it alone.+}
 --- end text 000102 ---
 End of results.",
@@ -994,8 +993,8 @@ exports[`golden outputs > golden get_history Lean4 match 1`] = `
   "text": "get_history — post "A critical look at Lean4"
 Request: post → "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL) · revision current · match "proof"
 Notes: Change counts are the forum's own.
-History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00.000Z · current v1.12.0 (2025-01-10T00:00:00.000Z)
-• revision_id LeanRev0000000007 · v1.12.0 · 2025-01-10T00:00:00.000Z · edit by "Lean Author" (user_slug lean-author) · forum change count +412/−37 chars · 4,410 words
+History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00Z · current v1.12.0 (2025-01-10T00:00:00Z)
+• revision_id LeanRev0000000007 · v1.12.0 · 2025-01-10T00:00:00Z · edit by "Lean Author" (user_slug lean-author) · forum change count +412/−37 chars · 4,410 words
 1 of 3 paragraphs contain "proof".
 paragraph 1
 > Lean4 is a proof assistant.
@@ -1009,7 +1008,7 @@ exports[`golden outputs > golden get_history Lean4 original 1`] = `
   "text": "get_history — post "A critical look at Lean4"
 Request: post → "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL) · revision original
 Notes: Change counts are the forum's own.
-History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00.000Z · current v1.12.0 (2025-01-10T00:00:00.000Z)
+History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00Z · current v1.12.0 (2025-01-10T00:00:00Z)
 • revision_id LeanRev0000000002 · v1.1.0 · 2024-11-02T15:00:00.400Z · published by "Lean Author" (user_slug lean-author) · forum change count +300/−0 chars · 4,300 words
 --- begin text 000102 (revision_id LeanRev0000000002, v1.1.0; written by forum users) ---
 Lean4 is a proof assistant.
@@ -1027,15 +1026,15 @@ exports[`golden outputs > golden get_history Lean4 versions 1`] = `
 Request: post → "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL) · sort new (default) · limit 10 (default)
 Position: items 1–6 of 6
 Notes: Change counts are the forum's own.
-History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00.000Z · current v1.12.0 (2025-01-10T00:00:00.000Z)
+History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00Z · current v1.12.0 (2025-01-10T00:00:00Z)
 Original (as published): revision_id LeanRev0000000002 · v1.1.0 · 2024-11-02T15:00:00.400Z
 6 public versions (1 automatic image copy folded in) · all public versions listed · newest first
-• revision_id LeanRev0000000007 · v1.12.0 · 2025-01-10T00:00:00.000Z · edit by "Lean Author" (user_slug lean-author) · forum change count +412/−37 chars · 4,410 words
-• revision_id LeanRev0000000005 · v1.11.0 · 2024-12-01T00:00:00.000Z · edit by "Lean Author" (user_slug lean-author) · 4,400 words · forum change count +0/−0 chars (the text may still have changed) · + automatic image copy
+• revision_id LeanRev0000000007 · v1.12.0 · 2025-01-10T00:00:00Z · edit by "Lean Author" (user_slug lean-author) · forum change count +412/−37 chars · 4,410 words
+• revision_id LeanRev0000000005 · v1.11.0 · 2024-12-01T00:00:00Z · edit by "Lean Author" (user_slug lean-author) · 4,400 words · forum change count +0/−0 chars (the text may still have changed) · + automatic image copy
 • revision_id LeanRev0000000004 · v1.10.0 · 2024-11-20T00:00:00.140Z · edit by "Lean Author" (user_slug lean-author) · forum change count +120/−5 chars · 4,400 words · version number repeats
-• revision_id LeanRev0000000003 · v1.10.0 · 2024-11-20T00:00:00.000Z · edit by "Lean Author" (user_slug lean-author) · forum change count +118/−5 chars · 4,390 words · version number repeats
+• revision_id LeanRev0000000003 · v1.10.0 · 2024-11-20T00:00:00Z · edit by "Lean Author" (user_slug lean-author) · forum change count +118/−5 chars · 4,390 words · version number repeats
 • revision_id LeanRev0000000002 · v1.1.0 · 2024-11-02T15:00:00.400Z · published by "Lean Author" (user_slug lean-author) · forum change count +300/−0 chars · 4,300 words
-• revision_id LeanRev0000000001 · v1.0.0 · 2024-11-01T10:00:00.000Z · first version by "Lean Author" (user_slug lean-author) · forum change count +4,000/−0 chars · 4,000 words · before publication
+• revision_id LeanRev0000000001 · v1.0.0 · 2024-11-01T10:00:00Z · first version by "Lean Author" (user_slug lean-author) · forum change count +4,000/−0 chars · 4,000 words · before publication
 End of results.",
 }
 `;
@@ -1047,10 +1046,10 @@ exports[`golden outputs > golden get_history Lean4 versions old 1`] = `
 Request: post → "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL) · sort old · limit 2
 Position: items 1–2 of 6
 Notes: Change counts are the forum's own.
-History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00.000Z · current v1.12.0 (2025-01-10T00:00:00.000Z)
+History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00Z · current v1.12.0 (2025-01-10T00:00:00Z)
 Original (as published): revision_id LeanRev0000000002 · v1.1.0 · 2024-11-02T15:00:00.400Z
 6 public versions (1 automatic image copy folded in) · all public versions listed · oldest first
-• revision_id LeanRev0000000001 · v1.0.0 · 2024-11-01T10:00:00.000Z · first version by "Lean Author" (user_slug lean-author) · forum change count +4,000/−0 chars · 4,000 words · before publication
+• revision_id LeanRev0000000001 · v1.0.0 · 2024-11-01T10:00:00Z · first version by "Lean Author" (user_slug lean-author) · forum change count +4,000/−0 chars · 4,000 words · before publication
 • revision_id LeanRev0000000002 · v1.1.0 · 2024-11-02T15:00:00.400Z · published by "Lean Author" (user_slug lean-author) · forum change count +300/−0 chars · 4,300 words
 More available: call get_history with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: items 3–4).",
 }
@@ -1063,10 +1062,10 @@ exports[`golden outputs > golden get_history Lean4 versions old 2`] = `
 Request: post → "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL) · sort old · limit 2
 Position: items 3–4 of 6
 Notes: Change counts are the forum's own.
-History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00.000Z · current v1.12.0 (2025-01-10T00:00:00.000Z)
+History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00Z · current v1.12.0 (2025-01-10T00:00:00Z)
 Original (as published): revision_id LeanRev0000000002 · v1.1.0 · 2024-11-02T15:00:00.400Z
 6 public versions (1 automatic image copy folded in) · all public versions listed · oldest first
-• revision_id LeanRev0000000003 · v1.10.0 · 2024-11-20T00:00:00.000Z · edit by "Lean Author" (user_slug lean-author) · forum change count +118/−5 chars · 4,390 words · version number repeats
+• revision_id LeanRev0000000003 · v1.10.0 · 2024-11-20T00:00:00Z · edit by "Lean Author" (user_slug lean-author) · forum change count +118/−5 chars · 4,390 words · version number repeats
 • revision_id LeanRev0000000004 · v1.10.0 · 2024-11-20T00:00:00.140Z · edit by "Lean Author" (user_slug lean-author) · forum change count +120/−5 chars · 4,400 words · version number repeats
 More available: call get_history with cursor "c_FhcYGRobHB0eHyAhIiMkJQ" (next: items 5–6).",
 }
@@ -1079,10 +1078,10 @@ exports[`golden outputs > golden get_history anonymous post 1`] = `
 Request: post → "An Essay Without a Byline" (post_id AnonPostHistory01) by author not publicly visible · sort new (default) · limit 10 (default)
 Position: items 1–2 of 2
 Notes: Change counts are the forum's own.
-History of post "An Essay Without a Byline" (post_id AnonPostHistory01, LW only) · published 2023-05-05T00:00:00.000Z · current v1.1.0 (2023-06-01T00:00:00.000Z)
+History of post "An Essay Without a Byline" (post_id AnonPostHistory01, LW only) · published 2023-05-05T00:00:00Z · current v1.1.0 (2023-06-01T00:00:00Z)
 Original (as published): revision_id AnonPostRev000001 · v1.0.0 · 2023-05-05T00:00:00.300Z
 2 public versions · all public versions listed · newest first
-• revision_id AnonPostRev000002 · v1.1.0 · 2023-06-01T00:00:00.000Z · edit · forum change count +80/−12 chars · 1,210 words
+• revision_id AnonPostRev000002 · v1.1.0 · 2023-06-01T00:00:00Z · edit · forum change count +80/−12 chars · 1,210 words
 • revision_id AnonPostRev000001 · v1.0.0 · 2023-05-05T00:00:00.300Z · first version · forum change count +7,000/−0 chars · 1,200 words
 End of results.",
 }
@@ -1107,7 +1106,7 @@ exports[`golden outputs > golden get_history empty 1`] = `
   "isError": false,
   "text": "get_history — post "No Visible Version"
 Request: post → "No Visible Version" (post_id NoVisibleVersion1) · sort new (default) · limit 10 (default)
-History of post "No Visible Version" (post_id NoVisibleVersion1, LW only) · published 2020-01-01T00:00:00.000Z · current v1.0.0 (2020-01-01T00:00:00.300Z)
+History of post "No Visible Version" (post_id NoVisibleVersion1, LW only) · published 2020-01-01T00:00:00Z · current v1.0.0 (2020-01-01T00:00:00.300Z)
 0 public versions · all public versions listed · newest first
 No publicly visible versions of this text.
 End of results.",
@@ -1133,8 +1132,8 @@ Phrases checked in post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, L
 "theorem prover": not in the original or the current text
 Evidence:
 • revision_id LeanRev0000000002 · v1.1.0 · 2024-11-02T15:00:00.400Z · published by "Lean Author" (user_slug lean-author) · forum change count +300/−0 chars · 4,300 words
-• revision_id LeanRev0000000007 · v1.12.0 · 2025-01-10T00:00:00.000Z · edit by "Lean Author" (user_slug lean-author) · forum change count +412/−37 chars · 4,410 words
-• revision_id LeanRev0000000005 · v1.11.0 · 2024-12-01T00:00:00.000Z · edit by "Lean Author" (user_slug lean-author) · 4,400 words · forum change count +0/−0 chars (the text may still have changed) · + automatic image copy
+• revision_id LeanRev0000000007 · v1.12.0 · 2025-01-10T00:00:00Z · edit by "Lean Author" (user_slug lean-author) · forum change count +412/−37 chars · 4,410 words
+• revision_id LeanRev0000000005 · v1.11.0 · 2024-12-01T00:00:00Z · edit by "Lean Author" (user_slug lean-author) · 4,400 words · forum change count +0/−0 chars (the text may still have changed) · + automatic image copy
 End of results.",
 }
 `;
@@ -1145,10 +1144,10 @@ exports[`golden outputs > golden get_history pre-2019 1`] = `
   "text": "get_history — post "The Importance of an Old Law"
 Request: post → "The Importance of an Old Law" (post_id PreNineteenPost01) · sort new (default) · limit 10 (default)
 Notes: Change counts are the forum's own. Texts from before 13 February 2019 exist only as a February-2019 import snapshot dated to the original posting time; earlier wording and edits were not kept.
-History of post "The Importance of an Old Law" (post_id PreNineteenPost01, LW only) · published 2010-03-13T12:00:00.000Z · current v1.0.0 (2010-03-13T12:00:00.000Z)
-Original (oldest kept text, a February-2019 snapshot): revision_id 5c63c4f0b0f2a1001c0d2e3f · v1.0.0 · 2010-03-13T12:00:00.000Z
+History of post "The Importance of an Old Law" (post_id PreNineteenPost01, LW only) · published 2010-03-13T12:00:00Z · current v1.0.0 (2010-03-13T12:00:00Z)
+Original (oldest kept text, a February-2019 snapshot): revision_id 5c63c4f0b0f2a1001c0d2e3f · v1.0.0 · 2010-03-13T12:00:00Z
 1 public version · all public versions listed · newest first
-• revision_id 5c63c4f0b0f2a1001c0d2e3f · v1.0.0 · 2010-03-13T12:00:00.000Z · 2019 import snapshot by "Old Law Author" (user_slug old-law-author) · forum change count +900/−0 chars · 150 words
+• revision_id 5c63c4f0b0f2a1001c0d2e3f · v1.0.0 · 2010-03-13T12:00:00Z · 2019 import snapshot by "Old Law Author" (user_slug old-law-author) · forum change count +900/−0 chars · 150 words
 End of results.",
 }
 `;
@@ -1159,12 +1158,12 @@ exports[`golden outputs > golden get_history two-word edit 1`] = `
   "text": "get_history — post "A paragraph with a small fix"
 Request: post → "A paragraph with a small fix" (post_id tcEditedPost00001) · revision original · compare_to current
 Notes: Change counts are the forum's own.
-History of post "A paragraph with a small fix" (post_id tcEditedPost00001, LW only) · published 2024-06-01T10:00:00.000Z · current v1.1.0 (2024-06-02T10:00:00.000Z)
-• revision_id tcEditRev00000001 · v1.0.0 · 2024-06-01T10:00:00.000Z · first version by "Writer One" (user_slug tc-writer-1) · forum change count +2,600/−0 chars · 400 words
-• revision_id tcEditRev00000002 · v1.1.0 · 2024-06-02T10:00:00.000Z · edit by "Writer One" (user_slug tc-writer-1) · forum change count +14/−12 chars · 400 words
+History of post "A paragraph with a small fix" (post_id tcEditedPost00001, LW only) · published 2024-06-01T10:00:00Z · current v1.1.0 (2024-06-02T10:00:00Z)
+• revision_id tcEditRev00000001 · v1.0.0 · 2024-06-01T10:00:00Z · first version by "Writer One" (user_slug tc-writer-1) · forum change count +2,600/−0 chars · 400 words
+• revision_id tcEditRev00000002 · v1.1.0 · 2024-06-02T10:00:00Z · edit by "Writer One" (user_slug tc-writer-1) · forum change count +14/−12 chars · 400 words
 +2 / −2 words against v1.0.0, 1 paragraph changed (computed here)
---- begin text 000102 (diff v1.0.0 → v1.1.0; written by forum users) ---
-river, stone lamp garden window paper orchard bridge, candle meadow river stone lamp garden window, paper orchard bridge candle meadow river stone, lamp garden window paper orchard bridge candle, meadow river stone lamp garden window paper, orchard bridge candle meadow river stone lamp, garden window paper orchard bridge candle meadow, river stone lamp garden window paper orchard, bridge candle meadow river stone lamp garden, window paper orchard bridge candle meadow river, stone lamp garden window paper orchard bridge, candle meadow river stone lamp garden window, paper orchard bridge candle meadow river stone, lamp garden window paper orchard bridge candle, meadow river stone lamp garden window paper, orchard bridge candle meadow river stone lamp, garden window paper orchard bridge candle meadow, river stone lamp garden window paper orchard, bridge candle meadow river stone lamp garden, window paper orchard bridge candle meadow river, stone lamp garden window paper orchard bridge, candle meadow river stone lamp garden window, paper orchard bridge candle meadow river stone, lamp garden window paper orchard bridge candle, meadow river stone lamp garden window paper, orchard bridge candle meadow river stone lamp, garden window paper orchard bridge candle meadow, river stone lamp garden window paper orchard, bridge candle meadow [-river stone-] {+harbor ladder+} lamp garden, window paper orchard bridge candle meadow river, stone lamp garden window paper orchard bridge, candle meadow river stone lamp garden window, paper orchard bridge candle meadow river stone, lamp garden window paper orchard bridge candle, meadow river stone lamp garden window paper, orchard bridge candle meadow river stone lamp, garden window paper orchard bridge candle meadow, river stone lamp garden window paper orchard, bridge candle meadow river stone lamp garden, window paper orchard bridge candle meadow river, stone lamp garden window paper orchard bridge, candle meadow river stone lamp garden window, paper orchard bridge candle meadow river stone, lamp garden window paper orchard bridge candle, meadow river stone lamp garden window paper, orchard bridge candle meadow river stone lamp, garden window paper orchard bridge candle meadow, river stone lamp garden window paper orchard, bridge candle meadow river stone lamp garden, window paper orchard bridge candle meadow river, stone lamp garden window paper orchard bridge, candle meadow river stone lamp garden window, paper orchard bridge candle meadow river stone, lamp garden window paper orchard bridge candle, meadow river stone lamp garden window paper, orchard bridge candle meadow river stone lamp, garden window paper orchard bridge candle meadow,.
+--- begin text 000102 (diff v1.0.0 → v1.1.0, paragraph 1; written by forum users) ---
+… lamp garden window paper, orchard bridge candle meadow river stone lamp, garden window paper orchard bridge candle meadow, river stone lamp garden window paper orchard, bridge candle meadow [-river stone-] {+harbor ladder+} lamp garden, window paper orchard bridge candle meadow river, stone lamp garden window paper orchard bridge, candle meadow river stone lamp garden window, paper orchard bridge candle meadow …
 --- end text 000102 ---
 End of results.",
 }
@@ -1178,10 +1177,10 @@ Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3
 Position: items 1–4 of 4
 Notes: Change counts are the forum's own.
 Wiki edits by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)
-• revision_id EyWikiEdit0000002 · v1.3.0 · 2025-05-05T00:00:00.000Z · edit by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +64/−8 chars · 2,450 words · lens "Guide" (lens_slug bayes-rule-guide) of "Bayes' rule" (tag_slug bayes-rule)
-• revision_id EyWikiEdit0000004 · v1.1.0 · 2025-04-04T00:00:00.000Z · edit by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +22/−0 chars · 40 words · summary (summary_id GuideSummary0001x) of lens "Guide" (lens_slug bayes-rule-guide) of "Bayes' rule" (tag_slug bayes-rule)
-• revision_id EyWikiEdit0000001 · v1.5.0 · 2025-03-03T00:00:00.000Z · edit by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +210/−14 chars · 980 words · "AI" (tag_slug ai)
-• revision_id EyWikiEdit0000003 · v0.2.0 · 2025-01-01T00:00:00.000Z · edit by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +30/−2 chars · 7 words · summary (summary_id InterpSummary0001) of "Interpretability (ML & AI)" (tag_slug interpretability-ml-and-ai)
+• revision_id EyWikiEdit0000002 · v1.3.0 · 2025-05-05T00:00:00Z · edit by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +64/−8 chars · 2,450 words · lens "Guide" (lens_slug bayes-rule-guide) of "Bayes' rule" (tag_slug bayes-rule)
+• revision_id EyWikiEdit0000004 · v1.1.0 · 2025-04-04T00:00:00Z · edit by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +22/−0 chars · 40 words · summary (summary_id GuideSummary0001x) of lens "Guide" (lens_slug bayes-rule-guide) of "Bayes' rule" (tag_slug bayes-rule)
+• revision_id EyWikiEdit0000001 · v1.5.0 · 2025-03-03T00:00:00Z · edit by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +210/−14 chars · 980 words · "AI" (tag_slug ai)
+• revision_id EyWikiEdit0000003 · v0.2.0 · 2025-01-01T00:00:00Z · edit by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +30/−2 chars · 7 words · summary (summary_id InterpSummary0001) of "Interpretability (ML & AI)" (tag_slug interpretability-ml-and-ai)
 End of results.",
 }
 `;
@@ -1204,11 +1203,11 @@ exports[`golden outputs > golden get_history wiki page 1`] = `
 Request: tag → "Bayes' rule" (tag_slug bayes-rule, tag_id RkznxXmmh9b5ovdSq) · sort new (default) · limit 10 (default)
 Position: items 1–2 of 2
 Notes: Change counts are the forum's own.
-History of wiki page "Bayes' rule" (tag_slug bayes-rule) · current v1.3.0 (2025-02-02T00:00:00.000Z)
-Original (oldest public version): revision_id BayesRev000000001 · v1.2.0 · 2024-06-01T00:00:00.000Z
+History of wiki page "Bayes' rule" (tag_slug bayes-rule) · current v1.3.0 (2025-02-02T00:00:00Z)
+Original (oldest public version): revision_id BayesRev000000001 · v1.2.0 · 2024-06-01T00:00:00Z
 2 public versions · all public versions listed · newest first
-• revision_id BayesRev000000002 · v1.3.0 · 2025-02-02T00:00:00.000Z · edit by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +18/−4 chars · 6 words
-• revision_id BayesRev000000001 · v1.2.0 · 2024-06-01T00:00:00.000Z · edit by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +50/−0 chars · 5 words
+• revision_id BayesRev000000002 · v1.3.0 · 2025-02-02T00:00:00Z · edit by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +18/−4 chars · 6 words
+• revision_id BayesRev000000001 · v1.2.0 · 2024-06-01T00:00:00Z · edit by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +50/−0 chars · 5 words
 End of results.",
 }
 `;
@@ -3019,9 +3018,9 @@ Sequences:
 • "Evals two" — "Axel Højmark" (user_slug axel-hojmark) · sequence_id AxelSeq0000000002 · ~3 posts (site counter) · created 2026-03-01 · AF
   > Evals two: a sequence by Axel.
 Recent wiki edits:
-• revision_id AxelWiki000000001 · v1.1.0 · 2026-09-05T00:00:00.000Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +10/−1 chars · 900 words · "AI" (tag_slug ai)
-• revision_id AxelWiki000000002 · v1.2.0 · 2026-09-04T00:00:00.000Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +20/−2 chars · 900 words · "AI" (tag_slug ai)
-• revision_id AxelWiki000000003 · v1.3.0 · 2026-09-03T00:00:00.000Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +30/−3 chars · 900 words · "AI" (tag_slug ai)
+• revision_id AxelWiki000000001 · v1.1.0 · 2026-09-05T00:00:00Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +10/−1 chars · 900 words · "AI" (tag_slug ai)
+• revision_id AxelWiki000000002 · v1.2.0 · 2026-09-04T00:00:00Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +20/−2 chars · 900 words · "AI" (tag_slug ai)
+• revision_id AxelWiki000000003 · v1.3.0 · 2026-09-03T00:00:00Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +30/−3 chars · 900 words · "AI" (tag_slug ai)
   More: get_history {user: "axel-hojmark", limit: 3, cursor: "c_AAECAwQFBgcICQoLDA0ODw"}
 End of results.",
 }
@@ -3077,9 +3076,9 @@ Sequences:
   > Evals three: a sequence by Axel.
   More: list_sequences {user: "axel-hojmark", limit: 3, cursor: "c_MDEyMzQ1Njc4OTo7PD0-Pw"}
 Recent wiki edits:
-• revision_id AxelWiki000000001 · v1.1.0 · 2026-09-05T00:00:00.000Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +10/−1 chars · 900 words · "AI" (tag_slug ai)
-• revision_id AxelWiki000000002 · v1.2.0 · 2026-09-04T00:00:00.000Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +20/−2 chars · 900 words · "AI" (tag_slug ai)
-• revision_id AxelWiki000000003 · v1.3.0 · 2026-09-03T00:00:00.000Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +30/−3 chars · 900 words · "AI" (tag_slug ai)
+• revision_id AxelWiki000000001 · v1.1.0 · 2026-09-05T00:00:00Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +10/−1 chars · 900 words · "AI" (tag_slug ai)
+• revision_id AxelWiki000000002 · v1.2.0 · 2026-09-04T00:00:00Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +20/−2 chars · 900 words · "AI" (tag_slug ai)
+• revision_id AxelWiki000000003 · v1.3.0 · 2026-09-03T00:00:00Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +30/−3 chars · 900 words · "AI" (tag_slug ai)
   More: get_history {user: "axel-hojmark", limit: 3, cursor: "c_QEFCQ0RFRkdISUpLTE1OTw"}
 End of results.",
 }
@@ -3143,9 +3142,9 @@ Sequences:
   > Evals three: a sequence by Axel.
   More: list_sequences {user: "axel-hojmark", limit: 3, cursor: "c_MDEyMzQ1Njc4OTo7PD0-Pw"}
 Recent wiki edits:
-• revision_id AxelWiki000000001 · v1.1.0 · 2026-09-05T00:00:00.000Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +10/−1 chars · 900 words · "AI" (tag_slug ai)
-• revision_id AxelWiki000000002 · v1.2.0 · 2026-09-04T00:00:00.000Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +20/−2 chars · 900 words · "AI" (tag_slug ai)
-• revision_id AxelWiki000000003 · v1.3.0 · 2026-09-03T00:00:00.000Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +30/−3 chars · 900 words · "AI" (tag_slug ai)
+• revision_id AxelWiki000000001 · v1.1.0 · 2026-09-05T00:00:00Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +10/−1 chars · 900 words · "AI" (tag_slug ai)
+• revision_id AxelWiki000000002 · v1.2.0 · 2026-09-04T00:00:00Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +20/−2 chars · 900 words · "AI" (tag_slug ai)
+• revision_id AxelWiki000000003 · v1.3.0 · 2026-09-03T00:00:00Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +30/−3 chars · 900 words · "AI" (tag_slug ai)
   More: get_history {user: "axel-hojmark", limit: 3, cursor: "c_QEFCQ0RFRkdISUpLTE1OTw"}
 More available: call get_user with cursor "c_U1RVVldYWVpbXF1eX2BhYg" (next: the rest of the bio).",
 }
@@ -3213,9 +3212,9 @@ Sequences:
   > Evals three: a sequence by Axel.
   More: list_sequences {user: "axel-hojmark", limit: 3, cursor: "c_MDEyMzQ1Njc4OTo7PD0-Pw"}
 Recent wiki edits:
-• revision_id AxelWiki000000001 · v1.1.0 · 2026-09-05T00:00:00.000Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +10/−1 chars · 900 words · "AI" (tag_slug ai)
-• revision_id AxelWiki000000002 · v1.2.0 · 2026-09-04T00:00:00.000Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +20/−2 chars · 900 words · "AI" (tag_slug ai)
-• revision_id AxelWiki000000003 · v1.3.0 · 2026-09-03T00:00:00.000Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +30/−3 chars · 900 words · "AI" (tag_slug ai)
+• revision_id AxelWiki000000001 · v1.1.0 · 2026-09-05T00:00:00Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +10/−1 chars · 900 words · "AI" (tag_slug ai)
+• revision_id AxelWiki000000002 · v1.2.0 · 2026-09-04T00:00:00Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +20/−2 chars · 900 words · "AI" (tag_slug ai)
+• revision_id AxelWiki000000003 · v1.3.0 · 2026-09-03T00:00:00Z · edit by "Axel Højmark" (user_slug axel-hojmark) · forum change count +30/−3 chars · 900 words · "AI" (tag_slug ai)
   More: get_history {user: "axel-hojmark", limit: 3, cursor: "c_QEFCQ0RFRkdISUpLTE1OTw"}
 End of results.",
 }

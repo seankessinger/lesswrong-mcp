@@ -156,7 +156,7 @@ describe("revision line (¶3.8.1, ¶4.11)", () => {
   });
   it("prints a 2019 snapshot once, as its kind", () => {
     const snap: RevisionRecord = { ...rev, id: "5a1b2c3d4e5f60718293a4b5", version: "1.0.0", editedAt: "2009-03-01T12:00:00.000Z", editedMs: Date.parse("2009-03-01T12:00:00.000Z"), kind: "2019 import snapshot", change: undefined, labels: ["2019 import snapshot"] };
-    expect(revisionLine(snap)).toBe('• revision_id 5a1b2c3d4e5f60718293a4b5 · v1.0.0 · 2009-03-01T12:00:00.000Z · 2019 import snapshot by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · 4,410 words');
+    expect(revisionLine(snap)).toBe('• revision_id 5a1b2c3d4e5f60718293a4b5 · v1.0.0 · 2009-03-01T12:00:00Z · 2019 import snapshot by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · 4,410 words');
   });
   it("appends the wiki page and part a wiki edit touched (¶4.7 step 6)", () => {
     expect(revisionLine({ ...rev, page: { part: "lens", page: BAYES, lens: LENS } }).endsWith(' · 4,410 words · lens "Guide" (lens_slug bayes-rule-guide) of "Bayes\' rule" (tag_slug bayes-rule)')).toBe(true);

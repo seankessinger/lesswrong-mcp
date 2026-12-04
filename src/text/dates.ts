@@ -164,10 +164,13 @@ export function minute(isoOrMs: string | number | null | undefined): string {
   return `${iso.slice(0, 10)} ${iso.slice(11, 16)}Z`;
 }
 
-/** `YYYY-MM-DDTHH:MM:SS.SSSZ` as `isoMs` prints it; `UNKNOWN_DATE` for a date that cannot be read. */
+/**
+ * `YYYY-MM-DDTHH:MM:SSZ`, or `YYYY-MM-DDTHH:MM:SS.SSSZ` when the milliseconds are not zero (they can separate two revisions);
+ * `UNKNOWN_DATE` for a date that cannot be read.
+ */
 export function instant(isoOrMs: string | number | null | undefined): string {
   const ms = readable(isoOrMs);
-  return ms === undefined ? UNKNOWN_DATE : isoMs(ms);
+  return ms === undefined ? UNKNOWN_DATE : isoMs(ms).replace(/\.000Z$/u, "Z");
 }
 
 /**

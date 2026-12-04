@@ -88,7 +88,7 @@ describe("get_history phrases", () => {
     expect(out.text).toContain(`"after publication": present in the earliest public version (v1.${n - 2}.0, after publication); the published text is not available`);
     expect(out.text).toContain(`"twice": first appears in v1.${n - 1}.0 (revision_id ${rid(1)}, 2020-01-31), assuming it was not removed and re-added`);
     expect(out.text).toContain('"never written": not in the earliest public version or the current text');
-    expect(out.text).toContain(`Original: published text not available: the earliest public version (v1.${n - 2}.0, 2020-01-31T23:58:00.000Z) is from after publication`);
+    expect(out.text).toContain(`Original: published text not available: the earliest public version (v1.${n - 2}.0, 2020-01-31T23:58:00Z) is from after publication`);
     expect(out.text).toContain("Evidence:");
     expect(out.text.trimEnd().endsWith("End of results.")).toBe(true);
     expectClean(h);
