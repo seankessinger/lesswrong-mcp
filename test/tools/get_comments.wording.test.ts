@@ -1,4 +1,4 @@
-// What the get_comments description says Position and sort active count, checked against what the tool does.
+// What get_comments' Position line counts and what sort active ranks by, checked against the tool (the description names active's rule).
 import { describe, expect, it } from "vitest";
 import { tool } from "../../src/tools/get_comments";
 import { createHarness } from "../support/harness";
@@ -8,11 +8,10 @@ const FAMS = ["posts", "comments", "joins", "users", "tags"] as const;
 const GLM = "R5g8YT25G9DXJJ48n";
 
 describe("get_comments: the description's Position and active wording", () => {
-  it("with match, Position counts the matching comments, and the description says so", async () => {
+  it("with match, Position counts the matching comments, and its line names them", async () => {
     const h = createHarness({ families: FAMS, extra: smallAgiRuinForest() });
     const out = (await h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc", match: "reply" })).text;
     expect(out.split("\n").find((l) => l.startsWith("Position: "))).toMatch(/^Position: comments /);
-    expect(/Position and ranks count the threads[^.]*\./.exec(tool.description)?.[0]).toContain("with match: the matching comments");
   });
 
   it("sort active ranks by a thread's newest comment, its root included, as the description says", async () => {

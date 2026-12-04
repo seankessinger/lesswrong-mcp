@@ -959,11 +959,12 @@ describe("find: commenters, stars and slug guesses", () => {
     expectClean(h);
   });
 
+  // The people rule's thresholds (karma at least 10 and ten times every other candidate's) are stated by the line an item prints
+  // when an exact-name account is not marked (OUTRANKED, BELOW_TEN, NOT_TEN_TIMES); the description names the rule's kinds.
   it("#203 the description names every kind of best match: an identifier, an exact match, the people rule, a matching commenter", async () => {
     const { tool } = await import("../../src/tools/find");
     expect(tool.description).toContain('"best match" is marked only when, among the candidates read, one is clearly right: the identifier given, or the only exact match '
-      + "(people: the only account whose display name equals the query and whose karma is at least 10 and ten times that of every other candidate; "
-      + "with commented_on, the only matching commenter).");
+      + "(people: also by far the highest karma; with commented_on, the only matching commenter)");
   });
 
   it("a handle that starts with _ is tried as a slug, as the forum's slugs can", async () => {

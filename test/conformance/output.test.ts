@@ -72,7 +72,7 @@ describe("shapeViolations (¶9.3)", () => {
       "End of results.",
       `More available: call get_reactions with cursor "${C}" (next: reactions from 40 %).`,
       `More available: call get_reactions with cursor "${C}" (next: items 11–20). Order can shift between pages as votes arrive.`,
-      "End of reachable results: this server reads up to about the 2,000th result in this order.",
+      "End of reachable results: this server reads to about the 2,000th result in this order.",
       `Stopped early (time limit); call get_reactions with cursor "${C}" to continue.`,
       `Stopped early (request cap); call get_reactions with cursor "${C}" to continue. Order can shift between pages as votes arrive.`,
     ]) expect(ends(footer), footer).toEqual([]);

@@ -55,18 +55,17 @@ type GetFeedParams = {
 const TITLE = "What is on the front page, active, or Best of?";
 /** The tool description, verbatim: the quote block, one line per entry. */
 const DESCRIPTION_QUOTE = [
-  "Site-level feeds. limit counts items per page (not accepted for spotlight); every feed pages with its cursor, and each except best_of keeps the forum's own order. feed:",
-  "- frontpage — an approximation of the post list a logged-out visitor sees on the home page: the site's \"hot\" ranking with its default settings; pinned posts first; posts over about 90 days old and event posts excluded;",
-  "- recent_discussion — posts, quick takes and wiki pages ordered by the forum's date of their latest comment or edit, each with its latest comments (the forum includes only positive-karma comments posted since 18 hours before its stored latest-comment date; a quick take with none is dropped, a post too unless never commented on). The forum leaves out posts with zero or negative karma and posts moderators removed from recent discussion;",
-  "- popular_comments — for each frontpage post, at most its single top comment from the last 7 days, if it has karma 15 or more; quick takes and retracted comments are excluded; ordered by the forum's mix of karma and age; up to about 7 minutes old;",
-  "- quick_takes — the home page's Quick Takes: frontpage quick takes from the last 5 days, with karma at least 1 once older than 2 hours, ranked by the site's hotness score (updated by a background task, so it can lag);",
-  "- this_week — posts curated in the last 7 days, plus posts frontpaged in the last 7 days that were never curated (by curation or frontpage date, not posting date), in the forum's order; events, group posts and posts moderators excluded from recommendations are left out;",
-  "- wiki_activity — new tags, wiki edits and wiki discussion comments, newest first (extra tabs and summaries not included);",
-  "- dialogues — the 100 newest dialogues by posting or dialogue message, up to about 12 minutes old;",
-  "- best_of — Best of LessWrong (Annual Review) winners, from 2018 on, filtered with date_from/date_to on the posting date (a winner's review year can differ); dates are UTC and date_to includes the whole day, month or year it names; sort new (default: newest review year first, then rank) or old;",
-  "- spotlight — the home page's current featured item (it changes about daily).",
-  "",
-  "For frontpage and quick_takes, this server reads to about the 2,000th result in this order; for these and popular_comments, the order can shift between pages as votes arrive. When the forum returns the most items this server asks for (this_week 300, popular_comments and dialogues 100), the last page says more may exist. af_only keeps AF items in the same order (frontpage: the LessWrong pinned posts that are on AF stay first; pages can be short); recent_discussion keeps wiki items, which have no AF status; not available for wiki_activity. For the latest or curated posts use list_posts (sort=new, curated_only=true); for the latest comments use list_comments.",
+  "Site-level feeds. limit counts items per page; each feed but best_of keeps the forum's order. feed:",
+  "- frontpage: the home page's post list, approximated;",
+  "- recent_discussion: posts, quick takes and wiki pages by latest comment or edit, with their latest comments (the forum includes only positive-karma comments posted since 18 hours before its stored latest-comment date; a quick take with none is dropped, a post too unless never commented on). The forum leaves out posts with zero or negative karma and posts moderators removed from recent discussion;",
+  "- popular_comments: recent top comments on frontpage posts, no quick takes or retracted comments, by the forum's mix of karma and age;",
+  "- quick_takes: frontpage quick takes from the last 5 days, with karma at least 1 once older than 2 hours (hotness ranking can lag);",
+  "- this_week: posts curated or frontpaged in the last 7 days (by that date), without events, group posts and posts moderators excluded from recommendations;",
+  "- wiki_activity: new tags, wiki edits and wiki discussion comments (not extra tabs or summaries);",
+  "- dialogues: the newest dialogues;",
+  "- best_of: Best of LessWrong winners, filtered with date_from/date_to on the posting date (a winner's review year can differ; UTC; date_to includes the whole day, month or year it names); sort new (newest review year first, then rank) or old;",
+  "- spotlight: the home page's featured item.",
+  "af_only keeps AF items in order (frontpage: pinned AF posts stay first; recent_discussion keeps wiki items). Latest or curated posts: list_posts (sort=new, curated_only=true); latest comments: list_comments.",
 ].join("\n");
 
 /** Each feed's one-line definition (the last part of the request echo) and its window (the empty-feed template). */

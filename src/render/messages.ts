@@ -1,7 +1,8 @@
 // Layer 3. The shared wording of what the server says besides record data (footers and notes, the match line and cut
 // markers, number format and approximation notations, flags, caveats, the error prefix, empty results and `Partial:`
 // lines), kept here; the masked-person labels are also the Person type's values (domain/visibility.ts, domain/posts.ts).
-// Tests assert these strings, and descriptions quote some of them verbatim. A tool's own lines live in its file. Free text
+// Tests assert these strings; a description sentence cut because one of these lines states it is listed in
+// docs/superpowers/description-cuts.md. A tool's own lines live in its file. Free text
 // that goes inside a message passes `oneLine` (forum content is quoted data); everything else is built from numbers, ids
 // and the caller's own already-clean words. Pure: no I/O, never throws.
 import { CONFIG } from "../config";
@@ -203,7 +204,7 @@ export function emptyText(t: EmptyTemplate): string {
 // ---------- footers and their end lines
 
 /** The drift sentence of a list in latest-comment order (list_posts sort active), which shifts as comments arrive, not votes. */
-const DRIFT_COMMENTS = "The order can shift between pages as comments arrive.";
+const DRIFT_COMMENTS = "Order can shift between pages as comments arrive.";
 const driftText = (drift: Drift): string => (drift === "comments" ? DRIFT_COMMENTS : CAVEAT["C-DRIFT"]);
 
 /**
@@ -233,7 +234,7 @@ export function footerText(f: Footer): string {
  * and the AF (`maxDocumentsPerRequest` in their shared settings; 10,000 by default), so it could list further; this server's
  * pages of at most 100 rows end there. The tool that prints it adds its hint with `endDepth`. Has no final period; `footerText` adds it.
  */
-export const END_DEPTH = "this server reads up to about the 2,000th result in this order";
+export const END_DEPTH = "this server reads to about the 2,000th result in this order";
 
 /**
  * The hints a tool may add to the C-DEPTH end line, each naming only parameters that tool accepts with the

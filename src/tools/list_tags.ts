@@ -36,7 +36,7 @@ type ListState = Extract<StreamState, { kind: "list" }>;
 const TITLE = "What tags exist, or which tags sit under this core tag?";
 /** The tool description, verbatim. */
 const DESCRIPTION_QUOTE =
-  "List tags. Without tag: every tag that can be applied to posts (about 1,010), alphabetically. With tag = one of the 7 core tags (rationality, ai, world-modeling, world-optimization, practical, community, site-meta): all the tags grouped under it, in the forum's order (by score, then name); these groupings also include wiki-only pages (articles the site doesn't offer as tags, though some hold posts), labelled. limit counts tags. Each tag shows its ids, page type, the site's count of tagged posts (~, it overcounts) and its parent. Placeholder pages (pages not yet created) are not listed; wiki-only pages outside the core groupings are found with find or search kind=tag. Open one with get_tag.";
+  "List tags. Without tag: every tag that can be applied to posts (about 1,010), alphabetically. With tag = one of the 7 core tags (such as ai or rationality): all the tags grouped under it, in the forum's order (by score, then name), including wiki-only pages (articles the site doesn't offer as tags, though some hold posts), labelled. limit counts tags. Placeholder pages (pages not yet created) are not listed; other wiki-only pages are found with find or search kind=tag. Tagged-post counts overcount. Open one with get_tag.";
 
 const CATALOGUE_TASK = "listing the tags";
 const LOOKUP_TASK = "looking up the core tag";

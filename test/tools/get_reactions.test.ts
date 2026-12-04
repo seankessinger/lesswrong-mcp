@@ -21,7 +21,7 @@ describe("get_reactions", () => {
   });
 
   it("the description states the rules the output follows: a reaction shows when adds and seconds outnumber disputes, entry by entry; votes are counts, not all karma votes", () => {
-    expect(tool.description).toContain("and each reaction added or seconded more often than disputed, with its name, net count, who added it,");
+    expect(tool.description).toContain("and each reaction added or seconded more often than disputed, with who added, seconded and disputed it.");
     expect(tool.description).toContain("Returns karma (LessWrong) and the number of votes, both usually including the author's automatic self-vote;");
     expect(tool.description).not.toMatch(/supporters|karma votes/);
   });

@@ -688,7 +688,7 @@ describe("list_comments: continuations and hand-offs", () => {
     } while (cursor !== undefined && calls < 60);
     expect(cursor).toBeUndefined();
     // ¶3.6: the forum-limit sentence with list_comments' own hint, which names only parameters it accepts
-    expect(text.split("\n").at(-1)).toBe("End of reachable results: this server reads up to about the 2,000th result in this order; narrow with date_from/date_to, or use sort new or old.");
+    expect(text.split("\n").at(-1)).toBe("End of reachable results: this server reads to about the 2,000th result in this order; narrow with date_from/date_to, or use sort new or old.");
     expect(h.forum.requests.map((r) => /offset: (\d+)/.exec(r.body)?.[1] ?? "0").at(-1)).toBe("2000");
     expectClean(h);
   });

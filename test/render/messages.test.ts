@@ -146,7 +146,7 @@ describe("footers (¶3.6: exactly one of four forms)", () => {
     expect(footerText({ kind: "more", tool: "list_posts", cursor: C, next: "items 11–20" }))
       .toBe('More available: call list_posts with cursor "c_AAECAwQFBgcICQoLDA0ODw" (next: items 11–20).');
     expect(footerText({ kind: "reachable", reason: END_DEPTH }))
-      .toBe("End of reachable results: this server reads up to about the 2,000th result in this order.");
+      .toBe("End of reachable results: this server reads to about the 2,000th result in this order.");
     expect(footerText({ kind: "stopped", why: "request cap", tool: "get_history", cursor: C }))
       .toBe('Stopped early (request cap); call get_history with cursor "c_AAECAwQFBgcICQoLDA0ODw" to continue.');
   });
@@ -158,11 +158,11 @@ describe("footers (¶3.6: exactly one of four forms)", () => {
   });
   it("¶3.6 the C-DEPTH end line is the bare forum-limit sentence plus the printing tool's hint, when it has one", () => {
     expect(endDepth()).toBe(END_DEPTH);
-    expect(END_DEPTH).toBe("this server reads up to about the 2,000th result in this order");
+    expect(END_DEPTH).toBe("this server reads to about the 2,000th result in this order");
     expect(footerText({ kind: "reachable", reason: endDepth(DEPTH_HINT.dates) }))
-      .toBe("End of reachable results: this server reads up to about the 2,000th result in this order; narrow with date_from/date_to, or use sort new or old.");
-    expect(endDepth(DEPTH_HINT.datesOnly)).toBe("this server reads up to about the 2,000th result in this order; narrow with date_from/date_to");
-    expect(endDepth(DEPTH_HINT.afOnly)).toBe("this server reads up to about the 2,000th result in this order; use af_only to shorten the list");
+      .toBe("End of reachable results: this server reads to about the 2,000th result in this order; narrow with date_from/date_to, or use sort new or old.");
+    expect(endDepth(DEPTH_HINT.datesOnly)).toBe("this server reads to about the 2,000th result in this order; narrow with date_from/date_to");
+    expect(endDepth(DEPTH_HINT.afOnly)).toBe("this server reads to about the 2,000th result in this order; use af_only to shorten the list");
     // the description caveat stays the one sentence (C6: the descriptions quote it)
     expect(CAVEAT["C-DEPTH"]).toBe("This server reads to about the 2,000th result in this order.");
   });
