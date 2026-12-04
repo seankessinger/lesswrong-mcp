@@ -12,6 +12,9 @@ import {
 } from "../support/builders";
 import { gqlTexts, printedCursor } from "../support/requests";
 import { loadFamilies, type FixtureEntry } from "../support/fixtures";
+import { checkNamesOnce } from "../support/namesOnce";
+import { fiveTitlesBestMatch } from "../support/tokenFixtures";
+import { GOLDEN } from "../support/goldenCases";
 
 const FAMS = ["posts", "users", "tags", "sequences", "search", "comments"] as const;
 const h0 = (extra = paulCommentsOnAgiRuin()) => createHarness({ families: FAMS, extra });
@@ -979,4 +982,114 @@ describe("find: commenters, stars and slug guesses", () => {
     expect(h.forum.requests.filter((r) => r.endpoint === "search")).toHaveLength(0);
   });
 
+});
+
+describe("find: the best match in full, three runners-up compact, the rest minimal (spec §2)", () => {
+  const five = () => fiveTitlesBestMatch();
+  /** The candidate blocks of one item: each `  N. …` line with its indented lines after it. */
+  const candidates = (text: string, item: number): string[] => {
+    const lines = text.split("\n");
+    const start = lines.findIndex((l) => l.startsWith(`Item ${item} ·`));
+    const blocks: string[] = [];
+    for (const line of lines.slice(start + 1)) {
+      if (/^ {2}\d+\. /.test(line)) blocks.push(line);
+      else if (/^ {5}/.test(line) && blocks.length > 0) blocks[blocks.length - 1] += `\n${line}`;
+      else break;
+    }
+    return blocks;
+  };
+  /** full: the star and the record's own lines (URL); compact: one line with karma and tags; minimal: title, id, author, date. */
+  const formOf = (block: string): string => {
+    if (block.includes("★ best match") && block.includes("\n     https://")) return "full";
+    if (/^ {2}\d+\. "[^"]*" · post_id \w+ · "Writer One"(?: \(user_slug tc-writer-1\))? · \d{4}-\d\d-\d\d \([^)]*\)$/.test(block)) return "minimal";
+    if (!block.includes("\n") && / · karma \d+ \(\d+ votes\) · ~717 comments · LW only · tags /.test(block)) return "compact";
+    return `unknown: ${block}`;
+  };
+  const FORMS = ["full", "compact", "compact", "compact", "minimal", "minimal", "minimal", "minimal", "minimal", "minimal"];
+
+  it("find five titles best match: each item prints 1 full record, 3 compact and 6 minimal; no line says call find", async () => {
+    const { titles, entries } = five();
+    const h = createHarness({ families: FAMS, extra: entries });
+    const out = (await h.call("find", { items: titles.map((query) => ({ kind: "post", query })) })).text;
+    for (let n = 1; n <= 5; n++) expect(candidates(out, n).map(formOf), `item ${n}`).toEqual(FORMS);
+    expect(out).not.toMatch(/call find/i);
+    expect(out.endsWith("End of results.")).toBe(true);
+    // The runners-up and the minimal lines keep how they matched.
+    expect(out).toContain('  5. "Lantern notes volume 1, a reply 4" · post_id tcFind1Post000004 · "Writer One" · 2024-01-14 (search; title contains the query)');
+    // One links line for the records that print no URL; the person and tags are labelled once, by the first full record.
+    expect(out.split("\n").filter((l) => l.startsWith("Post links: "))).toHaveLength(1);
+    expect(checkNamesOnce(out)).toEqual([]);
+    // Only the full records label the person (a full record prints every name with its label); the rest name them short.
+    expect(out.match(/\(user_slug tc-writer-1\)/g)).toHaveLength(5);
+    expect(out.split("\n").filter((l) => l.includes("(user_slug tc-writer-1)")).every((l) => l.includes("★ best match"))).toBe(true);
+    // The search request is the one v1.0.0 sent: one query per item, page 0, 10 hits each; and one hydrate of all 50 ids.
+    expect(paramsOf(h)).toEqual(titles.map((query) => ({ indexName: "posts", query, page: 0, hitsPerPage: 10, highlightPreTag: expect.anything(), highlightPostTag: expect.anything() })));
+    expect(h.forum.requests.map((r) => r.endpoint)).toEqual(["search", "graphql"]);
+    expectClean(h);
+  });
+
+  it("an item with no best match prints every candidate compact", async () => {
+    const { entries } = five();
+    const ids = Array.from({ length: 10 }, (_, j) => `tcFind1Post${String(j).padStart(6, "0")}`).slice(1);
+    const cards = (entries.at(-1)!.result as { results: { _id: string }[] }).results.filter((c) => ids.includes(c._id));
+    const h = createHarness({ families: FAMS, extra: [
+      searchEntry({ index: "posts", query: "Lantern notes", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: ids.map((id) => ({ objectID: id, _id: id })), nbHits: 9 }, "§3.4"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ids }, limit: ids.length }, { results: cards, totalCount: cards.length }, "§6.1"),
+    ] });
+    const out = (await h.call("find", { items: [{ kind: "post", query: "Lantern notes" }] })).text;
+    expect(out).not.toContain("★");
+    expect(candidates(out, 1).map(formOf)).toEqual(Array(9).fill("compact"));
+    expect(checkNamesOnce(out)).toEqual([]);
+  });
+
+  it("a continuation prints each candidate in the form page 1 stored for it", async () => {
+    const { titles, entries } = five();
+    // A continuation re-reads the candidates still to show by id: whatever the cut, they are a tail of the 50 in order.
+    const all = entries.at(-1)!.result as { results: { _id: string }[] };
+    const tails = all.results.map((_, k) => all.results.slice(k)).map((cards) =>
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: cards.map((c) => c._id) }, limit: cards.length }, { results: cards, totalCount: cards.length }, "§6.1"));
+    const h = createHarness({ families: FAMS, extra: [...entries, ...tails] });
+    const items = titles.map((query) => ({ kind: "post", query }));
+    let out = (await h.call("find", { items, max_tokens: 2000 })).text;
+    const pages = [out];
+    while (out.includes("More available")) {
+      out = (await h.call("find", { cursor: printedCursor(out), max_tokens: 2000 })).text;
+      pages.push(out);
+    }
+    expect(pages.length).toBeGreaterThan(1);
+    const formById = new Map<string, string>();
+    for (const page of pages) {
+      expect(checkNamesOnce(page)).toEqual([]);
+      for (let n = 1; n <= 5; n++) {
+        if (!page.split("\n").some((l) => l.startsWith(`Item ${n} ·`))) continue;
+        for (const block of candidates(page, n)) formById.set(/post_id (tcFind\dPost\d{6})/.exec(block)![1]!, formOf(block));
+      }
+    }
+    for (let k = 1; k <= 5; k++) {
+      const got = Array.from({ length: 10 }, (_, j) => formById.get(`tcFind${k}Post${String(j).padStart(6, "0")}`));
+      expect(got, `item ${k}`).toEqual(FORMS);
+    }
+  });
+
+  it("every find golden page names each person and tag with its label before naming it short", async () => {
+    for (const c of GOLDEN.filter((g) => g.tool === "find")) {
+      const h = createHarness({ families: c.families, extra: c.extra?.() });
+      for (const max of [2000, 2600, 15000]) {
+        let out = (await h.call("find", { ...c.args, max_tokens: max })).text;
+        expect(checkNamesOnce(out), `${c.name} at ${max}`).toEqual([]);
+        for (let k = 0; k < 10 && printedCursor(out) !== undefined; k++) {
+          out = (await h.call("find", { cursor: printedCursor(out), max_tokens: max })).text;
+          expect(checkNamesOnce(out), `${c.name} at ${max}, page ${k + 2}`).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it("a tag candidate's excerpt is cut at 100 characters", async () => {
+    const h = createHarness({ families: FAMS, extra: manyTagHitsFor("alignment", 10) });
+    const out = (await h.call("find", { items: [{ kind: "tag", query: "alignment" }] })).text;
+    const excerpts = out.split("\n").filter((l) => /^\s+> /.test(l)).map((l) => l.replace(/^\s+> /, ""));
+    expect(excerpts).toHaveLength(10);
+    for (const e of excerpts) expect([...e].length).toBeLessThanOrEqual(100);
+  });
 });

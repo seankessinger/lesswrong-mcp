@@ -3,11 +3,11 @@
 // `get_comments`, and the outline line and match hits of a text (`get_post`, `get_tag`). Each field has exactly one format and the tests assert the strings; tools never vary them. Fields are
 // joined with ` · `; a field that does not apply is left out. Every single-line forum string passes `oneLine` here even
 // where the domain already cut it (idempotent on clean text): names at 60 characters (display names, tag, page
-// and lens names), titles at 300 (posts, sequences), post and tag excerpts at 280, sequence excerpts at 200, bios at 150,
+// and lens names), titles at 300 (posts, sequences), post and tag excerpts at 280 (a tag card's at its caller's cap: find's 100), sequence excerpts at 200, bios at 150,
 // snippets at 300. Block text (a comment body) is only
 // ever printed as a `> ` quote. Nothing here prints an id the caller did not hand in as a visible reference.
-// Names once per page (spec §4): the compact post line, a comment's header (its author, a list-form parent's author) and the
-// outline line take a `NameRegistry`; a person then prints in full (name and labelled id) once and by name after. Without one,
+// Names once per page (spec §4): the compact post line, a comment's header (its author, a list-form parent's author), the
+// outline line, and the `…Shown` forms of the tag card (its parent) and sequence line (its author) take a `NameRegistry`; a person or tag then prints in full (name and labelled id) once and by name after. Without one,
 // every name prints in full. Masked people print their fixed wording and are never keyed.
 // Pure: no I/O, never throws.
 import { CONFIG } from "../config";
@@ -21,7 +21,7 @@ import type {
 } from "../types";
 import { estimateTokens, sliceText } from "./budget";
 import { FLAG, fmtInt, listCutMarker } from "./messages";
-import { NameRegistry, shortable, type Named } from "./names";
+import { NameRegistry, seenAll, shortable, type Named } from "./names";
 import { inQuotes, SEP } from "../text/format";
 
 const NEWLINE_CODE = 0x0a;
@@ -315,6 +315,11 @@ export function tagNames(t: { id: string; name: string }): Named[] {
   return [{ kind: "tag", id: t.id, name: oneLine(t.name, CONFIG.render.caps.name) }];
 }
 
+/** The people and tags a full post record (`postLine`) prints with their labels: every author, and the tags it lists. */
+export function postLineNames(r: PostRecord): Named[] {
+  return [...r.authors.flatMap(personNames), ...r.tags.slice(0, TAGS_SHOWN).flatMap(({ tag }) => tagNames(tag))];
+}
+
 /** The people and wiki page a list-form comment header names in full: its author, its place's page and its parent's author. */
 export function commentNames(c: CommentRecord): Named[] {
   return [
@@ -599,29 +604,58 @@ export function userCard(u: UserRecord, index?: number): string {
   return lines.join("\n");
 }
 
+export interface TagCardOpts {
+  /** Print the `  > <excerpt>` line of the description. */
+  excerpt?: boolean;
+  /** The excerpt's cap, when it is not the post and tag excerpt cap (`find` cuts it at 100). */
+  excerptChars?: number;
+}
+
 /** The tag card (its name at the name cap), its parent as a tag reference; `opts.excerpt` adds the `  > <excerpt>` line of the description. The post counter is the site's own and appears in cards only. */
-export function tagCard(t: TagRecord, opts: { excerpt?: boolean } = {}): string {
+export function tagCard(t: TagRecord, opts: TagCardOpts = {}): string {
+  return tagCardShown(t, NameRegistry.empty(), opts).text;
+}
+
+/**
+ * `tagCard`, names once per page (`names`): the card's own name is printed with its labels and counts for collisions (`seen`); its
+ * parent prints in full once and by name after (an admin-only parent always in full, with its flag).
+ */
+export function tagCardShown(t: TagRecord, names: NameRegistry, opts: TagCardOpts = {}): Shown {
+  let reg = names.seen({ kind: "tag", id: t.id, name: oneLine(t.name, CONFIG.render.caps.name) });
   const facts = [
     nameText(t.name), `tag_slug ${t.slug}`, `tag_id ${t.id}`, `page type: ${t.pageType}`,
     ...(t.adminOnly ? [FLAG.ADMIN_ONLY_PAGE] : []), `~${counted(t.postCount, "tagged post")} ${SITE_COUNTER}`,
   ];
-  if (t.parent !== undefined) facts.push(`parent: ${tagRefText(t.parent)}`);
+  const p = t.parent;
+  if (p !== undefined) {
+    const parent = p.adminOnly
+      ? { text: tagRefText(p), names: seenAll(reg, tagNames(p)) }
+      : mention(reg, "tag", p.id, p.name, (n) => `${inQuotes(n)} (tag_slug ${p.slug})`, inQuotes);
+    reg = parent.names;
+    facts.push(`parent: ${parent.text}`);
+  }
   const lines = [`• ${facts.join(SEP)}`];
-  const excerpt = opts.excerpt ? oneLine(t.excerpt, CONFIG.render.excerptChars) : "";
+  const excerpt = opts.excerpt ? oneLine(t.excerpt, opts.excerptChars ?? CONFIG.render.excerptChars) : "";
   if (excerpt !== "") lines.push(`  > ${excerpt}`);
-  return lines.join("\n");
+  return { text: lines.join("\n"), names: reg };
 }
 
 /** `"<title>" — <author> · sequence_id … · ~N posts (site counter) · created <date> · [collection_slug …] · AF | LW only[ · not in the site's sequence lists]`, then the description excerpt. */
 export function sequenceLine(s: SequenceRecord): string {
-  const facts = [personText(s.author), `sequence_id ${s.id}`, `~${counted(s.postsCount, "post")} ${SITE_COUNTER}`, `created ${day(s.createdAt)}`];
+  return sequenceLineShown(s, NameRegistry.empty()).text;
+}
+
+/** `sequenceLine`, names once per page (`names`): the author prints in full once and by name after. */
+export function sequenceLineShown(s: SequenceRecord, names: NameRegistry): Shown {
+  const author = personShown(s.author, names);
+  const facts = [author.text, `sequence_id ${s.id}`, `~${counted(s.postsCount, "post")} ${SITE_COUNTER}`, `created ${day(s.createdAt)}`];
   if (s.collectionSlug) facts.push(`collection_slug ${oneLine(s.collectionSlug, CONFIG.render.caps.name)}`);
   facts.push(afWord(s.af));
   if (s.hiddenFromLists) facts.push(FLAG.HIDDEN_SEQUENCE);
   const lines = [`• ${titleText(s.title)} — ${facts.join(SEP)}`];
   const excerpt = oneLine(s.excerpt, CONFIG.render.sequenceExcerptChars);
   if (excerpt !== "") lines.push(`  > ${excerpt}`);
-  return lines.join("\n");
+  return { text: lines.join("\n"), names: author.names };
 }
 
 /**
