@@ -12,14 +12,15 @@
 // exactly the most this server asks for says more may exist; only `best_of` is sorted here (by review year and rank).
 // Every row the forum answers is checked again (trust but verify): only the number dropped is debug-logged.
 // A post in a list feed prints as a compact record, its names once per page (spec §4), never shortened beside a namesake that
-// another item prints in full; the spotlight's one post keeps the full record.
+// another item prints in full; the spotlight's one post keeps the full record. A recent_discussion comment under its own post's
+// line prints no place line (spec §5); a page that resumes inside such an item opens with a header naming the post.
 import { z } from "zod";
 import { CONFIG } from "../config";
 import { toCommentRecord } from "../domain/comments";
 import { toPostRecord } from "../domain/posts";
 import { toSequenceRecord } from "../domain/sequences";
 import { toTagRecord } from "../domain/tags";
-import { authorOf, commentPublic, maskTagRef, postListable, postPublic, sequencePublic, tagPublic, tagSurfaced, wikiEditPage } from "../domain/visibility";
+import { authorOf, commentPublic, maskPostRef, maskTagRef, postListable, postPublic, sequencePublic, tagPublic, tagSurfaced, wikiEditPage } from "../domain/visibility";
 import { badInput, CallStopped, internalError, isForumFailure, type ToolError } from "../errors";
 import { FEED_LIMITS, feedOp, frontpageAfter } from "../forum/templates/get_feed";
 import {
@@ -32,7 +33,7 @@ import {
 import { NameRegistry, namedItems, seenAll, type Named } from "../render/names";
 import { renderPage } from "../render/layout";
 import {
-  afWord, commentBlock, commentNames, compactPostLine, personNames, personText, postLine, sequenceLine, tagCard, tagNames, tagRefText, type CompactOpts,
+  afWord, commentBlock, commentNames, compactPostLine, personNames, personText, postLine, postRefText, sequenceLine, tagCard, tagNames, tagRefText, type CompactOpts,
 } from "../render/records";
 import { day, effectiveDate, instant, parseRange } from "../text/dates";
 import { oneLine } from "../text/sanitize";
@@ -154,6 +155,8 @@ interface Listing {
   /** The rendered items, in the forum's order. */
   /** The items, each rendered with the names its page has printed in full so far (`namedItems`). */
   items: Render[];
+  /** Per item, the line a page that resumes inside it opens with (`PageItem.header`), where the item has one. */
+  headers?: readonly (string | undefined)[];
   /** Whether an item holds a compact post record (the page then prints the links line). */
   posts: boolean;
   /** The names the items print in full outside compact records (spec §4): seen, so no compact record shortens a namesake. */
@@ -296,9 +299,9 @@ interface RawFeedPage { cutoff: string | null; endOffset: number; results: RawFe
 interface PageAt { cutoff: string | null; endOffset: number }
 /**
  * An item as it is shown; `edit` marks a wiki edit (C-CHANGEMETRICS), `post` an item that opens with a compact post record,
- * `seen` the names it prints in full outside a compact record.
+ * `seen` the names it prints in full outside a compact record, `header` the line a page that resumes inside it opens with.
  */
-interface Shown { render: Render; edit: boolean; post?: true; seen: Named[] }
+interface Shown { render: Render; edit: boolean; post?: true; seen: Named[]; header?: string }
 /** What the items of one call lost: rows the visibility rules or the type list removed (only their number is logged), and rows `af_only` removed. */
 interface Losses { dropped: number; filtered: number }
 
@@ -318,8 +321,11 @@ function neverCommented(raw: { postedAt: string; lastCommentedAt: string | null 
   return raw.lastCommentedAt == null || Date.parse(raw.lastCommentedAt) - Date.parse(raw.postedAt) < NEVER_COMMENTED_MS;
 }
 
-/** The latest comments of an item that are public, each in the list form, and the date of the newest. */
-function recentCommentsOf(rows: readonly RawCommentList[] | null | undefined, loss: Losses): { blocks: string[]; seen: Named[]; newest?: string } {
+/**
+ * The latest comments of an item that are public, each in the list form, and the date of the newest. Under a post's own line
+ * (`underPostId`) a comment on that post prints no place line (spec §5): the post line above names it.
+ */
+function recentCommentsOf(rows: readonly RawCommentList[] | null | undefined, loss: Losses, underPostId?: string): { blocks: string[]; seen: Named[]; newest?: string } {
   const blocks: string[] = [];
   const seen: Named[] = [];
   let newest: string | undefined;
@@ -329,7 +335,7 @@ function recentCommentsOf(rows: readonly RawCommentList[] | null | undefined, lo
       continue;
     }
     const rec = toCommentRecord(row);
-    blocks.push(commentBlock(rec, LIST_COMMENT));
+    blocks.push(commentBlock(rec, underPostId === undefined ? LIST_COMMENT : { ...LIST_COMMENT, underPostId }));
     seen.push(...commentNames(rec));
     // The newest readable date: an unreadable one says nothing about the others.
     if (Number.isFinite(Date.parse(row.postedAt)) && (newest === undefined || Date.parse(row.postedAt) > Date.parse(newest))) newest = row.postedAt;
@@ -355,7 +361,7 @@ function discussedPost(raw: RawDiscussed | null | undefined, afOnly: boolean, lo
   }
   const post = toPostRecord(raw);
   // `lastCommentedAt` starts at `postedAt`, so a post nobody has commented on still arrives as an item.
-  const { blocks: comments, seen, newest } = recentCommentsOf(raw.recentComments, loss);
+  const { blocks: comments, seen, newest } = recentCommentsOf(raw.recentComments, loss, post.id);
   // Its stored date moved, yet none of its comments is shown: what moved it is hidden, and the forum's feeds leave it out.
   if (comments.length === 0 && raw.recentComments != null && !neverCommented(raw)) {
     loss.dropped++;
@@ -369,7 +375,8 @@ function discussedPost(raw: RawDiscussed | null | undefined, afOnly: boolean, lo
     const line = compactPostLine(post, names, last);
     return { text: [line.text, ...rest].join("\n"), names: line.names };
   };
-  return { render, edit: false, post: true, seen };
+  // A page that resumes inside the item has no post line above its slice: the header names the post, as the place lines would.
+  return { render, edit: false, post: true, seen, header: `• ${postRefText(maskPostRef(raw))}, continued` };
 }
 
 /** A `shortformCommented` item: one person's quick takes (the container is public), then their latest comments or the way to read them. */
@@ -598,7 +605,7 @@ async function cutoffFeedListing(feed: CutoffFeed, plan: Plan, start: StreamStat
     notes.push(loss.filtered > 0 ? filterKeptNote("af_only", shown.length, shown.length + loss.filtered, "items") : SHORT_PAGE_NOTE);
   }
   return {
-    items: shown.map((s) => s.render), posts: shown.some((s) => s.post === true), seen: shown.flatMap((s) => s.seen), first, stateAt: (n) => (n === 0 ? first : after[n - 1]!),
+    items: shown.map((s) => s.render), headers: shown.map((s) => s.header), posts: shown.some((s) => s.post === true), seen: shown.flatMap((s) => s.seen), first, stateAt: (n) => (n === 0 ? first : after[n - 1]!),
     ...(resume !== undefined && { resume }), ...(endLine !== undefined && { endLine }), ...(stopped !== undefined && { stopped }),
     drift: false, checked, notes, ...(failure !== undefined && { partial: partialLine(`${feed} items after ${fmtInt(s0 + shown.length)}`, failure) }),
   };
@@ -792,7 +799,10 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   const resumes = input.from !== undefined && first !== undefined && resumesCut(first, input.from, input.tail);
   if (input.from !== undefined && first !== undefined && !resumes) head.push(CUT_ITEM_CHANGED);
   const items: PageItem[] = namedItems(main.items, (render, names) => render(names), { firstFull: true, resumed: resumes && input.from! > 0, seed: seenAll(NameRegistry.empty(), main.seen ?? []) })
-    .map((item, j) => ({ ...item, ...(j === 0 && resumes && { from: input.from }) }));
+    .map((item, j) => {
+      const header = j === 0 && resumes ? main.headers?.[j] : undefined;
+      return { ...item, ...(j === 0 && resumes && { from: input.from }), ...(header !== undefined && { header }) };
+    });
   const position = count === 0 ? undefined : (c: Consumed): string => {
     const touched = Math.max(1, Math.min(c.items, count) + (c.sliceTo === undefined ? 0 : 1));
     return positionText(UNIT, shown0 + 1, shown0 + touched);

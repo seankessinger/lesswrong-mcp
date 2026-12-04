@@ -234,8 +234,8 @@ Candidates (by effective date; 5 checked):
   4. post "A later mesa post" — "Mesa Writer" (user_slug mesa-writer) · post_id LaterMesaPost0001 · LW only · 2020-01-01 · published text not available
   5. post "Embedded Agency (full-text version)" — "abramdemski" (user_slug abramdemski) · post_id EmbAgencyFullText · AF · 2018-11-15 · added by an edit on 2020-08-29 (v1.1.0, revision_id EaRevision0000002)
 Earlier-looking hits ruled out:
-  - "Embedded Agency (full-text version)" (post_id EmbAgencyFullText, AF, dated 2018-11-15): phrase added by an edit on 2020-08-29 (v1.1.0, revision_id EaRevision0000002)
-  - "Imitation learning considered unsafe?" (post_id ImitationUnsafe01, LW only, dated 2019-01-06): phrase added by an edit on 2019-09-18 (v1.1.0, revision_id IlRevision0000002)
+  - candidate 5: phrase added by an edit (above)
+  - candidate 3: phrase added by an edit (above)
   - "Words present elsewhere" (post_id WordsNotPhrase001, LW only, dated 2019-02-01): its text does not hold the phrase
   - "Mesa optimizer" (post_id MesaTitleShell001, LW only, dated 2019-03-01): its text does not hold the phrase
 Read the published text: get_history {post: "RloIntroduction01", revision: "original"}
@@ -266,7 +266,7 @@ Candidates (by effective date; 2 checked):
   1. post "Imitation learning considered unsafe?" — "capybaralet" (user_slug capybaralet) · post_id ImitationUnsafe01 · LW only · 2019-01-06 · added by an edit on 2019-09-18 (v1.1.0, revision_id IlRevision0000002)
   2. post "Embedded Agency (full-text version)" — "abramdemski" (user_slug abramdemski) · post_id EmbAgencyFullText · AF · 2018-11-15 · added by an edit on 2020-08-29 (v1.1.0, revision_id EaRevision0000002)
 Earlier-looking hits ruled out:
-  - "Embedded Agency (full-text version)" (post_id EmbAgencyFullText, AF, dated 2018-11-15): phrase added by an edit on 2020-08-29 (v1.1.0, revision_id EaRevision0000002)
+  - candidate 2: phrase added by an edit (above)
   - 2 other hits matched the search but not the phrase
 Read the version that added it: get_history {post: "ImitationUnsafe01", revision: "IlRevision0000002"}
 More available: call first_use with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: candidates 3–4).",
@@ -287,8 +287,8 @@ Candidates (by effective date; 4 checked):
   3. post "A later mesa post" — "Mesa Writer" (user_slug mesa-writer) · post_id LaterMesaPost0001 · LW only · 2020-01-01 · published text not available
   4. post "Embedded Agency (full-text version)" — "abramdemski" (user_slug abramdemski) · post_id EmbAgencyFullText · AF · 2018-11-15 · added by an edit on 2020-08-29 (v1.1.0, revision_id EaRevision0000002)
 Earlier-looking hits ruled out:
-  - "Embedded Agency (full-text version)" (post_id EmbAgencyFullText, AF, dated 2018-11-15): phrase added by an edit on 2020-08-29 (v1.1.0, revision_id EaRevision0000002)
-  - "Imitation learning considered unsafe?" (post_id ImitationUnsafe01, LW only, dated 2019-01-06): phrase added by an edit on 2019-09-18 (v1.1.0, revision_id IlRevision0000002)
+  - candidate 4: phrase added by an edit (above)
+  - candidate 2: phrase added by an edit (above)
   - "Words present elsewhere" (post_id WordsNotPhrase001, LW only, dated 2019-02-01): its text does not hold the phrase
   - "Mesa optimizer" (post_id MesaTitleShell001, LW only, dated 2019-03-01): its text does not hold the phrase
 Read the published text: get_history {post: "RloIntroduction01", revision: "original"}
@@ -887,7 +887,6 @@ Notes: Numbers marked ~ are the site's own counters and can differ from what is 
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · newest listed comment 2026-10-22 · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
 ▶ "paulfchristiano" (user_slug paulfchristiano) · 2026-10-22 10:30Z · karma 12 (5 votes) · AF karma 6 · comment_id rdPaulComment0001
-  on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)
 > A recent reply.
 • wiki page "AI" (tag_slug ai) has new discussion comments — get_comments {tag: "ai"}
 • quick takes by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · LW only · newest listed comment 2026-10-22
@@ -921,13 +920,10 @@ Notes: Numbers marked ~ are the site's own counters and can differ from what is 
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "A post that people keep discussing" — "Writer One" (user_slug tc-writer-1) · post_id tcRecentDiscPost1 · 2026-10-01 · karma 64 (30 votes) · ~12 comments · LW only · newest listed comment 2026-10-22
 ▶ "Writer Two" (user_slug tc-writer-2) · 2026-10-22 08:00Z · karma 4 (3 votes) · LW only · comment_id tcRecentCmnt00001
-  on "A post that people keep discussing" (post_id tcRecentDiscPost1, LW only)
 > An invented remark from a reader.
 ▶ "Writer One" (user_slug tc-writer-1) · 2026-10-22 07:00Z · karma 3 (3 votes) · LW only · comment_id tcRecentCmnt00002
-  on "A post that people keep discussing" (post_id tcRecentDiscPost1, LW only)
 > An invented answer from the author.
 ▶ "Writer Three" (user_slug tc-writer-3) · 2026-10-22 06:00Z · karma 2 (3 votes) · LW only · comment_id tcRecentCmnt00003
-  on "A post that people keep discussing" (post_id tcRecentDiscPost1, LW only)
 > Another invented remark.
 More available: call get_feed with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: items 2–2).",
 }
@@ -3400,9 +3396,9 @@ Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3
 Position: posts 1–2
 Notes: Numbers marked ~ are the site's own counters and can differ from what is listed. 'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score. Event and meetup posts are not listed here; they open by id and can appear in search.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
-• "A Highly Rated AF Post" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id eyAfPostHigh00001 · 2023-02-01 · karma 90 (40 votes) · ~12 comments · AF karma 120
+• "A Highly Rated AF Post" · post_id eyAfPostHigh00001 · 2023-02-01 · karma 90 (40 votes) · ~12 comments · AF karma 120
   > An AF post with the most AF karma.
-• "A Middling AF Post" — "Eliezer Yudkowsky" · post_id eyAfPostMid000001 · 2022-07-01 · karma 150 (40 votes) · ~12 comments · AF karma 80
+• "A Middling AF Post" · post_id eyAfPostMid000001 · 2022-07-01 · karma 150 (40 votes) · ~12 comments · AF karma 80
   > An AF post with more karma but less AF karma.
 More available: call list_posts with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: posts 3–4). Rankings can shift between pages as votes arrive.",
 }
@@ -3416,9 +3412,9 @@ Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3
 Position: posts 3–4
 Notes: Numbers marked ~ are the site's own counters and can differ from what is listed. 'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score. Event and meetup posts are not listed here; they open by id and can appear in search.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
-• "A Quiet AF Post" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id eyAfPostLow000001 · 2021-03-01 · karma 60 (40 votes) · ~12 comments · AF karma 40
+• "A Quiet AF Post" · post_id eyAfPostLow000001 · 2021-03-01 · karma 60 (40 votes) · ~12 comments · AF karma 40
   > An AF post few people read.
-• "A Popular LessWrong Post" — "Eliezer Yudkowsky" · post_id eyLwPostHigh00001 · 2020-05-01 · karma 200 (40 votes) · ~12 comments · LW only
+• "A Popular LessWrong Post" · post_id eyLwPostHigh00001 · 2020-05-01 · karma 200 (40 votes) · ~12 comments · LW only
   > Not on AF, but the most karma.
 More available: call list_posts with cursor "c_FhcYGRobHB0eHyAhIiMkJQ" (next: posts 5–5). Rankings can shift between pages as votes arrive.",
 }
@@ -3450,18 +3446,18 @@ Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3
 Position: posts 1–4 · untagged matches 1–2
 Notes: 'Tagged' means the tag has relevance 1 or more, whether readers or the site's tagging bot applied it; untagged posts on the topic are not in the tagged list. Numbers marked ~ are the site's own counters and can differ from what is listed. Search knows only each post's primary author; coauthored posts are missed. Event and meetup posts are not listed here; they open by id and can appear in search.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
-• "Title ey2024Post0000001" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id ey2024Post0000001 · 2024-05-01 · karma 90 (612 votes) · ~717 comments · LW only
+• "Title ey2024Post0000001" · post_id ey2024Post0000001 · 2024-05-01 · karma 90 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title ey2024Coauthor001" — "Habryka" (user_slug habryka), "Eliezer Yudkowsky" · post_id ey2024Coauthor001 · 2024-05-01 · karma 80 (612 votes) · ~717 comments · LW only
+• "Title ey2024Coauthor001" — coauthor; primary "Habryka" (user_slug habryka) · post_id ey2024Coauthor001 · 2024-05-01 · karma 80 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title ey2024SubQues0001" — "Eliezer Yudkowsky" · post_id ey2024SubQues0001 · 2024-05-01 · karma 40 (612 votes) · ~717 comments · LW only · question · sub-question (not in the site's main lists)
+• "Title ey2024SubQues0001" · post_id ey2024SubQues0001 · 2024-05-01 · karma 40 (612 votes) · ~717 comments · LW only · question · sub-question (not in the site's main lists)
   > An excerpt.
-• "Title ey2024Group000001" — "Eliezer Yudkowsky" · post_id ey2024Group000001 · 2024-05-01 · karma 30 (612 votes) · ~717 comments · LW only · group post
+• "Title ey2024Group000001" · post_id ey2024Group000001 · 2024-05-01 · karma 30 (612 votes) · ~717 comments · LW only · group post
   > An excerpt.
 Also found by the forum's search for "interpretability", not tagged "Interpretability (ML & AI)"
-• "Untagged Notes on Interpretability" — "Eliezer Yudkowsky" · post_id eyUntagged0000001 · 2024-06-01 · karma 45 (40 votes) · ~12 comments · LW only
+• "Untagged Notes on Interpretability" · post_id eyUntagged0000001 · 2024-06-01 · karma 45 (40 votes) · ~12 comments · LW only
   > Interpretability notes nobody tagged.
-• "Which Interpretability Results Replicate?" — "Eliezer Yudkowsky" · post_id eySubQuestion0001 · 2024-06-01 · karma 20 (40 votes) · ~12 comments · LW only · question · sub-question (not in the site's main lists)
+• "Which Interpretability Results Replicate?" · post_id eySubQuestion0001 · 2024-06-01 · karma 20 (40 votes) · ~12 comments · LW only · question · sub-question (not in the site's main lists)
   > A sub-question about interpretability.
 End of results.",
 }
@@ -3475,13 +3471,13 @@ Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3
 Position: posts 1–4
 Notes: 'Tagged' means the tag has relevance 1 or more, whether readers or the site's tagging bot applied it; untagged posts on the topic are not in the tagged list. Numbers marked ~ are the site's own counters and can differ from what is listed. Event and meetup posts are not listed here; they open by id and can appear in search.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
-• "Title ey2024Post0000001" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id ey2024Post0000001 · 2024-05-01 · karma 90 (612 votes) · ~717 comments · LW only
+• "Title ey2024Post0000001" · post_id ey2024Post0000001 · 2024-05-01 · karma 90 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title ey2024Coauthor001" — "Habryka" (user_slug habryka), "Eliezer Yudkowsky" · post_id ey2024Coauthor001 · 2024-05-01 · karma 80 (612 votes) · ~717 comments · LW only
+• "Title ey2024Coauthor001" — coauthor; primary "Habryka" (user_slug habryka) · post_id ey2024Coauthor001 · 2024-05-01 · karma 80 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title ey2024SubQues0001" — "Eliezer Yudkowsky" · post_id ey2024SubQues0001 · 2024-05-01 · karma 40 (612 votes) · ~717 comments · LW only · question · sub-question (not in the site's main lists)
+• "Title ey2024SubQues0001" · post_id ey2024SubQues0001 · 2024-05-01 · karma 40 (612 votes) · ~717 comments · LW only · question · sub-question (not in the site's main lists)
   > An excerpt.
-• "Title ey2024Group000001" — "Eliezer Yudkowsky" · post_id ey2024Group000001 · 2024-05-01 · karma 30 (612 votes) · ~717 comments · LW only · group post
+• "Title ey2024Group000001" · post_id ey2024Group000001 · 2024-05-01 · karma 30 (612 votes) · ~717 comments · LW only · group post
   > An excerpt.
 End of results.",
 }
@@ -3836,7 +3832,7 @@ Request: kind post (default) · user → "Eliezer Yudkowsky" (user_slug eliezer_
 Notes: Search matches each item's current text only, dated by its original posting date, and leaves out posts with negative karma, unlisted posts, retracted comments and comments by authors the site never approved. Search knows only each post's primary author; coauthored posts are missed. Numbers marked ~ are the site's own counters and can differ from what is listed. 'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 1 post hit listed in all
-• "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
+• "AGI Ruin: A List of Lethalities" · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
   snippet: "A list of reasons to expect that building AGI goes badly"
 End of results.",
 }
@@ -3965,7 +3961,7 @@ Request: kind post (default) · user → "Eliezer Yudkowsky" (user_slug eliezer_
 Notes: Search matches each item's current text only, dated by its original posting date, and leaves out posts with negative karma, unlisted posts, retracted comments and comments by authors the site never approved. Search knows only each post's primary author; coauthored posts are missed. Numbers marked ~ are the site's own counters and can differ from what is listed. 'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 1 post hit listed in all
-• "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
+• "AGI Ruin: A List of Lethalities" · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
   snippet: "A list of **lethalities**."
 End of results.",
 }
@@ -3980,21 +3976,21 @@ Position: hits 1–8
 Notes: Search matches each item's current text only, dated by its original posting date, and leaves out posts with negative karma, unlisted posts, retracted comments and comments by authors the site never approved. Search knows only each post's primary author; coauthored posts are missed. Numbers marked ~ are the site's own counters and can differ from what is listed.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 8 post hits listed in all
-• "Lantern field note 1" — "Filter User" (user_slug tc-filter-user) · post_id tcFilterPost00001 · 2024-02-01 · karma 60 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
+• "Lantern field note 1" · post_id tcFilterPost00001 · 2024-02-01 · karma 60 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   snippet: "A note about a **lantern**, number 1."
-• "Lantern field note 2" — "Filter User" · post_id tcFilterPost00002 · 2024-02-02 · karma 59 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 2" · post_id tcFilterPost00002 · 2024-02-02 · karma 59 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
   snippet: "A note about a **lantern**, number 2."
-• "Lantern field note 3" — "Filter User" · post_id tcFilterPost00003 · 2024-02-03 · karma 58 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 3" · post_id tcFilterPost00003 · 2024-02-03 · karma 58 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
   snippet: "A note about a **lantern**, number 3."
-• "Lantern field note 4" — "Filter User" · post_id tcFilterPost00004 · 2024-02-04 · karma 57 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 4" · post_id tcFilterPost00004 · 2024-02-04 · karma 57 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
   snippet: "A note about a **lantern**, number 4."
-• "Lantern field note 5" — "Filter User" · post_id tcFilterPost00005 · 2024-02-05 · karma 56 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 5" · post_id tcFilterPost00005 · 2024-02-05 · karma 56 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
   snippet: "A note about a **lantern**, number 5."
-• "Lantern field note 6" — "Filter User" · post_id tcFilterPost00006 · 2024-02-06 · karma 55 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 6" · post_id tcFilterPost00006 · 2024-02-06 · karma 55 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
   snippet: "A note about a **lantern**, number 6."
-• "Lantern field note 7" — "Filter User" · post_id tcFilterPost00007 · 2024-02-07 · karma 54 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 7" · post_id tcFilterPost00007 · 2024-02-07 · karma 54 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
   snippet: "A note about a **lantern**, number 7."
-• "Lantern field note 8" — "Filter User" · post_id tcFilterPost00008 · 2024-02-08 · karma 53 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 8" · post_id tcFilterPost00008 · 2024-02-08 · karma 53 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
   snippet: "A note about a **lantern**, number 8."
 End of results.",
 }

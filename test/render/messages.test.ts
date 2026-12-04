@@ -68,7 +68,7 @@ describe("caveats (¶3.8.3, exact text)", () => {
 
 describe("flags (¶3.8.2, exact text)", () => {
   it("has the fixed flag strings", () => {
-    const { afKarma, curated, coauthorOf, bestOf, linkpost, review, deletedPlaceholder, replyToDebateTurn, replyToUnnamedDebateTurn, newestListed, withoutPossessive, forumCount, looseCount, ...constants } = FLAG;
+    const { afKarma, curated, coauthorOf, primaryWith, bestOf, linkpost, review, deletedPlaceholder, replyToDebateTurn, replyToUnnamedDebateTurn, newestListed, withoutPossessive, forumCount, looseCount, ...constants } = FLAG;
     expect(constants).toEqual({
       AF: "AF", LW_ONLY: "LW only", NOT_ON_AF: "not on AF", FRONTPAGE: "frontpage",
       NOT_FRONTPAGED: "not frontpaged", PINNED: "pinned on front page", QUESTION: "question",
@@ -83,7 +83,7 @@ describe("flags (¶3.8.2, exact text)", () => {
       ON_HIDDEN_TAG: "on a wiki page that is not publicly visible", PINNED_ON_PROFILE: "pinned on profile",
       NO_COMMENTS_YET: "no comments yet", ONLY_WITH_POSSESSIVE: "matches only with a possessive",
     });
-    expect([afKarma, curated, coauthorOf, bestOf, linkpost, review, deletedPlaceholder, replyToDebateTurn, newestListed, withoutPossessive, forumCount, looseCount]
+    expect([afKarma, curated, coauthorOf, primaryWith, bestOf, linkpost, review, deletedPlaceholder, replyToDebateTurn, newestListed, withoutPossessive, forumCount, looseCount]
       .every((f) => typeof f === "function")).toBe(true);
   });
   it("L6 the moderator-comment label is the one constant FLAG.MODERATOR", () => {
@@ -93,6 +93,7 @@ describe("flags (¶3.8.2, exact text)", () => {
     expect(FLAG.afKarma(1234)).toBe("AF karma 1,234");
     expect(FLAG.curated("2022-06-07")).toBe("curated 2022-06-07");
     expect(FLAG.coauthorOf("\"A\" (user_slug a)")).toBe("coauthor; primary \"A\" (user_slug a)");
+    expect(FLAG.primaryWith("\"B\" (user_slug b) +1")).toBe("primary; coauthors \"B\" (user_slug b) +1");
     // #186 #191: the rank runs over the whole year's winners, all categories together (reviewWinnerCreation; "Ranked #N in <year>").
     expect(FLAG.bestOf(2022, "ai safety", 1)).toBe("Best of LessWrong 2022 (ai safety, #1 of the year)");
     expect(FLAG.linkpost("https://example.com/paper")).toBe("linkpost → https://example.com/paper");

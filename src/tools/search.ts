@@ -25,7 +25,7 @@ import { renderPage } from "../render/layout";
 import { FORUM_TEXT, P, searchSorts } from "../params/vocabulary";
 import { CAVEAT, emptyText, END_SEARCH_DEPTH, FLAG, fmtInt, partialLine, postLinksLine, SHORT_PAGE_NOTE } from "../render/messages";
 import { NameRegistry, namedItems } from "../render/names";
-import { afWord, commentBlock, compactPostLine, personText, sequenceLine, snippetText, tagCard, userCard } from "../render/records";
+import { afWord, commentBlock, compactPostLine, personText, sequenceLine, snippetText, tagCard, userCard, type CommentOpts } from "../render/records";
 import { effectiveDate, parseRange } from "../text/dates";
 import { classify, contains, normalizeText, onlyStopWords, plainForm, queryTermsIn, queryWordsInHandle, sanitizeQuery, stopWordsRefusal } from "../text/phrases";
 import { oneLine } from "../text/sanitize";
@@ -353,12 +353,16 @@ function withSnippet(record: string, snippet: string, labels: readonly string[])
 type Show = (names: NameRegistry) => { text: string; names: NameRegistry };
 const fixed = (text: string): Show => (names) => ({ text, names });
 
-/** A post hit: the compact record, its snippet line and its phrase-form label line. */
-function postShow(d: RawPostCard, snippet: string, labels: readonly string[]): Show {
+/**
+ * A post hit: the compact record, its snippet line and its phrase-form label line. Under a user filter the person, whom the Request
+ * line names, is not named again (spec §5).
+ */
+function postShow(d: RawPostCard, snippet: string, labels: readonly string[], filterUserId: string | undefined): Show {
   const rec = toPostRecord(d);
   const text = oneLine(snippet, SNIPPET_CAP);
+  const opts = { ...(text !== "" && { snippet: text }), ...(filterUserId !== undefined && { filterUserId }) };
   return (names) => {
-    const line = compactPostLine(rec, names, text === "" ? {} : { snippet: text });
+    const line = compactPostLine(rec, names, opts);
     return { text: labels.length > 0 ? `${line.text}\n  ${labels.join(SEP)}` : line.text, names: line.names };
   };
 }
@@ -418,7 +422,7 @@ function shownText(plan: Plan, f: Filters, h: Checked, doc: Record<string, unkno
     case "post": {
       const d = doc as RawPostCard | undefined;
       if (!postPublic(d) || (afOnly && !d.af)) return undefined;
-      return postShow(d, h.forumSnippet ?? h.localSnippet, h.labels);
+      return postShow(d, h.forumSnippet ?? h.localSnippet, h.labels, f.user?.id);
     }
     case "comment": {
       const d = doc as RawCommentList | undefined;
@@ -431,7 +435,9 @@ function shownText(plan: Plan, f: Filters, h: Checked, doc: Record<string, unkno
       // Under top, comments with hidden karma are left out.
       if (plan.sort === "top" && (rec.karmaHidden || rec.karma === null)) return undefined;
       const snippet = rec.placeholder !== undefined ? "" : h.forumSnippet ?? h.localSnippet;
-      return fixed(withSnippet(commentBlock({ ...rec, body: undefined }, { form: "list" }), snippet, h.labels));
+      // Under a user filter the person's own comments print no author (spec §5): the Request line names them.
+      const opts: CommentOpts = { form: "list", ...(f.user !== undefined && { filterUserId: f.user.id }) };
+      return fixed(withSnippet(commentBlock({ ...rec, body: undefined }, opts), snippet, h.labels));
     }
     case "tag": {
       const d = doc as RawTagCard | undefined;

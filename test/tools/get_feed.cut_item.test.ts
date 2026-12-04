@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { feed, h0 } from "../support/feeds";
 import { printedCursor } from "../support/requests";
 import { gqlEntry, rawCommentList, rawPostCard } from "../support/builders";
+import { recentDiscussionSamePost } from "../support/tokenFixtures";
 
 // A comment cut by max_tokens continues at a character offset; when the popular_comments list is read again
 // (its 2-minute cache expired) and the cut comment is gone, the offset is applied to the NEXT comment, whose text then shows
@@ -70,5 +71,43 @@ describe("get_feed: a cut item whose feed did not change resumes where it was cu
     expect(last).toBeGreaterThan(300);
     // Every word up to the last one shown appears exactly once: nothing skipped, nothing repeated.
     expect(seen).toEqual(Array.from({ length: last + 1 }, (_, i) => i));
+  });
+});
+
+// Spec §5: a comment listed under its own post drops its `on "Title" (post_id …)` place line; a page that resumes inside the item
+// opens with a header naming the post, since the post line is above the cut.
+describe("get_feed recent_discussion: comments under their own post", () => {
+  const PLACE = 'on "A post that people keep discussing" (post_id tcRecentDiscPost1, LW only)';
+  const HEADER = '• "A post that people keep discussing" (post_id tcRecentDiscPost1, LW only), continued';
+  /** The same-post item, its second comment (the author's) made long enough to be cut at `max_tokens` 2,000. */
+  const longSamePost = () => recentDiscussionSamePost().map((e) => {
+    const copy = structuredClone(e);
+    const item = (copy.result as { results: { postCommented: { recentComments: { contents: { markdown: string; wordCount: number } }[] } }[] }).results[0]!;
+    item.postCommented.recentComments[1]!.contents = { markdown: long("ss"), wordCount: 1400 };
+    return copy;
+  });
+
+  it("prints no place line under the post, and names the post once", async () => {
+    const out = await feed(h0(recentDiscussionSamePost()), { feed: "recent_discussion", limit: 1 });
+    expect(out).not.toContain(PLACE);
+    expect(out).not.toMatch(/^ {2}on "/m);
+    expect(out.split("post_id tcRecentDiscPost1")).toHaveLength(2);
+    expect(out).toContain("comment_id tcRecentCmnt00001\n> An invented remark from a reader.");
+  });
+
+  it("a page that resumes inside the item opens with the post's header, and the item is whole over the two pages", async () => {
+    const h = h0(longSamePost());
+    const one = await feed(h, { feed: "recent_discussion", limit: 1, max_tokens: 2000 });
+    expect(one).not.toContain(PLACE);
+    expect(one).not.toContain(HEADER);
+    const two = await feed(h, { cursor: printedCursor(one)!, max_tokens: 2000 });
+    expect(two).not.toContain("has changed or moved since");
+    expect(two).not.toContain(PLACE);
+    const lines = two.split("\n");
+    const at = lines.indexOf(HEADER);
+    expect(at).toBeGreaterThan(0);
+    expect(lines[at + 1]).toMatch(/^(… |▶ )/);
+    const seen = [...`${one}\n${two}`.matchAll(/\bssw(\d+)\b/g)].map((m) => Number(m[1]));
+    expect(seen).toEqual(Array.from({ length: Math.max(...seen) + 1 }, (_, i) => i));
   });
 });

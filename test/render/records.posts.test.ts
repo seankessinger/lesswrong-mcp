@@ -520,6 +520,12 @@ describe("compactPostLine", () => {
     const co = compactPostLine(SHARD, NameRegistry.empty(), { filterUserId: TURN.id }).text;
     expect(co).toContain(`— coauthor; primary "Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler) · post_id`);
     expect(co).not.toContain("Alex Turner");
+    // The filtered person as primary of a coauthored post: the line names the coauthors only (spec §5: never the person again).
+    const primary = compactPostLine(SHARD, NameRegistry.empty(), { filterUserId: JACOB.id }).text;
+    expect(primary).toContain(`• "Shard Theory in Nine Theses" — primary; coauthors "Alex Turner" (user_slug turntrout) · post_id`);
+    expect(primary).not.toContain("Jacob");
+    const many = compactPostLine({ ...SHARD, authors: [JACOB, TURN, TURN, TURN, TURN] }, NameRegistry.empty(), { filterUserId: JACOB.id }).text;
+    expect(many).toContain(`— primary; coauthors "Alex Turner" (user_slug turntrout), "Alex Turner" +2 · post_id`);
   });
 
   it("shows AF with unknown karma, LW only, and keeps other flags but not front-page state", () => {

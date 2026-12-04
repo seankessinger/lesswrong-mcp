@@ -122,6 +122,8 @@ export const FLAG = Object.freeze({
   afKarma: (n: number): string => `AF karma ${fmtInt(n)}`,
   /** Compact post line under a `user` filter: the filtered person is a coauthor; `primary` is the primary author as already printed. */
   coauthorOf: (primary: string): string => `coauthor; primary ${primary}`,
+  /** Compact post line under a `user` filter: the filtered person is the primary author; `coauthors` are the others as already printed. */
+  primaryWith: (coauthors: string): string => `primary; coauthors ${coauthors}`,
   curated: (day: string): string => `curated ${day}`,
   /** `rank` is the 1-based rank (`reviewRanking + 1`, already added by `domain/status`), over the whole year's winners. */
   bestOf: (year: number, category: string, rank: number): string => `Best of LessWrong ${year} (${category}, #${rank} of the year)`,

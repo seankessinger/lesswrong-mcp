@@ -203,7 +203,10 @@ export interface CompactOpts {
   snippet?: string;
   /** Under a tag filter, that tag prints its relevance after its name, and stays among the tags shown. */
   filterTagSlug?: string;
-  /** Under a user filter: the only author prints no author field; a coauthor prints `coauthor; primary <primary>`. */
+  /**
+   * Under a user filter (spec §5; the Request line names the person): the only author prints no author field; a coauthor prints
+   * `coauthor; primary <primary>`; the primary author of a coauthored post prints `primary; coauthors <the others>`.
+   */
   filterUserId?: string;
   /** Replaces the bullet `• `; the excerpt and snippet lines are indented two spaces more than the prefix's leading spaces. */
   prefix?: string;
@@ -262,14 +265,17 @@ export function compactPostLine(r: PostRecord, names: NameRegistry, opts: Compac
     reg = primary.names;
     head += ` — ${FLAG.coauthorOf(primary.text)}`;
   } else if (!(filtered === 0 && r.authors.length === 1) && r.authors.length > 0) {
+    // The filtered person as primary is left out of the list, which the `+N` still counts from the full record's first three.
+    const listed = r.authors.slice(filtered === 0 ? 1 : 0, COMPACT_AUTHORS);
     const shown: string[] = [];
-    for (const a of r.authors.slice(0, COMPACT_AUTHORS)) {
+    for (const a of listed) {
       const m = personShown(a, reg);
       reg = m.names;
       shown.push(m.text);
     }
     const rest = r.authors.length - COMPACT_AUTHORS;
-    head += ` — ${shown.join(", ")}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
+    const list = `${shown.join(", ")}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
+    head += ` — ${filtered === 0 ? FLAG.primaryWith(list) : list}`;
   }
 
   const af = r.af ? (r.afKarma === null ? FLAG.AF : FLAG.afKarma(r.afKarma)) : FLAG.LW_ONLY;
@@ -381,6 +387,11 @@ export interface CommentOpts {
   extraFlags?: readonly string[];
   /** List form under a `user` filter (spec §5): a comment by this person (by id) prints no author; the Request line names them. */
   filterUserId?: string;
+  /**
+   * List form, a comment printed under its own post's line (spec §5): a place on this post (by id) is left out of the place line,
+   * which the post line above already names.
+   */
+  underPostId?: string;
 }
 
 /** The author slot of a header: a placeholder names no author, only its deletion reason. */
@@ -453,7 +464,8 @@ function headerLine(c: CommentRecord, opts: CommentOpts, names: NameRegistry): S
 }
 
 /**
- * Thread form: the one header line. List form: that line plus, when the record has a place or a parent, the indented place line.
+ * Thread form: the one header line. List form: that line plus, when the record has a place or a parent, the indented place line
+ * (a place on `opts.underPostId` left out).
  * People (the author, a parent's author) print in full once per page (spec §4: `names`, which the result carries on), by name
  * after; places print in full.
  */
@@ -461,7 +473,8 @@ export function commentHeaderNamed(r: CommentRecord, opts: CommentOpts, names: N
   const head = headerLine(r, opts, names);
   if (opts.form === "thread") return head;
   const parent = r.parent === undefined ? { text: "", names: head.names } : parentShown(r.parent, head.names);
-  const where = [r.place === undefined ? "" : placeText(r.place), parent.text].filter((s) => s !== "");
+  const underPost = r.place?.kind === "post" && r.place.post.id === opts.underPostId;
+  const where = [r.place === undefined || underPost ? "" : placeText(r.place), parent.text].filter((s) => s !== "");
   return { text: where.length === 0 ? head.text : `${head.text}\n  ${where.join(SEP)}`, names: parent.names };
 }
 

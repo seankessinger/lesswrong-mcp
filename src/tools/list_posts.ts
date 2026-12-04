@@ -731,13 +731,15 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   // Under `active` a post the counter calls uncommented says so; no post shows the forum's stored last-comment date, which orders the
   // list: a draft comment moves it too, and no page prints it (commentsNewOperations, PostsItemDate).
   const active = ask.sort === "active";
-  // Compact records, names once per page (spec §4): the filtered tag (matched by id, so a lens filters by its page) prints its relevance.
+  // Compact records, names once per page (spec §4): the filtered tag (matched by id, so a lens filters by its page) prints its relevance;
+  // the filtered person, whom the Request line names, is never named again (spec §5: no author field, or whose coauthor they are).
   const tagId = filters.tag === undefined ? undefined : tagIdOf(filters.tag);
   const rows = records.map((rec, j) => ({ rec, j }));
   const pageItems: PageItem[] = namedItems(rows, ({ rec, j }, names: NameRegistry) => {
     const filterTagSlug = tagId === undefined ? undefined : rec.tags.find((t) => t.tag.id === tagId)?.tag.slug;
     const line = compactPostLine(rec, names, {
       excerpt: true, ...(filterTagSlug !== undefined && { filterTagSlug }), ...(active && rec.commentCount === 0 && { newestListed: null }),
+      ...(filters.user !== undefined && { filterUserId: filters.user.id }),
     });
     return { text: m > 0 && j === m ? `${heading}\n${line.text}` : line.text, names: line.names };
   }, { firstFull: true, resumed: (input.from ?? 0) > 0, seed: requestNames(filters.user, filters.tag) })

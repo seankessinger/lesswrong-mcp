@@ -68,11 +68,12 @@ describe("list_posts: views", () => {
     expect(await t({ query: "interpretability" })).toBe('Error (bad_input): query: needs tag; for word matches without a tag use search. Try search {query: "interpretability"}.');
   });
   it("Q58 D11 ¶5b example 3: author × tag × period through userPosts with the Required filter; coauthored kept; sub-questions and group posts flagged; containers, events and untagged dropped; no count", async () => {
-    const rows = [card("ey2024Post0000001", { userId: "nmk3nLpQE89dMRzzN", tagRelevance: { "56yXXrcxRjrQs6z9R": 3 }, baseScore: 90 }),
-      card("ey2024Coauthor001", { userId: "habrykaNamesake01", coauthors: [{ _id: "nmk3nLpQE89dMRzzN", slug: "eliezer_yudkowsky", displayName: "Eliezer Yudkowsky", deleted: false, deleteContent: false }], tagRelevance: { "56yXXrcxRjrQs6z9R": 2 }, baseScore: 80 }),
-      card("quickTakesBox0001", { shortform: true, userId: "nmk3nLpQE89dMRzzN", tagRelevance: { "56yXXrcxRjrQs6z9R": 1 } }),
-      card("ey2024SubQues0001", { hiddenRelatedQuestion: true, question: true, userId: "nmk3nLpQE89dMRzzN", tagRelevance: { "56yXXrcxRjrQs6z9R": 1 }, baseScore: 40 }),
-      card("ey2024Group000001", { groupId: "someGroupId000001", userId: "nmk3nLpQE89dMRzzN", tagRelevance: { "56yXXrcxRjrQs6z9R": 1 }, baseScore: 30 }),
+    const ey = { _id: "nmk3nLpQE89dMRzzN", slug: "eliezer_yudkowsky", displayName: "Eliezer Yudkowsky", deleted: false, deleteContent: false };
+    const rows = [card("ey2024Post0000001", { userId: ey._id, user: ey, tagRelevance: { "56yXXrcxRjrQs6z9R": 3 }, baseScore: 90 }),
+      card("ey2024Coauthor001", { userId: "habrykaNamesake01", coauthors: [ey], tagRelevance: { "56yXXrcxRjrQs6z9R": 2 }, baseScore: 80 }),
+      card("quickTakesBox0001", { shortform: true, userId: ey._id, user: ey, tagRelevance: { "56yXXrcxRjrQs6z9R": 1 } }),
+      card("ey2024SubQues0001", { hiddenRelatedQuestion: true, question: true, userId: ey._id, user: ey, tagRelevance: { "56yXXrcxRjrQs6z9R": 1 }, baseScore: 40 }),
+      card("ey2024Group000001", { groupId: "someGroupId000001", userId: ey._id, user: ey, tagRelevance: { "56yXXrcxRjrQs6z9R": 1 }, baseScore: 30 }),
       card("ey2024Event000001", { isEvent: true, userId: "nmk3nLpQE89dMRzzN", tagRelevance: { "56yXXrcxRjrQs6z9R": 1 } }),
       card("ey2024Untagged001", { userId: "nmk3nLpQE89dMRzzN", tagRelevance: {} })];
     const h = H(view("userPosts", { userId: "nmk3nLpQE89dMRzzN", sortedBy: "top", ...Y24 }, rows, { limit: 20, enableTotal: true }));
@@ -84,6 +85,10 @@ describe("list_posts: views", () => {
     for (const id of ["quickTakesBox0001", "ey2024Event000001", "ey2024Untagged001"]) expect(out).not.toContain(id);
     expect(out).toContain("sub-question (not in the site's main lists)");
     expect(out).toContain("group post");
+    // Spec §5: the Request line names the person; their own posts print no author, a coauthored one says whose it is.
+    expect(out).toMatch(/^• "[^"\n]*" · post_id ey2024Post0000001 · /m);
+    expect(out).toMatch(/^• "[^"\n]*" — coauthor; primary "[^"\n]+" \(user_slug [^)]+\) · post_id ey2024Coauthor001 · /m);
+    for (const l of out.split("\n").filter((x) => /^(• |  )/.test(x))) expect(l).not.toMatch(/Eliezer Yudkowsky|eliezer_yudkowsky/);
     expect(out).not.toMatch(ANY_FORUM_COUNT);
     expect(out).toContain(CAVEAT["C-TAGGED"]); expect(out).toContain(CAVEAT["C-EVENTS"]);
     expectClean(h);
