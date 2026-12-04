@@ -159,7 +159,12 @@ describe("description conformance (¶4, ¶9.3, C6)", () => {
 describe("S rows of the quirk ledger (¶A), by their canonical sentences", () => {
   it("Q12 S both caller bounds are inclusive (the instructions)", () => { expect(INSTRUCTIONS).toContain("date_to includes the whole day, month or year it names"); });
   it("Q28 S search: unquoted words are near-OR", () => has(["search"], "with several words most but not all must match (two need only one)"));
-  // first_use's Request line marks each form searched loosely ("(searched loosely)"), and its empty line suggests ASCII spellings.
+  // first_use keeps the form rules that choose its first call: hyphens are spaces, loose forms, ASCII spellings as forms.
+  it("Q29b S first_use: hyphens, punctuation inside a word, accents and ASCII spellings", () => {
+    has(["first_use"], 'hyphens count as spaces, so "mesa-optimizer" and "mesa optimizer" are one form');
+    has(["first_use"], "is searched loosely, each hit checked as written");
+    has(["first_use"], 'Writers use ASCII spellings ("Godel"): give them as forms.');
+  });
   it("Q29 S search: punctuation lost inside quoted phrases", () => has(["search"], "The forum's exact matching can't reach a word it keeps whole with punctuation inside"));
   it("Q30 S search: exclude, phrases and query words", () => has(["search"], "With exclude and no phrases, any one of the query words is enough; with phrases, query words only rank, unless every phrase is searched loosely (then they must match); beside a quoted phrase, or with exclude and no phrases, query words lose punctuation and accented letters"));
   it("Q33 S search and find: no synonym or abbreviation expansion", () => { has(["search"], "Abbreviations and synonyms are not expanded"); has(["find"], "the forum expands no abbreviations"); });

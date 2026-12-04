@@ -4,7 +4,7 @@ Rule (spec change 7): a description keeps what chooses the tool and shapes the f
 reply or error line says the same thing at the moment it matters; a sentence with no such line stays (reworded shorter
 at most). Every cut is listed here with that line and where it is printed. Wording is quoted from v1.0.0.
 
-Totals (`npm run measure -- --compare docs/superpowers/token-baseline-1.0.0.json`): descriptions 11,305 → 5,902 tokens
+Totals (`npm run measure -- --compare docs/superpowers/token-baseline-1.0.0.json`): descriptions 11,305 → 5,982 tokens
 (the branch before this change: 11,270). `FORUM_TEXT` 76 → 54 tokens (decision 4).
 
 Kinds of line used below:
@@ -184,8 +184,12 @@ result in this order" (as C-DEPTH), and `DRIFT_COMMENTS` "Order can shift betwee
 | C-SEARCH and "So a phrase first used in one of those is missed." | Shared cuts above (the note on every page) |
 | "Texts from before 13 February 2019 exist only as a 2019 snapshot, so presence at publication can't be confirmed for them." | Note C-PRE2019 on a page with such a candidate |
 | "5 old essays carry placeholder 1 January dates" | Flag `date may be a placeholder` |
-| "The forum's exact matching can't reach a word it keeps whole with punctuation inside (…) or a word with accented letters (…). A form holding such a word is searched loosely, oldest first, and each hit is checked for the form as written (uses of the other apostrophe form are reported separately); only the oldest hits are read, and the reply says when hits before the earliest verified use went unread." | Request line `forms ["Gödel" (searched loosely)]`; "the other apostrophe form, "…"" verdicts; "Not read: post hits from … on, so an earlier use there is possible." |
-| "Writers often use ASCII spellings ("Godel", "Lob's theorem"), which can be given as forms." | Empty line "No post or comment the forum's search found holds "…" as written. Try other word forms or spellings, such as ASCII ones." |
+
+Restored after the description check (Q4, see description-check.md): these are no longer cuts. first_use's description again
+says "hyphens count as spaces, so "mesa-optimizer" and "mesa optimizer" are one form", that a word with punctuation inside or
+accents is searched loosely and each hit checked as written (shortened), and that ASCII spellings can be given as forms
+(shortened). Shortened: the apostrophe-form, oldest-first and unread-hits clauses stay cut (Request line, verdicts and the
+"Not read:" line state them).
 
 ## get_links
 

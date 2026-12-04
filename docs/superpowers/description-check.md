@@ -1,0 +1,45 @@
+# Description check (task 12, step 5)
+
+Method: for each question, two fresh subagents (Sonnet), one given only the v1.0.0 `tools/list` (commit 6288506) and one only
+the branch's, each asked for its first tool call as JSON, then for its next call given the ids. Questions and expected calls:
+`.superpowers/sdd/2026-12-04-token-cost/desc-check/questions.md`; raw answers: `desc-check/answers/results.md` (git-ignored).
+Entries 7–11 repeat the wording of entries 1, 2, 3, 5 and 6 (flows of `test/flows/examples.test.ts`), so they share those runs;
+entry 12 is the D13 flow. An equivalent call (same tool, same items, extra arguments that do not change the result) counts as a match.
+
+The run for the Q4 row below used the first draft of the new descriptions; the fix is described after the table.
+
+| # | Question | Expected first call | Old answer (v1.0.0) | New answer (branch) | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| 1 | README 1: main disagreements in AGI Ruin's comments | `find` post "AGI Ruin: A List of Lethalities" | `find` post, then `get_comments` {post, sort contested, limit 15} | identical | same |
+| 2 | README 2: who replied to Rob Bensinger on AGI Ruin | `find` post + user "Rob Bensinger" `commented_on` item:1 | `find` (both items), then `get_comments` {post, user robbbb, sort top, limit 50} | `find` (both items), then `get_comments` {post, user robbbb} | same (new matches the expected follow-up exactly) |
+| 3 | README 3: an author's 2024 interpretability posts, best first | `find` user + tag | `find` user + tag, then `list_posts` {user, tag, 2024-01-01..2024-12-31, sort top, query} | same first call, then `list_posts` {same, limit 50} | same (the agent's read of new-tools.json was cut at ~38 KB, short of first_use; it did not affect this answer) |
+| 4 | README 4: who first used "mesa-optimizer", original text? | `first_use` {forms incl. "mesa optimizer"} | `first_use` {forms: "mesa optimizer", "mesa optimizers", "mesa optimizer's", "mesa-optimizer"}, then `get_history` {post, phrases: 3 forms}; reason: "hyphens count as spaces, so mesa-optimizer is already covered" | `first_use` {forms: "mesa-optimizer", "mesa optimizer", "mesa optimizers", "mesa-optimizers", "mesa optimizer's"}, then `get_history` with the same 5; reason: "assumed the term might also be hyphenated" | **new worse** (2 of 5 form slots spent on hyphenated duplicates; the call still matches the expected one) |
+| 5 | README 5: Axel Højmark's profile and recent comments | `find` user | `find` user, then `get_user` {axel-hojmark} (plans `list_comments` next) | identical | same |
+| 6 | README 6: Interpretability wiki page and top posts | `find` tag | `find` tag, then `get_tag` {interpretability-ml-and-ai, sort top, limit 10} | identical | same |
+| 7 | Flow 1 (= entry 1's run) | as 1 | as 1 | as 1 | same |
+| 8 | Flow 2 (= entry 2's run) | as 2 | as 2 | as 2 | same |
+| 9 | Flow 3 (= entry 3's run, plus "include posts that aren't tagged") | as 3 | as 3 | as 3 | same |
+| 10 | Flow 5 (= entry 5's run) | as 5 | as 5 | as 5 | same |
+| 11 | Flow 6 (= entry 6's run) | as 6 | as 6 | as 6 | same |
+| 12 | Flow D13: profile of axel-hojmark and discussion on post uMQ3cqWDPHhjtiesc | `get_user` + `get_comments`, together | both calls at once | both calls at once | same |
+
+Summary: 11 of 12 entries same, 1 worse (entry 4); none better. Seven distinct runs (Q1, Q2, Q3, Q4, Q5, Q6, Q12).
+
+## Q4 finding and fix
+
+Finding: with the new first_use description the model gave "mesa-optimizer" and "mesa optimizer" as separate forms (and
+"mesa-optimizers" next to "mesa optimizers"), so 2 of the 5 form slots were duplicates; the v1.0.0 model knew hyphens count as
+spaces and used its slots for "mesa optimizer's" and the others.
+
+Cause: the description already said "hyphens count as spaces", but only as a clause of the possessive/word-ending sentence; the
+cut sentences about punctuation kept inside a word and about ASCII spellings left nothing that made the form rules read as one
+set. In the matching code (`classify` in `src/text/phrases.ts`) a dash is replaced by a space before anything is sent, so the
+two spellings are one form, whereas a word the index keeps whole ("Goodhart's", "GPT-4.5") or an accent makes the form loose.
+
+Fix (src/tools/first_use.ts, commit "fix: keep first_use's punctuation rule in its description"): the hyphen clause now states
+the consequence ("hyphens count as spaces, so "mesa-optimizer" and "mesa optimizer" are one form"), and two sentences are
+restored in short form: a form with punctuation kept inside a word or accents is searched loosely, each hit checked as written;
+writers use ASCII spellings ("Godel"): give them as forms (the latter changes which forms are chosen on the first call). They
+are no longer listed as cuts in description-cuts.md. Descriptions total 5,982 tokens (limit 6,000).
+
+Q4 re-run result with the fixed description: **PENDING (to be filled in after the re-run; expected: no hyphenated duplicate forms)**
