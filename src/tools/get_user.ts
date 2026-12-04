@@ -220,8 +220,9 @@ const fullLines = (records: readonly PostRecord[]): string[] => records.map((r) 
 
 /**
  * The text of each section from `first` on, names once per page (spec §4). The first section shown (item 0, the one a page can
- * resume inside) prints every name in full, and introduces them for the sections after it only when it starts at its beginning;
- * a later post section threads the registry from the Request line's person and the sections before it.
+ * resume inside) prints every name in full, and introduces them for the sections after it only when it starts at its beginning
+ * (resumed, its names are only seen, for collisions); a later post section threads the registry from the Request line's person
+ * and the sections before it.
  */
 function sectionTexts(built: readonly (Built | undefined)[], first: number, resumed: boolean, seed: NameRegistry): (string | undefined)[] {
   let names = seed;
@@ -238,7 +239,7 @@ function sectionTexts(built: readonly (Built | undefined)[], first: number, resu
       threaded = line.names;
       lines.push(line.text);
     }
-    if (!zero || !resumed) names = threaded;
+    names = zero && resumed ? names.seenFrom(threaded) : threaded;
     return zero ? b.text : b.posts.text(lines);
   });
 }

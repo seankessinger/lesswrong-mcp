@@ -9,7 +9,7 @@ import { checkNamesOnce } from "../support/namesOnce";
 import { renderFullRecords } from "../support/renderFullRecords";
 import { postLinksLine } from "../../src/render/messages";
 import { CAVEAT } from "../../src/render/messages";
-import { gqlEntry, rawPostCard, rawTagRef, SAMPLE_PERSON, samplePersonPage, samplePersonPost } from "../support/builders";
+import { gqlEntry, rawCommentList, rawPostCard, rawSeqCard, rawTagRef, rawUserRef, SAMPLE_PERSON, samplePersonPage, samplePersonPost } from "../support/builders";
 import type { FixtureEntry } from "../support/fixtures";
 import type { RawPostCard, ToolName } from "../../src/types";
 
@@ -138,5 +138,65 @@ describe("compact post records in the list tools", () => {
     expect(out).toContain(LINKS);
     expect(out).not.toContain(CAVEAT["C-KARMA"]);
     expect(out).not.toContain(CAVEAT["C-FRONTPAGE"]);
+  });
+});
+
+// Spec §4: a short form is allowed only while no other id in the same reply has printed the same name. Names printed in full
+// outside compact records (head lines, fixed items) count for that too: two ids sharing a name both print in full.
+describe("names printed outside compact records count for collisions", () => {
+  const ann1 = rawUserRef({ _id: "annOneUser0000001", slug: "ann-one", displayName: "Ann", deleted: false, deleteContent: false });
+  const ann2 = rawUserRef({ _id: "annTwoUser0000001", slug: "ann-two", displayName: "Ann", deleted: false, deleteContent: false });
+  const ANN2 = '"Ann" (user_slug ann-two)';
+
+  it("get_sequence: the header's author blocks the short form of another author of the same name", async () => {
+    const seq = "annSequence000001";
+    const post = (id: string) => rawPostCard({ _id: id, title: `Title ${id}`, slug: id.toLowerCase(), af: false, user: ann2, userId: ann2._id });
+    const chapters = [{ _id: "annChapter000001", title: null, subtitle: null, number: 1, posts: [post("annSeqPost0000001"), post("annSeqPost0000002")] }];
+    const h = createHarness({
+      families: ["sequences", "posts", "users", "tags"],
+      extra: [
+        gqlEntry({ root: "sequence", id: seq }, { result: rawSeqCard({ _id: seq, title: "Ann's", canonicalCollectionSlug: null, user: ann1, contents: { plaintextDescription: "d", markdown: "d" } }) }, "test"),
+        gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: seq }, limit: 500 }, { results: chapters }, "test"),
+        gqlEntry({ root: "getSequenceStats", args: { sequenceId: seq } }, { totalWordCount: 10, totalReadTime: 1 }, "test"),
+      ],
+    });
+    const out = (await h.call("get_sequence", { sequence: seq })).text;
+    expect(out).toContain('"Ann" (user_slug ann-one)');
+    expect(out).toContain(`"Title annSeqPost0000001" — ${ANN2} · post_id annSeqPost0000001`);
+    expect(out).toContain(`"Title annSeqPost0000002" — ${ANN2} · post_id annSeqPost0000002`);
+    expect(checkNamesOnce(out)).toEqual([]);
+  });
+
+  it("get_tag: the parent tag in the head blocks the short form of another tag of the same name", async () => {
+    const INTERP = "56yXXrcxRjrQs6z9R";
+    const other = rawTagRef({ _id: "otherAiTag0000001", name: "AI", slug: "ai-other" });
+    const rows = ["tagHeadPost000001", "tagHeadPost000002"].map((id) => rawPostCard({ _id: id, title: `Title ${id}`, slug: id.toLowerCase(), af: false,
+      tags: [other], tagRelevance: { [INTERP]: 4, [other._id]: 9 } }));
+    const extra = [gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: INTERP, sortedBy: "top" }, limit: 15 }, { results: rows, totalCount: 2 }, "test")];
+    const out = (await createHarness({ families: ["tags", "lists", "joins", "posts", "users"], extra }).call("get_tag", { tag: "interpretability-ml-and-ai" })).text;
+    expect(out).toContain('parent: "AI" (tag_slug ai)');
+    expect(out).toContain('post_id tagHeadPost000001');
+    expect(out).toContain('post_id tagHeadPost000002');
+    expect(out.match(/"AI" \(tag_slug ai-other\)/g)).toHaveLength(2);
+    expect(checkNamesOnce(out)).toEqual([]);
+  });
+
+  it("get_feed recent_discussion: a comment's author anywhere on the page blocks the short form of another person of the same name", async () => {
+    const C1 = "2026-10-21T00:00:00.000Z";
+    const item = (id: string, commenter: typeof ann1) => ({
+      type: "postCommented", shortformCommented: null, tagDiscussed: null, tagRevised: null,
+      postCommented: {
+        ...rawPostCard({ _id: id, title: `Title ${id}`, slug: id.toLowerCase(), af: false, user: ann2, userId: ann2._id, postedAt: "2026-10-20T00:00:00.000Z", lastCommentedAt: "2026-10-22T10:00:00.000Z", commentCount: 1 }),
+        recentComments: [rawCommentList({ _id: `c${id.slice(-16)}`, user: commenter, userId: commenter._id, postedAt: "2026-10-22T10:00:00.000Z" })],
+      },
+    });
+    const bob = rawUserRef({ _id: "bobUserId00000001", slug: "bob", displayName: "Bob", deleted: false, deleteContent: false });
+    const h = createHarness({ families: ["feeds"], extra: [gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: C1, endOffset: 3, results: [
+      item("rdAnnPost00000001", bob), item("rdAnnPost00000002", bob), item("rdAnnPost00000003", ann1),
+    ] }, "test")] });
+    const out = (await h.call("get_feed", { feed: "recent_discussion", limit: 3 })).text;
+    expect(out).toContain('"Ann" (user_slug ann-one)');
+    for (const id of ["rdAnnPost00000001", "rdAnnPost00000002", "rdAnnPost00000003"]) expect(out).toContain(`"Title ${id}" — ${ANN2} · post_id ${id}`);
+    expect(checkNamesOnce(out)).toEqual([]);
   });
 });

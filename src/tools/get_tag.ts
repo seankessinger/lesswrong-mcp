@@ -28,8 +28,8 @@ import { FORUM_TEXT, P } from "../params/vocabulary";
 import { estimateTokens } from "../render/budget";
 import { fitsWhole } from "../render/layout";
 import { CAVEAT, emptyText, FLAG, fmtInt, matchLine, partialLine, postLinksLine } from "../render/messages";
-import type { NameRegistry } from "../render/names";
-import { compactPostLine, counted, matchHitItem, quote, tagRefText, textOutlineLine } from "../render/records";
+import { seenAll, type NameRegistry, type Named } from "../render/names";
+import { compactPostLine, counted, matchHitItem, quote, tagNames, tagRefText, textOutlineLine } from "../render/records";
 import { day } from "../text/dates";
 import { blockText, oneLine } from "../text/sanitize";
 import type {
@@ -212,7 +212,7 @@ function arbitalIdsOf(page: RawTagFull): string[] {
  * `<relation> "<name>" (tag_slug …)` for each relation whose `tag(_id)` lookup came back public. A lookup the forum refused as
  * missing or not public drops its relation; any other failure also adds one `Partial:` line, since the line is then incomplete.
  */
-function arbitalLine(page: RawTagFull, ids: readonly string[], results: AliasResults, partials: string[]): { line?: string; dropped: number } {
+function arbitalLine(page: RawTagFull, ids: readonly string[], results: AliasResults, partials: string[]): { line?: string; dropped: number; refs: VisibleTagRef[] } {
   const found = new Map<string, VisibleTagRef>();
   let failed = false;
   ids.forEach((id, i) => {
@@ -229,15 +229,19 @@ function arbitalLine(page: RawTagFull, ids: readonly string[], results: AliasRes
   });
   const links = page.arbitalLinkedPages;
   const parts: string[] = [];
+  const refs: VisibleTagRef[] = [];
   let dropped = 0;
   for (const [key, label] of RELATIONS) {
     for (const linked of links?.[key] ?? []) {
       const ref = isRecord(linked) ? found.get(linked._id) : undefined;
       if (ref === undefined) dropped++;
-      else parts.push(`${label} ${tagRefText(ref)}`);
+      else {
+        parts.push(`${label} ${tagRefText(ref)}`);
+        refs.push(ref);
+      }
     }
   }
-  return { ...(parts.length > 0 && { line: `Related Arbital pages: ${parts.join(SEP)}` }), dropped };
+  return { ...(parts.length > 0 && { line: `Related Arbital pages: ${parts.join(SEP)}` }), dropped, refs };
 }
 
 // the posts and their hand-off
@@ -350,21 +354,24 @@ function groupedText(t: VisibleTagRef): string {
  * The first 10 grouped tags in the forum's order and, when there are more, the `list_tags` hand-off: a `list`
  * state at index 10 over the same listable rows, with the fingerprint `list_tags` computes for them.
  */
-function groupingLines(set: TagSet, x: { page: RawTagFull; callerTag: string }, svc: Services): string[] {
-  const refs = set.rows.flatMap((row) => visibleRef(row) ?? []);
-  if (refs.length === 0) return ["Tags grouped under this core tag: none."];
-  const preview = refs.slice(0, PREVIEW_TAGS).map(groupedText).join(SEP);
-  if (set.rows.length <= PREVIEW_TAGS) return [`Tags grouped under this core tag: ${preview}`];
+function groupingLines(set: TagSet, x: { page: RawTagFull; callerTag: string }, svc: Services): { lines: string[]; refs: VisibleTagRef[] } {
+  const refs = set.rows.flatMap((row) => visibleRef(row) ?? []).slice(0, PREVIEW_TAGS);
+  if (refs.length === 0) return { lines: ["Tags grouped under this core tag: none."], refs };
+  const preview = refs.map(groupedText).join(SEP);
+  if (set.rows.length <= PREVIEW_TAGS) return { lines: [`Tags grouped under this core tag: ${preview}`], refs };
   const args = { tag: x.callerTag };
   const effective = listTagsEffective(listTagsTool.schema.parse(args) as ListTagsParams, { tagId: x.page._id });
   const state: ListState = {
     kind: "list", shown: PREVIEW_TAGS, index: PREVIEW_TAGS, lastId: set.rows[PREVIEW_TAGS - 1]!._id, fingerprint: fingerprint(set.rows, () => 0),
   };
   const cursor = mint(svc, "list_tags", args, effective, { streams: [state], current: 0 });
-  return [
-    `Tags grouped under this core tag (first ${PREVIEW_TAGS} of the forum's list): ${preview}`,
-    `More tags under ${quoted(x.page.name)}: ${handOffCall("list_tags", args, cursor)}`,
-  ];
+  return {
+    lines: [
+      `Tags grouped under this core tag (first ${PREVIEW_TAGS} of the forum's list): ${preview}`,
+      `More tags under ${quoted(x.page.name)}: ${handOffCall("list_tags", args, cursor)}`,
+    ],
+    refs,
+  };
 }
 
 // the text and the header lines
@@ -452,10 +459,8 @@ function factsLine(o: Opened, counts: Counts, afOnly: boolean): { line: string; 
   const { page } = o;
   const facts = [`Page type: ${pageType(page)}`];
   if (page.adminOnly) facts.push(FLAG.ADMIN_ONLY_PAGE);   // The site opens it, but leaves it off posts and out of search
-  const parent = visibleRef(page.parentTag);
+  const { parent, subtags, droppedSubtags } = familyOf(page);
   if (parent !== undefined) facts.push(`parent: ${tagRefText(parent)}`);
-  const subTags = page.subTags ?? [];
-  const subtags = subTags.flatMap((t) => visibleRef(t) ?? []);
   if (subtags.length > 0) facts.push(`subtags: ${subtags.map(tagRefText).join(", ")}`);
   // The page's likes: an opened lens's own are not read, so under a lens header they are named as the page's.
   facts.push(`${o.lens === undefined ? "likes" : "page likes"} ${fmtInt(likersOf(page.extendedScore).length)}`);
@@ -479,7 +484,15 @@ function factsLine(o: Opened, counts: Counts, afOnly: boolean): { line: string; 
       facts.push(`${which} text last saved ${edited} (v${oneLine(o.text.version, VERSION_CAP)})`);
     }
   }
-  return { line: facts.join(SEP), droppedSubtags: subTags.length - subtags.length };
+  return { line: facts.join(SEP), droppedSubtags };
+}
+
+/** The page's visible parent and subtags, as the second header line names them, and how many subtags are hidden. */
+function familyOf(page: RawTagFull): { parent?: VisibleTagRef; subtags: VisibleTagRef[]; droppedSubtags: number } {
+  const parent = visibleRef(page.parentTag);
+  const subTags = page.subTags ?? [];
+  const subtags = subTags.flatMap((t) => visibleRef(t) ?? []);
+  return { ...(parent !== undefined && { parent }), subtags, droppedSubtags: subTags.length - subtags.length };
 }
 
 /** The page's visible lenses, each with `lens_slug`, title and word count. */
@@ -547,26 +560,25 @@ async function request2(input: PageInput, ctx: CallContext, svc: Services): Prom
   const partials: string[] = [];
   const notes: string[] = [];
   const counts: Counts = {};
-  let posts: PostsBlock | undefined;
   const p = partOf(sent, ops, "p", SECTION.posts, partials);
-  if (p.ok) {
-    posts = postsBlock({ page, ask, callerTag: input.callerTag, limitGiven: input.limitGiven }, p.data, svc, requestNames(opened.resolved));
-    if (posts.forumCount !== undefined) counts.forumCount = posts.forumCount;
-    notes.push(...(posts.shown > 0 ? [CAVEAT["C-TAGGED"]] : []), CAVEAT["C-EVENTS"]);
-  }
-  const postsLines = (excerpts: boolean, cap?: number, dry?: boolean): string[] => posts?.lines(excerpts, cap, dry) ?? [];
   const dc = partOf(sent, ops, "dc", SECTION.discussion, partials);
   if (dc.ok) counts.discussion = rowsOf<{ _id: unknown }>(dc.data).length;
 
   let grouping: string[] = [];
+  // The tags the head names in full besides the posts (spec §4): another tag of the same name is never shortened in a post.
+  const headTags: VisibleTagRef[] = [];
+  const preview = (g: { lines: string[]; refs: VisibleTagRef[] }): string[] => {
+    headTags.push(...g.refs);
+    return g.lines;
+  };
   if (cachedGrouping !== undefined) {
-    grouping = groupingLines(cachedGrouping, { page, callerTag: input.callerTag }, svc);
+    grouping = preview(groupingLines(cachedGrouping, { page, callerTag: input.callerTag }, svc));
   } else if (sendGrouping) {
     if (sent.kind === "failed") {
       partials.push(partialLine(SECTION.grouping, sent.error));
     } else if (sent.kind === "ok") {
       try {
-        grouping = groupingLines(await loadCoreGrouping(page._id, ctx, svc, sent.results), { page, callerTag: input.callerTag }, svc);
+        grouping = preview(groupingLines(await loadCoreGrouping(page._id, ctx, svc, sent.results), { page, callerTag: input.callerTag }, svc));
       } catch (e) {
         if (!isToolError(e)) throw e;
         partials.push(partialLine(SECTION.grouping, e));
@@ -583,8 +595,21 @@ async function request2(input: PageInput, ctx: CallContext, svc: Services): Prom
       const a = arbitalLine(page, arbitalIds, sent.results, partials);
       arbital = a.line === undefined ? [] : [a.line];
       arbitalDropped = a.dropped;
+      headTags.push(...a.refs);
     }
   }
+
+  // The posts, compact records named once from the Request line's tag on; every tag the head names in full is seen.
+  let posts: PostsBlock | undefined;
+  if (p.ok) {
+    const { parent, subtags } = familyOf(page);
+    const printed: Named[] = [{ id: page._id, name: page.name }, ...(parent === undefined ? [] : [parent]), ...subtags, ...headTags].flatMap(tagNames);
+    const seed = seenAll(requestNames(opened.resolved), printed);
+    posts = postsBlock({ page, ask, callerTag: input.callerTag, limitGiven: input.limitGiven }, p.data, svc, seed);
+    if (posts.forumCount !== undefined) counts.forumCount = posts.forumCount;
+    notes.push(...(posts.shown > 0 ? [CAVEAT["C-TAGGED"]] : []), CAVEAT["C-EVENTS"]);
+  }
+  const postsLines = (excerpts: boolean, cap?: number, dry?: boolean): string[] => posts?.lines(excerpts, cap, dry) ?? [];
   const dropped = (posts?.dropped ?? 0) + arbitalDropped;
   if (dropped > 0) svc.log.debug("get_tag rows dropped by the visibility rules and re-checks", { posts: posts?.dropped ?? 0, arbital: arbitalDropped });
   return { counts, arbital, partials, posts: postsLines, postCount: posts?.shown ?? 0, grouping, notes };

@@ -11,7 +11,8 @@
 // the feed ends when the forum answers `cutoff: null`, which is never sent back. A whole-list feed that came back with
 // exactly the most this server asks for says more may exist; only `best_of` is sorted here (by review year and rank).
 // Every row the forum answers is checked again (trust but verify): only the number dropped is debug-logged.
-// A post in a list feed prints as a compact record, its names once per page (spec §4); the spotlight's one post keeps the full record.
+// A post in a list feed prints as a compact record, its names once per page (spec §4), never shortened beside a namesake that
+// another item prints in full; the spotlight's one post keeps the full record.
 import { z } from "zod";
 import { CONFIG } from "../config";
 import { toCommentRecord } from "../domain/comments";
@@ -28,9 +29,11 @@ import { FORUM_TEXT, P } from "../params/vocabulary";
 import {
   CAVEAT, emptyText, endMostReturned, filterKeptNote, FLAG, fmtInt, partialLine, postLinksLine, SHORT_PAGE_NOTE, staleCacheCaveat,
 } from "../render/messages";
-import { NameRegistry, namedItems } from "../render/names";
+import { NameRegistry, namedItems, seenAll, type Named } from "../render/names";
 import { renderPage } from "../render/layout";
-import { afWord, commentBlock, compactPostLine, personText, postLine, sequenceLine, tagCard, tagRefText, type CompactOpts } from "../render/records";
+import {
+  afWord, commentBlock, commentNames, compactPostLine, personNames, personText, postLine, sequenceLine, tagCard, tagNames, tagRefText, type CompactOpts,
+} from "../render/records";
 import { day, effectiveDate, instant, parseRange } from "../text/dates";
 import { oneLine } from "../text/sanitize";
 import type {
@@ -153,6 +156,8 @@ interface Listing {
   items: Render[];
   /** Whether an item holds a compact post record (the page then prints the links line). */
   posts: boolean;
+  /** The names the items print in full outside compact records (spec §4): seen, so no compact record shortens a namesake. */
+  seen?: readonly Named[];
   /** The state this page started from. */
   first: StreamState;
   /** The state right after the first `n` items, for `n` below `items.length`. */
@@ -289,8 +294,11 @@ interface RawFeedItem {
 interface RawFeedPage { cutoff: string | null; endOffset: number; results: RawFeedItem[]; unsendable?: true }
 /** Where a raw page starts: the `cutoff` and `endOffset` the page before it answered (`null` and 0 for the first page, which is sent with neither). */
 interface PageAt { cutoff: string | null; endOffset: number }
-/** An item as it is shown; `edit` marks a wiki edit (C-CHANGEMETRICS), `post` an item that opens with a compact post record. */
-interface Shown { render: Render; edit: boolean; post?: true }
+/**
+ * An item as it is shown; `edit` marks a wiki edit (C-CHANGEMETRICS), `post` an item that opens with a compact post record,
+ * `seen` the names it prints in full outside a compact record.
+ */
+interface Shown { render: Render; edit: boolean; post?: true; seen: Named[] }
 /** What the items of one call lost: rows the visibility rules or the type list removed (only their number is logged), and rows `af_only` removed. */
 interface Losses { dropped: number; filtered: number }
 
@@ -311,19 +319,22 @@ function neverCommented(raw: { postedAt: string; lastCommentedAt: string | null 
 }
 
 /** The latest comments of an item that are public, each in the list form, and the date of the newest. */
-function recentCommentsOf(rows: readonly RawCommentList[] | null | undefined, loss: Losses): { blocks: string[]; newest?: string } {
+function recentCommentsOf(rows: readonly RawCommentList[] | null | undefined, loss: Losses): { blocks: string[]; seen: Named[]; newest?: string } {
   const blocks: string[] = [];
+  const seen: Named[] = [];
   let newest: string | undefined;
   for (const row of rows ?? []) {
     if (!commentPublic(row)) {
       loss.dropped++;
       continue;
     }
-    blocks.push(commentBlock(toCommentRecord(row), LIST_COMMENT));
+    const rec = toCommentRecord(row);
+    blocks.push(commentBlock(rec, LIST_COMMENT));
+    seen.push(...commentNames(rec));
     // The newest readable date: an unreadable one says nothing about the others.
     if (Number.isFinite(Date.parse(row.postedAt)) && (newest === undefined || Date.parse(row.postedAt) > Date.parse(newest))) newest = row.postedAt;
   }
-  return { blocks, ...(newest !== undefined && { newest }) };
+  return { blocks, seen, ...(newest !== undefined && { newest }) };
 }
 
 /**
@@ -344,7 +355,7 @@ function discussedPost(raw: RawDiscussed | null | undefined, afOnly: boolean, lo
   }
   const post = toPostRecord(raw);
   // `lastCommentedAt` starts at `postedAt`, so a post nobody has commented on still arrives as an item.
-  const { blocks: comments, newest } = recentCommentsOf(raw.recentComments, loss);
+  const { blocks: comments, seen, newest } = recentCommentsOf(raw.recentComments, loss);
   // Its stored date moved, yet none of its comments is shown: what moved it is hidden, and the forum's feeds leave it out.
   if (comments.length === 0 && raw.recentComments != null && !neverCommented(raw)) {
     loss.dropped++;
@@ -358,7 +369,7 @@ function discussedPost(raw: RawDiscussed | null | undefined, afOnly: boolean, lo
     const line = compactPostLine(post, names, last);
     return { text: [line.text, ...rest].join("\n"), names: line.names };
   };
-  return { render, edit: false, post: true };
+  return { render, edit: false, post: true, seen };
 }
 
 /** A `shortformCommented` item: one person's quick takes (the container is public), then their latest comments or the way to read them. */
@@ -371,11 +382,12 @@ function discussedTakes(raw: RawTakes | null | undefined, afOnly: boolean, loss:
     loss.filtered++;
     return undefined;
   }
-  const owner = personText(authorOf(raw.user ?? null, { hideAuthor: raw.hideAuthor }));
+  const person = authorOf(raw.user ?? null, { hideAuthor: raw.hideAuthor });
+  const owner = personText(person);
   // As for a post, only a quick take listed here dates the item: the container's stored date is set by every quick take, a draft's
   // too, and publishing the draft does not move it (commentsNewOperations, handleDraftState). A container whose list the forum didn't
   // send, at a zero counter (commentIncludedInCounts), has none yet.
-  const { blocks: comments, newest } = recentCommentsOf(raw.recentComments, loss);
+  const { blocks: comments, seen, newest } = recentCommentsOf(raw.recentComments, loss);
   // A container exists only because of a quick take: with none shown, every quick take that dated it is hidden. The newer home feed
   // shows no such item; the Recent Discussion list can still show it as an empty card (when its one quick take came as the
   // container was made, under its 30 s rule). It is left out here.
@@ -387,7 +399,7 @@ function discussedTakes(raw: RawTakes | null | undefined, afOnly: boolean, loss:
   const rest = comments.length > 0 ? comments : none ? [] : [noRecentComments(raw._id)];
   const when = newest !== undefined ? ` · ${FLAG.newestListed(day(newest))}` : none ? ` · ${FLAG.NO_COMMENTS_YET}` : "";
   const head = `• quick takes by ${owner} · ${afWord(raw.af)}${when}`;
-  return { render: fixed([head, ...rest].join("\n")), edit: false };
+  return { render: fixed([head, ...rest].join("\n")), edit: false, seen: [...personNames(person), ...seen] };
 }
 
 /** A `tagDiscussed` item: a wiki page with new discussion comments; the site's feed holds no admin-only page. */
@@ -397,7 +409,7 @@ function discussedPage(raw: RawTagRef | null | undefined, loss: Losses): Shown |
     loss.dropped++;
     return undefined;
   }
-  return { render: fixed(`• wiki page ${tagRefText(tag)} has new discussion comments — get_comments {tag: ${JSON.stringify(tag.slug)}}`), edit: false };
+  return { render: fixed(`• wiki page ${tagRefText(tag)} has new discussion comments — get_comments {tag: ${JSON.stringify(tag.slug)}}`), edit: false, seen: tagNames(tag) };
 }
 
 /** A `tagCreated` item, with the page's creation time; the site's feed holds no admin-only page (its query keeps the default view). */
@@ -408,7 +420,7 @@ function createdTag(raw: (RawTagRef & { createdAt?: string }) | null | undefined
     return undefined;
   }
   const created = raw?.createdAt === undefined ? "" : ` · ${instant(raw.createdAt)}`;
-  return { render: fixed(`• new tag ${tagRefText(tag)}${tag.wikiOnly ? " · wiki-only page" : ""}${created}`), edit: false };
+  return { render: fixed(`• new tag ${tagRefText(tag)}${tag.wikiOnly ? " · wiki-only page" : ""}${created}`), edit: false, seen: tagNames(tag) };
 }
 
 /**
@@ -425,12 +437,17 @@ function wikiEdit(raw: RawWikiEdit | null | undefined, feed: CutoffFeed, loss: L
     return undefined;
   }
   const facts = ["wiki edit", tagRefText(edited.page), `revision_id ${raw._id}`, instant(raw.editedAt)];
-  if (withEditor) facts.push(`by ${personText(authorOf(raw.user ?? null, { hideAuthor: false }))}`);
+  const seen = tagNames(edited.page);
+  if (withEditor) {
+    const editor = authorOf(raw.user ?? null, { hideAuthor: false });
+    facts.push(`by ${personText(editor)}`);
+    seen.push(...personNames(editor));
+  }
   const { added, removed } = raw.changeMetrics ?? {};
   if (typeof added === "number" || typeof removed === "number") {
     facts.push(`forum change count +${fmtInt(added ?? 0)}/−${fmtInt(removed ?? 0)} chars`);
   }
-  return { render: fixed(`• ${facts.join(SEP)}`), edit: true };
+  return { render: fixed(`• ${facts.join(SEP)}`), edit: true, seen };
 }
 
 /** A `tagDiscussionComment` item: a comment on a wiki page that is public, on a page that is public. */
@@ -439,7 +456,8 @@ function wikiComment(raw: RawCommentList | null | undefined, loss: Losses): Show
     loss.dropped++;
     return undefined;
   }
-  return { render: fixed(commentBlock(toCommentRecord(raw), LIST_COMMENT)), edit: false };
+  const rec = toCommentRecord(raw);
+  return { render: fixed(commentBlock(rec, LIST_COMMENT)), edit: false, seen: commentNames(rec) };
 }
 
 /** The item as shown, or `undefined` when it is dropped (a type that is not rendered, or a row the visibility rules hide) or `af_only` filters it out. */
@@ -580,7 +598,7 @@ async function cutoffFeedListing(feed: CutoffFeed, plan: Plan, start: StreamStat
     notes.push(loss.filtered > 0 ? filterKeptNote("af_only", shown.length, shown.length + loss.filtered, "items") : SHORT_PAGE_NOTE);
   }
   return {
-    items: shown.map((s) => s.render), posts: shown.some((s) => s.post === true), first, stateAt: (n) => (n === 0 ? first : after[n - 1]!),
+    items: shown.map((s) => s.render), posts: shown.some((s) => s.post === true), seen: shown.flatMap((s) => s.seen), first, stateAt: (n) => (n === 0 ? first : after[n - 1]!),
     ...(resume !== undefined && { resume }), ...(endLine !== undefined && { endLine }), ...(stopped !== undefined && { stopped }),
     drift: false, checked, notes, ...(failure !== undefined && { partial: partialLine(`${feed} items after ${fmtInt(s0 + shown.length)}`, failure) }),
   };
@@ -768,11 +786,12 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   }
 
   // The cut item resumes only when this page's first item is still the one that was cut (`resumesCut`). Item 0 prints every name
-  // in full, so its text is the same on every page; the feed's Request line names no one.
+  // in full, so its text is the same on every page; the feed's Request line names no one. The names the items print in full
+  // outside compact records (comment headers, quick-take owners, wiki pages and editors) are seen, wherever they stand on the page.
   const first = main.items[0]?.(NameRegistry.empty()).text;
   const resumes = input.from !== undefined && first !== undefined && resumesCut(first, input.from, input.tail);
   if (input.from !== undefined && first !== undefined && !resumes) head.push(CUT_ITEM_CHANGED);
-  const items: PageItem[] = namedItems(main.items, (render, names) => render(names), { firstFull: true, resumed: resumes && input.from! > 0, seed: NameRegistry.empty() })
+  const items: PageItem[] = namedItems(main.items, (render, names) => render(names), { firstFull: true, resumed: resumes && input.from! > 0, seed: seenAll(NameRegistry.empty(), main.seen ?? []) })
     .map((item, j) => ({ ...item, ...(j === 0 && resumes && { from: input.from }) }));
   const position = count === 0 ? undefined : (c: Consumed): string => {
     const touched = Math.max(1, Math.min(c.items, count) + (c.sliceTo === undefined ? 0 : 1));

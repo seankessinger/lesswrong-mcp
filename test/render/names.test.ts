@@ -1,7 +1,7 @@
 // test/render/names.test.ts — name registry and the namesOnce helper (spec §4).
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { NameRegistry, namedItems, nameKey, shortable, type Named } from "../../src/render/names";
+import { NameRegistry, namedItems, nameKey, seenAll, shortable, type Named } from "../../src/render/names";
 import { checkNamesOnce } from "../support/namesOnce";
 
 const u = (id: string, name: string): Named => ({ kind: "user", id, name });
@@ -33,6 +33,23 @@ describe("NameRegistry", () => {
     expect(shortable('X" (user_slug eliezer_yudkowsky')).toBe(false);
     expect(shortable("a post_id b")).toBe(false);
     expect(shortable("back\\slash")).toBe(false);
+  });
+  it("seen records a name for collisions only: it introduces nothing, yet blocks another id's short form", () => {
+    const a1 = u("a1", "Ann"), a2 = u("a2", "ann");
+    const r = NameRegistry.empty().seen(a1);
+    expect(r.canShorten(a1)).toBe(false);
+    expect(r.introduce(a2).canShorten(a2)).toBe(false);
+    // Seen after an introduction, it blocks too; seeing the same id again changes nothing.
+    expect(NameRegistry.empty().introduce(a2).seen(a1).canShorten(a2)).toBe(false);
+    expect(NameRegistry.empty().introduce(a2).seen(a2).canShorten(a2)).toBe(true);
+    expect(seenAll(NameRegistry.empty().introduce(a2), [u("b1", "Bob"), a1]).canShorten(a2)).toBe(false);
+  });
+  it("seenFrom carries another registry's names for collisions only", () => {
+    const a1 = u("a1", "Ann"), a2 = u("a2", "Ann");
+    const other = NameRegistry.empty().introduce(a1);
+    const r = NameRegistry.empty().seenFrom(other);
+    expect(r.canShorten(a1)).toBe(false);
+    expect(r.introduce(a2).canShorten(a2)).toBe(false);
   });
   it("never shortens an unintroduced entity", () => {
     const ent = fc.record({
@@ -127,6 +144,11 @@ describe("namedItems", () => {
   it("a resumed item 0 introduces nothing", () => {
     const items = namedItems([[bob], [ann, bob]], render, { firstFull: true, resumed: true, seed: NameRegistry.empty().introduce(ann) });
     expect(items.map((i) => i.text)).toEqual(['"Bob" (user_id b1)', '"Ann", "Bob" (user_id b1)']);
+  });
+  it("a resumed item 0 still counts its names for collisions: a later item does not shorten another id of the same name", () => {
+    const ann2 = u("a2", "Ann");
+    const items = namedItems([[ann], [ann2], [ann2]], render, { firstFull: true, resumed: true, seed: NameRegistry.empty() });
+    expect(items.map((i) => i.text)).toEqual(['"Ann" (user_id a1)', '"Ann" (user_id a2)', '"Ann" (user_id a2)']);
   });
   it("is pure: the same rows give the same items", () => {
     const rows = [[ann], [bob], [ann, bob]];

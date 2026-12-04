@@ -283,6 +283,27 @@ export function compactPostLine(r: PostRecord, names: NameRegistry, opts: Compac
   return { text: lines.join("\n"), names: reg };
 }
 
+// ---------- names printed in full outside compact records (spec §4: they count for collisions, `NameRegistry.seen`)
+
+/** The person as a full form prints them: none for a masked person. */
+export function personNames(p: Person): Named[] {
+  return p.kind === "user" ? [{ kind: "user", id: p.id, name: oneLine(p.name, CONFIG.render.caps.name) }] : [];
+}
+
+/** The tag (or wiki page) as `tagRefText` prints it. */
+export function tagNames(t: { id: string; name: string }): Named[] {
+  return [{ kind: "tag", id: t.id, name: oneLine(t.name, CONFIG.render.caps.name) }];
+}
+
+/** The people and wiki page a list-form comment header names in full: its author, its place's page and its parent's author. */
+export function commentNames(c: CommentRecord): Named[] {
+  return [
+    ...(c.placeholder === undefined ? personNames(c.author) : []),
+    ...(c.place?.kind === "tag" ? tagNames(c.place.tag) : []),
+    ...(c.parent?.kind === "comment" ? personNames(c.parent.author) : []),
+  ];
+}
+
 // ---------- comments
 
 /** Where a list-form comment is. A masked post or wiki page is named by no id, title or slug. */

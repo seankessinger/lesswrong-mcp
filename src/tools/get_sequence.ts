@@ -31,8 +31,8 @@ import { FORUM_TEXT, P } from "../params/vocabulary";
 import { Budget, estimateTokens, sliceText } from "../render/budget";
 import { fence, renderPage } from "../render/layout";
 import { CAVEAT, CUT_IN_CODE, emptyText, FLAG, fmtInt, postLinksLine } from "../render/messages";
-import { namedItems } from "../render/names";
-import { compactPostLine, counted, personText, postRefText, seqRefText, sequenceLine } from "../render/records";
+import { namedItems, seenAll } from "../render/names";
+import { compactPostLine, counted, personNames, personText, postRefText, seqRefText, sequenceLine } from "../render/records";
 import { blockText, oneLine } from "../text/sanitize";
 import type {
   AliasResults, CallContext, CollectionSlug, Consumed, CursorEntry, Footer, PageItem, PageSpec, ParsedRef, PublicSequenceId,
@@ -567,13 +567,15 @@ async function sequencePage(x: SequencePageInput, maxTokens: number, ctx: CallCo
   const count = page.items.length;
 
   const records = page.items.map((o) => toPostRecord(o.post as RawPostCard));
-  // Compact records, names once per page (spec §4); a page never resumes inside a post.
+  // Compact records, names once per page (spec §4); a page never resumes inside a post. The header's author is printed in
+  // full outside them, so another author of the same name is never shortened.
+  const seed = seenAll(requestNames(opened.resolved), personNames(record.author));
   const items: PageItem[] = namedItems(page.items.map((o, j) => ({ o, j })), ({ o, j }, names) => {
     const marked = mark !== undefined && o.post._id === mark.id;
     const line = compactPostLine(records[j]!, names, { prefix: `${marked ? "→ " : ""}${listed.indexOf(o) + 1}. ` });
     const previous = page.items[j - 1];
     return { text: previous === undefined || previous.chapterIndex !== o.chapterIndex ? `${chapterHeader(o)}\n${line.text}` : line.text, names: line.names };
-  }, { firstFull: true, resumed: false, seed: requestNames(opened.resolved) });
+  }, { firstFull: true, resumed: false, seed });
 
   const identifiers = [echoOf("sequence", opened.resolved), ...(x.postEcho === undefined ? [] : [x.postEcho])];
   const empty = count === 0 && x.first
