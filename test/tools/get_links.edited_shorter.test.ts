@@ -9,13 +9,15 @@ import { gqlEntry, rawPostCard, rawPostRef } from "../support/builders";
 
 const BIG = "BigLinksPost00001";
 const FAMILIES = ["posts", "lists", "tags", "sequences", "comments", "users", "revisions"] as const;
+/** A title of the 300 characters a title keeps, most of them non-ASCII (a token each), so that ten such posts do not fit one page. */
+const longTitle = (i: number): string => `T${i + 1} ${"wörd ".repeat(120)}`.trim();
 const EY = { _id: "nmk3nLpQE89dMRzzN", slug: "eliezer_yudkowsky", displayName: "Eliezer Yudkowsky", deleted: false, deleteContent: false };
 
 describe("get_links: the outgoing text edited shorter than the cursor's place", () => {
   it("ends the outgoing part instead of naming a backwards range", async () => {
     const sites = Array.from({ length: 150 }, (_, i) => `https://site${i}.example.org/page-${i}`);
     const rows = Array.from({ length: 20 }, (_, i) =>
-      rawPostCard({ _id: `Linker${String(i + 1).padStart(11, "0")}`, title: i < 10 ? `Short ${i + 1}` : `T${i + 1} ${"word ".repeat(120)}`.trim(), slug: `linker-${i + 1}`, af: false, baseScore: 100 - i }));
+      rawPostCard({ _id: `Linker${String(i + 1).padStart(11, "0")}`, title: i < 10 ? `Short ${i + 1}` : longTitle(i), slug: `linker-${i + 1}`, af: false, baseScore: 100 - i }));
     const post = gqlEntry({ root: "post", id: BIG }, {
       result: { ...rawPostRef({ _id: BIG, title: "Many links", slug: "many-links", af: false }), postedAt: "2023-01-01T00:00:00.000Z", user: EY, debate: false, contents: { version: "1.0.0", markdown: sites.join("\n") } },
     }, "test");
@@ -38,7 +40,7 @@ describe("get_links: the outgoing text edited shorter than the cursor's place", 
   const html = (us: readonly string[]): string => `<p>${us.map((u) => `<a href="${u}">${u}</a>`).join(" ")}</p>`;
   function harness(sites: readonly string[], nIn: number) {
     const rows = Array.from({ length: nIn }, (_, i) =>
-      rawPostCard({ _id: `Linker${String(i + 1).padStart(11, "0")}`, title: i < 10 ? `Short ${i + 1}` : `T${i + 1} ${"word ".repeat(120)}`.trim(), slug: `linker-${i + 1}`, af: false, baseScore: 100 - i }));
+      rawPostCard({ _id: `Linker${String(i + 1).padStart(11, "0")}`, title: i < 10 ? `Short ${i + 1}` : longTitle(i), slug: `linker-${i + 1}`, af: false, baseScore: 100 - i }));
     const post = gqlEntry({ root: "post", id: BIG }, {
       result: { ...rawPostRef({ _id: BIG, title: "Many links", slug: "many-links", af: false }), postedAt: "2023-01-01T00:00:00.000Z", user: EY, debate: false, contents: { version: "1.0.0", markdown: sites.join("\n") } },
     }, "test");
@@ -67,12 +69,13 @@ describe("get_links: the outgoing text edited shorter than the cursor's place", 
     const sites = Array.from({ length: 150 }, (_, i) => `https://site${i}.example.org/page-${i}`);
     const h = harness(sites, 20);
     const p1 = (await h.call("get_links", { post: BIG, max_tokens: 2000 })).text;
+    expect(p1).toMatch(/^Position: incoming 1–10 · outgoing 1–34 of 150$/m);
     editTo(h, sites.slice(0, 140));
     const p2 = (await h.call("get_links", { cursor: printedCursor(p1), max_tokens: 2000 })).text;
     expect(p2).toContain("The text changed since the previous page (now v1.1.0)");
-    expect(p2).toMatch(/next: incoming \d+–\d+, outgoing 22–140\)/);
+    expect(p2).toMatch(/next: incoming \d+–\d+, outgoing 35–140\)/);
     const p3 = (await h.call("get_links", { cursor: printedCursor(p2), max_tokens: 2000 })).text;
-    expect(p3).toMatch(/^Position: incoming 19–20 · outgoing 22–\d+ of 140$/m);
+    expect(p3).toMatch(/^Position: incoming 19–20 · outgoing 35–\d+ of 140$/m);
     expect(p3).not.toContain("The text changed since the previous page");
   });
 });

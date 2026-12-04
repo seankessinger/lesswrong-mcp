@@ -499,6 +499,11 @@ describe("compactPostLine", () => {
     expect(text.split("\n")[1]).toBe('    snippet: "a **hit**"');
   });
 
+  it("prints newest listed comment or no comments yet after the flags, as postLine does", () => {
+    expect(compactPostLine(SHARD, NameRegistry.empty(), { newestListed: "2024-02-03T04:05:06.000Z" }).text).toContain(" · AF karma 42 · newest listed comment 2024-02-03 · tags");
+    expect(compactPostLine(SHARD, NameRegistry.empty(), { newestListed: null }).text).toContain(" · AF karma 42 · no comments yet · tags");
+  });
+
   it("prints the links line", () => {
     expect(postLinksLine()).toBe("Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)");
   });

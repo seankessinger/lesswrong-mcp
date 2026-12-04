@@ -204,6 +204,8 @@ export interface CompactOpts {
   filterUserId?: string;
   /** Replaces the bullet `• `; the excerpt and snippet lines are indented two spaces more than the prefix's leading spaces. */
   prefix?: string;
+  /** As `PostLineOpts.newestListed`: `newest listed comment <date>`, or `no comments yet` for `null`. */
+  newestListed?: string | null;
 }
 
 /**
@@ -255,6 +257,8 @@ export function compactPostLine(r: PostRecord, names: NameRegistry, opts: Compac
     head, `post_id ${r.id}`, day(r.postedAt), `karma ${fmtInt(r.karma)} (${counted(r.votes, "vote")})`,
     `~${counted(r.commentCount, "comment")}`, af, ...statusTexts(r.status).filter((f) => !COMPACT_DROPPED.has(f)),
   ];
+  if (opts.newestListed === null) facts.push(FLAG.NO_COMMENTS_YET);
+  else if (opts.newestListed !== undefined) facts.push(FLAG.newestListed(day(opts.newestListed)));
 
   const top = r.tags.slice(0, COMPACT_TAGS);
   const pinned = opts.filterTagSlug === undefined ? undefined : r.tags.find((t) => t.tag.slug === opts.filterTagSlug);

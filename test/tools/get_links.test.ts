@@ -187,14 +187,15 @@ describe("get_links: a post, both directions", () => {
     expect(out.text).toContain("Only links in post bodies of posts with positive karma are counted.");
   });
 
-  it("a linking post shown 'not frontpaged' brings the frontpage note (one rule for every tool, in renderPage)", async () => {
+  it("a linking post that is not frontpaged prints no front-page state, so the page has no frontpage note (the compact record, spec §1)", async () => {
     const oldOrder = ["LinkingPost000003", "LinkingPost000001", "LinkingPost000002"];
     const hydrate = gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: oldOrder } },
       { results: oldOrder.map((id) => rawPostCard({ _id: id, title: `Linking ${id.slice(-1)}`, slug: `linking-${id.slice(-1)}`, af: false, frontpageDate: null })) }, "§12");
     const h = createHarness({ families: FAMILIES, extra: [hydrate] });
     const out = await h.call("get_links", { post: HUB, direction: "incoming", sort: "old" });
-    expect(out.text).toContain("not frontpaged");
-    expect(out.text).toContain(CAVEAT["C-FRONTPAGE"]);
+    expect(out.text).toContain("post_id LinkingPost000003");
+    expect(out.text).not.toContain("not frontpaged");
+    expect(out.text).not.toContain(CAVEAT["C-FRONTPAGE"]);
   });
   it("sort new: a POST_LIGHT light scan sorted locally; only the page hydrated", async () => {
     const { h, out } = await hub({ direction: "incoming", sort: "new" });
@@ -492,7 +493,7 @@ describe("get_links: the incoming list", () => {
 
   it("the heading counts the incoming items that fit: when not all do, the page ends there and the cursor goes on with the rest", async () => {
     const rows = Array.from({ length: 12 }, (_, i) =>
-      rawPostCard({ _id: `LongTitle${String(i + 1).padStart(8, "0")}`, title: `T${i + 1} ${"word ".repeat(58)}`.trim(), slug: `long-title-${i + 1}`, af: false, baseScore: 100 - i }));
+      rawPostCard({ _id: `LongTitle${String(i + 1).padStart(8, "0")}`, title: `T${i + 1} ${"wörd ".repeat(58)}`.trim(), slug: `long-title-${i + 1}`, af: false, baseScore: 100 - i }));
     const extra = [gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB }, limit: 20, offset: 0 }, { results: rows, totalCount: 12 }, "§12")];
     const h = createHarness({ families: FAMILIES, extra });
     const pages = await pagesOf(h, await h.call("get_links", { post: HUB, max_tokens: 2000 }), { max_tokens: 2000 });
@@ -953,7 +954,7 @@ describe("get_links: a post whose text holds no link", () => {
     const body = JSON.parse(JSON.stringify(fams.find((e) => match(e).root === "post" && match(e).id === hub)!)) as FixtureEntry & { result: { result: { contents: { html: string } } } };
     body.result.result.contents.html = "<p>No links here at all.</p>";
     const rows = Array.from({ length: 10 }, (_, i) =>
-      rawPostCard({ _id: `ShortList0000${String(i).padStart(2, "0")}`, title: `T${i} ` + "word ".repeat(44), slug: `short-${i}`, af: false, baseScore: 100 - i }));
+      rawPostCard({ _id: `ShortList0000${String(i).padStart(2, "0")}`, title: `T${i} ` + "wörd ".repeat(47), slug: `short-${i}`, af: false, baseScore: 100 - i }));
     const h = createHarness({ families, extra: [body, gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: hub }, limit: 20, offset: 0 }, { results: rows, totalCount: 10 }, "pingbacks only")] });
     const first = (await h.call("get_links", { post: hub, max_tokens: 2000 })).text;
     expect(first).toContain("Position: incoming 1–10\n");

@@ -19,7 +19,7 @@ describe("get_feed: the feed-cursor feeds", () => {
   it("Q19 Q50.5 recent_discussion: four item types, P6 P12 drops, newest listed comment / no comments yet, the feed cursor never resends cutoff null", async () => {
     const h = h0();
     const out = await feed(h, { feed: "recent_discussion", limit: 3 });
-    expect(out).toMatch(/• "AGI Ruin: A List of Lethalities" — .*\n  post_id uMQ3cqWDPHhjtiesc · .* · newest listed comment 2026-10-22/);
+    expect(out).toMatch(/• "AGI Ruin: A List of Lethalities" — .* · post_id uMQ3cqWDPHhjtiesc · .* · newest listed comment 2026-10-22/);
     expect(out).toContain('▶ "paulfchristiano" (user_slug paulfchristiano) · 2026-10-22 10:30Z · karma 12 (5 votes) · AF karma 6 · comment_id rdPaulComment0001');
     expect(out).toContain('• wiki page "AI" (tag_slug ai) has new discussion comments — get_comments {tag: "ai"}');
     expect(out).toContain('• quick takes by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · LW only · newest listed comment 2026-10-22');
@@ -332,7 +332,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     expect(out).toContain(CAVEAT["C-CHANGEMETRICS"]);
     // The forum sent no list of its quick takes, so no date and the pointer.
     expect(out).toContain('• quick takes by author not publicly visible · LW only\n  latest comments not provided by the forum; get_comments {post: "anonQuickBox00001"}');
-    expect(out).toMatch(/• "A meetup" — .*\n  post_id rdEventPost00001 · .* · event · no comments yet/);
+    expect(out).toMatch(/• "A meetup" — .* · post_id rdEventPost00001 · .* · event · no comments yet/);
     for (const s of ["PLANTED", "admin-only-tag", SAMPLE_AUTHOR.slug, "somethingTheForumAddedLater"]) expect(out).not.toContain(s);
     expectClean(h);
   });
@@ -461,7 +461,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     const post = rawPostCard({ _id: id, title: "No comment listed", slug: "no-comment-listed", af: false, postedAt: "2026-10-20T00:00:00.000Z", lastCommentedAt: stored, commentCount: count });
     const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [] } }]), "§14.3")]);
     const out = await feed(h, { feed: "recent_discussion" });
-    expect(out).toMatch(new RegExp(`\\n  post_id ${id} · [^\\n]*\\n  https://[^\\n]*\\n(?:  tags[^\\n]*\\n)?  latest comments not provided by the forum; get_comments \\{post: "${id}"\\}`));
+    expect(out).toMatch(new RegExp(` · post_id ${id} · [^\\n]*\\n  latest comments not provided by the forum; get_comments \\{post: "${id}"\\}`));
     expect(out).not.toMatch(/(last|listed) comment/);
     expect(out).not.toContain("no comments yet");
     expect(out).not.toContain("2026-10-25");
@@ -502,7 +502,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     const zero = rawPostCard({ _id: "rdZeroCount000001", title: "A counter at zero", slug: "a-counter-at-zero", af: false, postedAt: "2026-10-20T00:00:00.000Z", lastCommentedAt: "2026-10-20T00:00:00.000Z", commentCount: 0 });
     const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...zero, recentComments: [] } }]), "§14.3")]);
     const out = await feed(h, { feed: "recent_discussion" });
-    expect(out).toMatch(/• "A counter at zero" — .*\n  post_id rdZeroCount000001 · .* · no comments yet$/m);
+    expect(out).toMatch(/• "A counter at zero" — .* · post_id rdZeroCount000001 · .* · no comments yet$/m);
     expect(out).not.toMatch(/(last|listed) comment/);
     expect(out).not.toContain("latest comments not provided by the forum");
     expectClean(h);

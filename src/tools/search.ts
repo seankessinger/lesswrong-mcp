@@ -23,8 +23,9 @@ import { echoOf } from "../ids/resolve";
 import { searchPageAllowed } from "../paging/pager";
 import { renderPage } from "../render/layout";
 import { FORUM_TEXT, P, searchSorts } from "../params/vocabulary";
-import { CAVEAT, emptyText, END_SEARCH_DEPTH, FLAG, fmtInt, partialLine, SHORT_PAGE_NOTE } from "../render/messages";
-import { afWord, commentBlock, personText, postLine, sequenceLine, snippetText, tagCard, userCard } from "../render/records";
+import { CAVEAT, emptyText, END_SEARCH_DEPTH, FLAG, fmtInt, partialLine, postLinksLine, SHORT_PAGE_NOTE } from "../render/messages";
+import { NameRegistry, namedItems } from "../render/names";
+import { afWord, commentBlock, compactPostLine, personText, sequenceLine, snippetText, tagCard, userCard } from "../render/records";
 import { effectiveDate, parseRange } from "../text/dates";
 import { classify, contains, normalizeText, onlyStopWords, plainForm, queryTermsIn, queryWordsInHandle, sanitizeQuery, stopWordsRefusal } from "../text/phrases";
 import { oneLine } from "../text/sanitize";
@@ -35,7 +36,7 @@ import type {
 } from "../types";
 import {
   checkContinuation, dateEchoes, FILTER_PARAMS, givenArgs, isRecord, mint, nextText, openContinuation, periodText, positionText,
-  reply, resolveFilters, resumedFrom, searchHitId, setting, tagFilterText, tagIdOf, type FilterParam, type Filters,
+  reply, requestNames, resolveFilters, resumedFrom, searchHitId, setting, tagFilterText, tagIdOf, type FilterParam, type Filters,
 } from "./common";
 import { aliasData } from "./loaders";
 import { inQuotes, SEP } from "../text/format";
@@ -348,6 +349,20 @@ function withSnippet(record: string, snippet: string, labels: readonly string[])
   return lines.join("\n");
 }
 
+/** How a hit prints given the names its page has printed in full so far: only a post hit (a compact record) names anyone once. */
+type Show = (names: NameRegistry) => { text: string; names: NameRegistry };
+const fixed = (text: string): Show => (names) => ({ text, names });
+
+/** A post hit: the compact record, its snippet line and its phrase-form label line. */
+function postShow(d: RawPostCard, snippet: string, labels: readonly string[]): Show {
+  const rec = toPostRecord(d);
+  const text = oneLine(snippet, SNIPPET_CAP);
+  return (names) => {
+    const line = compactPostLine(rec, names, text === "" ? {} : { snippet: text });
+    return { text: labels.length > 0 ? `${line.text}\n  ${labels.join(SEP)}` : line.text, names: line.names };
+  };
+}
+
 /** The fields a person's hit is checked on and snippeted from. */
 function userFields(u: RawUserCard): string {
   return [u.displayName, u.biography?.plaintextDescription, u.jobTitle, u.organization, u.howOthersCanHelpMe?.markdown, u.howICanHelpOthers?.markdown]
@@ -359,7 +374,7 @@ function userFields(u: RawUserCard): string {
  * What one walked hit adds to the page: its text when shown, whether it holds every phrase and whether the local phrase check
  * dropped it (the dropped line counts it).
  */
-interface Judged { text?: string; contained: boolean; phraseDrop?: true; nameDrop?: true }
+interface Judged { show?: Show; contained: boolean; phraseDrop?: true; nameDrop?: true }
 
 /**
  * Whether a hit is hidden by the privacy rules, whatever the phrase check said: no publicly visible document, or an anonymous post
@@ -397,13 +412,13 @@ function privacyHidden(plan: Plan, f: Filters, h: Checked, doc: Record<string, u
  * The filters on a post, comment, tag or sequence hit that passed the local phrase check and the privacy rules (`privacyHidden`):
  * undefined when it is not shown.
  */
-function shownText(plan: Plan, f: Filters, h: Checked, doc: Record<string, unknown> | undefined): string | undefined {
+function shownText(plan: Plan, f: Filters, h: Checked, doc: Record<string, unknown> | undefined): Show | undefined {
   const afOnly = plan.ask.afOnly;
   switch (plan.ask.kind) {
     case "post": {
       const d = doc as RawPostCard | undefined;
       if (!postPublic(d) || (afOnly && !d.af)) return undefined;
-      return withSnippet(postLine(toPostRecord(d)), h.forumSnippet ?? h.localSnippet, h.labels);
+      return postShow(d, h.forumSnippet ?? h.localSnippet, h.labels);
     }
     case "comment": {
       const d = doc as RawCommentList | undefined;
@@ -416,18 +431,18 @@ function shownText(plan: Plan, f: Filters, h: Checked, doc: Record<string, unkno
       // Under top, comments with hidden karma are left out.
       if (plan.sort === "top" && (rec.karmaHidden || rec.karma === null)) return undefined;
       const snippet = rec.placeholder !== undefined ? "" : h.forumSnippet ?? h.localSnippet;
-      return withSnippet(commentBlock({ ...rec, body: undefined }, { form: "list" }), snippet, h.labels);
+      return fixed(withSnippet(commentBlock({ ...rec, body: undefined }, { form: "list" }), snippet, h.labels));
     }
     case "tag": {
       const d = doc as RawTagCard | undefined;
       // The site's Tags index leaves admin-only pages out, so a hit hydrated as one is dropped like a hidden one.
       if (!tagSurfaced(d)) return undefined;
-      return withSnippet(tagCard(toTagRecord(d)), h.forumSnippet ?? h.localSnippet, h.labels);
+      return fixed(withSnippet(tagCard(toTagRecord(d)), h.forumSnippet ?? h.localSnippet, h.labels));
     }
     case "sequence": {
       const d = doc as RawSeqCard | undefined;
       if (d === undefined || !sequenceListable(d) || (afOnly && !d.af)) return undefined;
-      return withSnippet(sequenceLine(toSequenceRecord(d)), h.forumSnippet ?? h.localSnippet, h.labels);
+      return fixed(withSnippet(sequenceLine(toSequenceRecord(d)), h.forumSnippet ?? h.localSnippet, h.labels));
     }
     case "user":
       throw internalError("search", "a user hit reached the post rules");
@@ -453,7 +468,7 @@ function judgeUser(plan: Plan, doc: Record<string, unknown> | undefined, exclude
   }
   const contained = labels.length === 0;
   if (excludeLocally && excludedIn(fields, plan.exclude)) return { contained };
-  return { contained, text: withSnippet(userCard(toUserRecord(d)), localSnippet(fields, plan), labels) };
+  return { contained, show: fixed(withSnippet(userCard(toUserRecord(d)), localSnippet(fields, plan), labels)) };
 }
 
 /**
@@ -466,8 +481,8 @@ function judge(plan: Plan, f: Filters, h: Checked, doc: Record<string, unknown> 
   if (h.verdict === "phrase") return { contained: false, phraseDrop: true };
   const contained = h.labels.length === 0;
   if (h.verdict === "exclude" || privacyHidden(plan, f, h, doc)) return { contained };
-  const text = shownText(plan, f, h, doc);
-  return { contained, ...(text !== undefined && { text }) };
+  const show = shownText(plan, f, h, doc);
+  return { contained, ...(show !== undefined && { show }) };
 }
 
 // the rounds
@@ -476,7 +491,7 @@ function judge(plan: Plan, f: Filters, h: Checked, doc: Record<string, unknown> 
 interface Counts { checked: number; contained: number; phraseDrops: number; nameDrops: number }
 
 /** A hit shown, where it is, whether it holds every phrase as written, and the counts of the walk through it: a page cut after it reports those. */
-interface Item { text: string; pos: Pos; contained: boolean; counts: Counts }
+interface Item { show: Show; pos: Pos; contained: boolean; counts: Counts }
 
 /** What the rounds of one call collected and where the next page starts. */
 interface Outcome {
@@ -598,8 +613,8 @@ async function collect(plan: Plan, f: Filters, start: Pos, ctx: CallContext, svc
         if (j.phraseDrop) o.phraseDrops += 1;
         if (j.nameDrop) o.nameDrops += 1;
       }
-      if (j.text !== undefined) {
-        o.items.push({ text: j.text, pos: h.pos, contained: j.contained, counts: { checked: o.checked, contained: o.contained, phraseDrops: o.phraseDrops, nameDrops: o.nameDrops } });
+      if (j.show !== undefined) {
+        o.items.push({ show: j.show, pos: h.pos, contained: j.contained, counts: { checked: o.checked, contained: o.contained, phraseDrops: o.phraseDrops, nameDrops: o.nameDrops } });
       }
     }
     o.depth = depth;
@@ -712,6 +727,8 @@ async function searchPage(input: PageInput, maxTokens: number, ctx: CallContext,
     // the pages show are printed there: how many hits shown hold the phrase, and on the page that ends the result, how many
     // were listed in all (`ends`: no hit of the page goes on to the next).
     const countHidden = filters.user !== undefined || (kind === "comment" && filters.tag !== undefined);
+    // One links line for the compact post records the page lists.
+    if (kind === "post" && list.length > 0) head.push(postLinksLine());
     if (o.nbHits > 0 && !countHidden) head.push(FLAG.looseCount(o.nbHits));
     const read = state.page === 0 && state.index === 0 ? "first" : "next";
     if (plan.anyLoose && k.checked > 0 && !countHidden) head.push(`${fmtInt(k.contained)} of the ${read} ${fmtInt(k.checked)} hits contain the exact phrase`);
@@ -746,8 +763,10 @@ async function searchPage(input: PageInput, maxTokens: number, ctx: CallContext,
     return head;
   };
 
+  // Post hits print compact records, names once per page (spec §4); the user filter's person is named on the Request line.
   const pageItemsOf = (list: readonly Item[]): PageItem[] =>
-    list.map((it, j) => ({ text: it.text, ...(j === 0 && input.from !== undefined && { from: input.from }) }));
+    namedItems(list, (it, names) => it.show(names), { firstFull: true, resumed: (input.from ?? 0) > 0, seed: requestNames(filters.user, filters.tag, filters.post) })
+      .map((item, j) => ({ ...item, ...(j === 0 && input.from !== undefined && { from: input.from }) }));
   const positionOf = (list: readonly Item[]) => list.length === 0 ? undefined : (c: Consumed): string =>
     positionText("hits", shown0 + 1, shown0 + Math.max(1, Math.min(c.items, list.length) + (c.sliceTo === undefined ? 0 : 1)));
   // The position line is left out only when the page is the whole result (one hit of a longer list keeps it).

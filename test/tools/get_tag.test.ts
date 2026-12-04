@@ -7,6 +7,11 @@ import { CAVEAT } from "../../src/render/messages";
 import { gqlTexts, handOffCursor, printedCursor } from "../support/requests";
 import { deepNewTagEntries, gqlEntry, longWikiPageEntries, rawMdocRef, rawPostCard, rawTagFull, rawTagRef } from "../support/builders";
 import { ANY_FORUM_COUNT } from "../support/text";
+import { renderFullRecords } from "../support/renderFullRecords";
+
+// A page 1 whose head leaves no room for any text item needs a head larger than compact records make it: that test renders
+// its records in full form (`renderFullRecords`); every other call here is compact.
+vi.mock("../../src/render/records", async (orig) => (await import("../support/renderFullRecords")).recordsWithSwitch(orig));
 
 const FAMILIES = ["tags", "lists", "joins", "posts", "users"] as const;
 const SLOW = "Error (timeout): get_tag ran out of time before its next forum request could go out (no new request starts after 40 s of a call): earlier answers were slow, or it waited behind other calls (the server sends one request at a time, at least 3 s apart). Try again, make fewer calls at once, or narrow the request.";
@@ -149,7 +154,7 @@ describe("get_tag: example 6", () => {
   });
 
   it("the position counts the summaries with the text, and says so; a page 1 that shows none of them is at 0 %", async () => {
-    const { h, out } = await interp({ max_tokens: 2000 });
+    const { h, out } = await renderFullRecords(() => interp({ max_tokens: 2000 }));
     expect(out.text).toMatch(/^Position: summaries and text 0–0 %$/m);
     expect(out.text).toContain("(next: summaries and text from 0 %)");
     const next = await h.call("get_tag", { cursor: printedCursor(out.text)!, max_tokens: 2000 });
@@ -745,7 +750,7 @@ describe("get_tag: a head too long for a small max_tokens", () => {
   it("page 1 keeps the header and as many posts as fit, and the list_posts hand-off starts after the last one shown", async () => {
     const limit = 20;
     const rows = Array.from({ length: limit + 5 }, (_, i) => ({
-      ...rawPostCard({ _id: `BudgetPost${String(i).padStart(7, "0")}`, title: `A fairly long title for tagged post number ${i} about interpretability`, af: false, tagRelevance: { [INTERP]: 4 } }),
+      ...rawPostCard({ _id: `BudgetPost${String(i).padStart(7, "0")}`, title: `A fairly long title for tagged post number ${i} about interpretability, `.repeat(4), af: false, tagRelevance: { [INTERP]: 4 } }),
       contents: { plaintextDescription: `Excerpt ${i} `.repeat(20) },
     }));
     const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: INTERP, sortedBy: "top" }, limit: limit + 5 }, { results: rows, totalCount: 400 }, "a long list")] });
@@ -781,7 +786,7 @@ describe("get_tag: the page-1 post cap counts the outline, and a cap of none han
   for (const [maxTokens, limit] of [[3000, 20], [5000, 30]] as const) {
     it(`max_tokens ${maxTokens}, limit ${limit}, 40 headings: the header, the outline, some posts and the hand-off all show`, async () => {
       const rows = Array.from({ length: limit + 5 }, (_, i) => ({
-        ...rawPostCard({ _id: `OutPost${String(i).padStart(10, "0")}`, title: `A fairly long title for tagged post number ${i} about interpretability`, af: false, tagRelevance: { [INTERP]: 4 } }),
+        ...rawPostCard({ _id: `OutPost${String(i).padStart(10, "0")}`, title: `A fairly long title for tagged post number ${i} about interpretability, `.repeat(4), af: false, tagRelevance: { [INTERP]: 4 } }),
         contents: { plaintextDescription: `Excerpt ${i} `.repeat(20) },
       }));
       const md = Array.from({ length: 40 }, (_, i) => `## Section ${i + 1} on circuits, features and superposition\n\n${"Some words about this section. ".repeat(40)}`).join("\n\n");

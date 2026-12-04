@@ -578,8 +578,8 @@ describe("search: a page cut by max_tokens counts only the hits up to where the 
     ] });
     const dropped = (t: string): number => Number(/(\d+) hits? matched the search but not the phrase/.exec(t)?.[1] ?? 0);
     let page = (await h.call("search", { phrases: ["mesa optimizer"], limit: 20, max_tokens: 2000 })).text;
-    expect(page).toContain("Position: hits 1–6");
-    expect(dropped(page)).toBe(1);
+    expect(page).toContain("Position: hits 1–8");
+    expect(dropped(page)).toBe(2);
     let total = dropped(page);
     const seen = new Set<string>();
     for (let i = 0; i < 20; i++) {

@@ -36,7 +36,7 @@ describe("list_posts: a streamed list's refill failing", () => {
 
   it("the Partial line is printed exactly when the page shows every post it read, whatever max_tokens cuts", async () => {
     const seen = { with: 0, without: 0 };
-    for (let mt = 3000; mt <= 7000; mt += 100) {
+    for (let mt = 2000; mt <= 7000; mt += 100) {
       const out = (await harness(100, 45).call("list_posts", { user: "eliezer_yudkowsky", af_only: true, limit: 50, max_tokens: mt })).text;
       const all = out.includes("Position: posts 1–45");
       expect(out.includes("Partial: posts after 45 unavailable"), `max_tokens ${mt}`).toBe(all);

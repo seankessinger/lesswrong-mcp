@@ -32,9 +32,10 @@ import {
   type PagedSource, type RawPage,
 } from "../paging/pager";
 import { FORUM_TEXT, listPostsDefaultSort, P } from "../params/vocabulary";
-import { CAVEAT, DEPTH_HINT, emptyText, END_SEARCH_DEPTH, FLAG, fmtInt, partialLine, SHORT_PAGE_NOTE } from "../render/messages";
+import { CAVEAT, DEPTH_HINT, emptyText, END_SEARCH_DEPTH, FLAG, fmtInt, partialLine, postLinksLine, SHORT_PAGE_NOTE } from "../render/messages";
 import { renderPage } from "../render/layout";
-import { personText, postLine } from "../render/records";
+import { NameRegistry, namedItems } from "../render/names";
+import { compactPostLine, personText } from "../render/records";
 import { effectiveDate, isoMs, parseRange, toViewTerms } from "../text/dates";
 import { queryTermsIn, sanitizeQuery } from "../text/phrases";
 import { oneLine } from "../text/sanitize";
@@ -44,7 +45,7 @@ import type {
 } from "../types";
 import {
   checkContinuation, dateEchoes, givenArgs, isRecord, mint, nextText, openContinuation, periodText, positionText, reply,
-  resolveFilters, resumedFrom, rowsOf, searchHitId, setting, tagFilterText, tagIdOf, type Filters,
+  requestNames, resolveFilters, resumedFrom, rowsOf, searchHitId, setting, tagFilterText, tagIdOf, type Filters,
 } from "./common";
 import { aliasData } from "./loaders";
 import { inQuotes, SEP } from "../text/format";
@@ -697,12 +698,12 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   const notes: string[] = [];
   if (filters.tag !== undefined) notes.push(CAVEAT["C-TAGGED"]);
   if (records.length > 0) notes.push(CAVEAT["C-COUNTER"]);
-  if (records.some((r) => !r.status.frontpage)) notes.push(CAVEAT["C-FRONTPAGE"]);
   if (records.some((r) => r.af)) notes.push(CAVEAT["C-KARMA"]);
   if ((sectionRows.length > 0 || sectionOnly) && filters.user !== undefined) notes.push(CAVEAT["C-COAUTHOR-SEARCH"]);
   notes.push(CAVEAT["C-EVENTS"]);
 
-  const head: string[] = [];
+  // One links line for every compact record the page lists.
+  const head: string[] = records.length > 0 ? [postLinksLine()] : [];
   // The forum's count of a tag's posts, from page 1's first raw page when it was full, only when every filter
   // was the forum's; with `query` it covers the tagged list only.
   const countable = filters.tag !== undefined && filters.user === undefined && !ask.curatedOnly && !ask.frontpageOnly && ask.minKarma === undefined;
@@ -730,11 +731,17 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   // Under `active` a post the counter calls uncommented says so; no post shows the forum's stored last-comment date, which orders the
   // list: a draft comment moves it too, and no page prints it (commentsNewOperations, PostsItemDate).
   const active = ask.sort === "active";
-  const pageItems: PageItem[] = records.map((rec, j) => {
-    const line = postLine(rec, { excerpt: true, ...(active && rec.commentCount === 0 && { newestListed: null }) });
-    const text = m > 0 && j === m ? `${heading}\n${line}` : line;
-    return { text, ...(j === 0 && input.from !== undefined && { from: input.from }) };
-  });
+  // Compact records, names once per page (spec §4): the filtered tag (matched by id, so a lens filters by its page) prints its relevance.
+  const tagId = filters.tag === undefined ? undefined : tagIdOf(filters.tag);
+  const rows = records.map((rec, j) => ({ rec, j }));
+  const pageItems: PageItem[] = namedItems(rows, ({ rec, j }, names: NameRegistry) => {
+    const filterTagSlug = tagId === undefined ? undefined : rec.tags.find((t) => t.tag.id === tagId)?.tag.slug;
+    const line = compactPostLine(rec, names, {
+      excerpt: true, ...(filterTagSlug !== undefined && { filterTagSlug }), ...(active && rec.commentCount === 0 && { newestListed: null }),
+    });
+    return { text: m > 0 && j === m ? `${heading}\n${line.text}` : line.text, names: line.names };
+  }, { firstFull: true, resumed: (input.from ?? 0) > 0, seed: requestNames(filters.user, filters.tag) })
+    .map((item, j) => ({ ...item, ...(j === 0 && input.from !== undefined && { from: input.from }) }));
   const position = records.length === 0 ? undefined : (c: Consumed): string => {
     const touched = Math.max(1, Math.min(c.items, records.length) + (c.sliceTo === undefined ? 0 : 1));
     const inMain = Math.min(touched, m);

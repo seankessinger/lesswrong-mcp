@@ -11,6 +11,7 @@
 // the feed ends when the forum answers `cutoff: null`, which is never sent back. A whole-list feed that came back with
 // exactly the most this server asks for says more may exist; only `best_of` is sorted here (by review year and rank).
 // Every row the forum answers is checked again (trust but verify): only the number dropped is debug-logged.
+// A post in a list feed prints as a compact record, its names once per page (spec §4); the spotlight's one post keeps the full record.
 import { z } from "zod";
 import { CONFIG } from "../config";
 import { toCommentRecord } from "../domain/comments";
@@ -25,14 +26,15 @@ import {
 } from "../paging/pager";
 import { FORUM_TEXT, P } from "../params/vocabulary";
 import {
-  CAVEAT, emptyText, endMostReturned, filterKeptNote, FLAG, fmtInt, partialLine, SHORT_PAGE_NOTE, staleCacheCaveat,
+  CAVEAT, emptyText, endMostReturned, filterKeptNote, FLAG, fmtInt, partialLine, postLinksLine, SHORT_PAGE_NOTE, staleCacheCaveat,
 } from "../render/messages";
+import { NameRegistry, namedItems } from "../render/names";
 import { renderPage } from "../render/layout";
-import { afWord, commentBlock, personText, postLine, sequenceLine, tagCard, tagRefText } from "../render/records";
+import { afWord, commentBlock, compactPostLine, personText, postLine, sequenceLine, tagCard, tagRefText, type CompactOpts } from "../render/records";
 import { day, effectiveDate, instant, parseRange } from "../text/dates";
 import { oneLine } from "../text/sanitize";
 import type {
-  CallContext, Consumed, CursorEntry, CursorState, DateRange, FeedName, Footer, PageItem, PageSpec, RawCommentList, RawPostCard, RawPostRef, RawSeqCard,
+  CallContext, Consumed, CursorEntry, CursorState, DateRange, FeedName, Footer, PageItem, PageSpec, PostRecord, RawCommentList, RawPostCard, RawPostRef, RawSeqCard,
   RawTagCard, RawTagRef, RawUserRef, Services, StopReason, StreamState, ToolDef, ToolOutput,
 } from "../types";
 import {
@@ -147,10 +149,13 @@ function rangeOf(feed: FeedName, dateFrom: string | undefined, dateTo: string | 
 /** What every feed yields for the page: its rendered items, and the states that continue the feed. */
 interface Listing {
   /** The rendered items, in the forum's order. */
-  texts: string[];
+  /** The items, each rendered with the names its page has printed in full so far (`namedItems`). */
+  items: Render[];
+  /** Whether an item holds a compact post record (the page then prints the links line). */
+  posts: boolean;
   /** The state this page started from. */
   first: StreamState;
-  /** The state right after the first `n` items, for `n` below `texts.length`. */
+  /** The state right after the first `n` items, for `n` below `items.length`. */
   stateAt(n: number): StreamState;
   /** The state after every item; undefined once the feed has ended. */
   resume?: StreamState;
@@ -178,14 +183,21 @@ interface Listing {
   partial?: string;
 }
 
+/** An item as printed, given the names its page has printed in full before it; it returns them with its own added. */
+type Render = (names: NameRegistry) => { text: string; names: NameRegistry };
+/** An item that names no one once: the same text whatever came before. */
+const fixed = (text: string): Render => (names) => ({ text, names });
+/** A post as a compact record. */
+const compact = (r: PostRecord, opts: CompactOpts = {}): Render => (names) => compactPostLine(r, names, opts);
+
 /**
  * A page of the pager's `Collected` items, each rendered as `render` says. A later raw page that failed (a forum failure, as for
  * the cutoff feeds) ends the page with the items already read and a `Partial:` line; the cursor reads that raw page again.
  */
-function listingOf<T>(feed: "frontpage" | "quick_takes", c: Collected<T>, render: (row: T) => string): Listing {
+function listingOf<T>(feed: "frontpage" | "quick_takes", c: Collected<T>, render: (row: T) => Render): Listing {
   const resume = c.ended ? undefined : stateAfter(c, c.items.length);
   return {
-    texts: c.items.map(render), first: c.first, stateAt: (n) => stateAfter(c, n)!, ...(resume !== undefined && { resume }),
+    items: c.items.map(render), posts: feed === "frontpage" && c.items.length > 0, first: c.first, stateAt: (n) => stateAfter(c, n)!, ...(resume !== undefined && { resume }),
     ...(c.endLine !== undefined && { endLine: c.endLine }), ...(c.stopped !== undefined && { stopped: c.stopped }), drift: c.drift,
     checked: c.checked, notes: c.note === undefined ? [] : [c.note],
     ...(c.failed !== undefined && { partial: partialLine(`${feed} items after ${fmtInt(c.first.shown + c.items.length)}`, c.failed) }),
@@ -233,7 +245,7 @@ async function frontpageListing(plan: Plan, start: StreamState | undefined, ctx:
     ? await scanThenKeep(source, start, plan.limit, keep, ctx, { ...AF_SCAN, filterName: "af_only", unit: "posts", keepOn: isForumFailure })
     : await collect(source, start, plan.limit, keep, ctx, { keepOn: isForumFailure });
   log();
-  return listingOf("frontpage", col, (row) => postLine(toPostRecord(row)));
+  return listingOf("frontpage", col, (row) => compact(toPostRecord(row)));
 }
 
 /** `quick_takes`: the logged-out set in the forum's hotness order; the comments pass the visibility rules. */
@@ -242,7 +254,7 @@ async function quickTakesListing(plan: Plan, start: StreamState | undefined, ctx
   const { keep, log } = keeper<RawCommentList>(plan, (row) => commentPublic(row), (row) => row.af, svc);
   const col = await collect(source, start, plan.limit, keep, ctx, { ...(plan.afOnly && { filterName: "af_only", unit: "quick takes" }), keepOn: isForumFailure });
   log();
-  return listingOf("quick_takes", col, (row) => commentBlock(toCommentRecord(row), LIST_COMMENT));
+  return listingOf("quick_takes", col, (row) => fixed(commentBlock(toCommentRecord(row), LIST_COMMENT)));
 }
 
 // the cutoff feeds: recent_discussion and wiki_activity
@@ -277,8 +289,8 @@ interface RawFeedItem {
 interface RawFeedPage { cutoff: string | null; endOffset: number; results: RawFeedItem[]; unsendable?: true }
 /** Where a raw page starts: the `cutoff` and `endOffset` the page before it answered (`null` and 0 for the first page, which is sent with neither). */
 interface PageAt { cutoff: string | null; endOffset: number }
-/** An item as it is shown; `edit` marks a wiki edit (C-CHANGEMETRICS). */
-interface Shown { text: string; edit: boolean }
+/** An item as it is shown; `edit` marks a wiki edit (C-CHANGEMETRICS), `post` an item that opens with a compact post record. */
+interface Shown { render: Render; edit: boolean; post?: true }
 /** What the items of one call lost: rows the visibility rules or the type list removed (only their number is logged), and rows `af_only` removed. */
 interface Losses { dropped: number; filtered: number }
 
@@ -342,7 +354,11 @@ function discussedPost(raw: RawDiscussed | null | undefined, afOnly: boolean, lo
   const none = raw.commentCount === 0 && comments.length === 0;
   const rest = comments.length > 0 ? comments : none ? [] : [noRecentComments(post.id)];
   const last = newest !== undefined ? { newestListed: newest } : none ? { newestListed: null } : {};
-  return { text: [postLine(post, last), ...rest].join("\n"), edit: false };
+  const render: Render = (names) => {
+    const line = compactPostLine(post, names, last);
+    return { text: [line.text, ...rest].join("\n"), names: line.names };
+  };
+  return { render, edit: false, post: true };
 }
 
 /** A `shortformCommented` item: one person's quick takes (the container is public), then their latest comments or the way to read them. */
@@ -371,7 +387,7 @@ function discussedTakes(raw: RawTakes | null | undefined, afOnly: boolean, loss:
   const rest = comments.length > 0 ? comments : none ? [] : [noRecentComments(raw._id)];
   const when = newest !== undefined ? ` · ${FLAG.newestListed(day(newest))}` : none ? ` · ${FLAG.NO_COMMENTS_YET}` : "";
   const head = `• quick takes by ${owner} · ${afWord(raw.af)}${when}`;
-  return { text: [head, ...rest].join("\n"), edit: false };
+  return { render: fixed([head, ...rest].join("\n")), edit: false };
 }
 
 /** A `tagDiscussed` item: a wiki page with new discussion comments; the site's feed holds no admin-only page. */
@@ -381,7 +397,7 @@ function discussedPage(raw: RawTagRef | null | undefined, loss: Losses): Shown |
     loss.dropped++;
     return undefined;
   }
-  return { text: `• wiki page ${tagRefText(tag)} has new discussion comments — get_comments {tag: ${JSON.stringify(tag.slug)}}`, edit: false };
+  return { render: fixed(`• wiki page ${tagRefText(tag)} has new discussion comments — get_comments {tag: ${JSON.stringify(tag.slug)}}`), edit: false };
 }
 
 /** A `tagCreated` item, with the page's creation time; the site's feed holds no admin-only page (its query keeps the default view). */
@@ -392,7 +408,7 @@ function createdTag(raw: (RawTagRef & { createdAt?: string }) | null | undefined
     return undefined;
   }
   const created = raw?.createdAt === undefined ? "" : ` · ${instant(raw.createdAt)}`;
-  return { text: `• new tag ${tagRefText(tag)}${tag.wikiOnly ? " · wiki-only page" : ""}${created}`, edit: false };
+  return { render: fixed(`• new tag ${tagRefText(tag)}${tag.wikiOnly ? " · wiki-only page" : ""}${created}`), edit: false };
 }
 
 /**
@@ -414,7 +430,7 @@ function wikiEdit(raw: RawWikiEdit | null | undefined, feed: CutoffFeed, loss: L
   if (typeof added === "number" || typeof removed === "number") {
     facts.push(`forum change count +${fmtInt(added ?? 0)}/−${fmtInt(removed ?? 0)} chars`);
   }
-  return { text: `• ${facts.join(SEP)}`, edit: true };
+  return { render: fixed(`• ${facts.join(SEP)}`), edit: true };
 }
 
 /** A `tagDiscussionComment` item: a comment on a wiki page that is public, on a page that is public. */
@@ -423,7 +439,7 @@ function wikiComment(raw: RawCommentList | null | undefined, loss: Losses): Show
     loss.dropped++;
     return undefined;
   }
-  return { text: commentBlock(toCommentRecord(raw), LIST_COMMENT), edit: false };
+  return { render: fixed(commentBlock(toCommentRecord(raw), LIST_COMMENT)), edit: false };
 }
 
 /** The item as shown, or `undefined` when it is dropped (a type that is not rendered, or a row the visibility rules hide) or `af_only` filters it out. */
@@ -564,7 +580,7 @@ async function cutoffFeedListing(feed: CutoffFeed, plan: Plan, start: StreamStat
     notes.push(loss.filtered > 0 ? filterKeptNote("af_only", shown.length, shown.length + loss.filtered, "items") : SHORT_PAGE_NOTE);
   }
   return {
-    texts: shown.map((s) => s.text), first, stateAt: (n) => (n === 0 ? first : after[n - 1]!),
+    items: shown.map((s) => s.render), posts: shown.some((s) => s.post === true), first, stateAt: (n) => (n === 0 ? first : after[n - 1]!),
     ...(resume !== undefined && { resume }), ...(endLine !== undefined && { endLine }), ...(stopped !== undefined && { stopped }),
     drift: false, checked, notes, ...(failure !== undefined && { partial: partialLine(`${feed} items after ${fmtInt(s0 + shown.length)}`, failure) }),
   };
@@ -596,7 +612,7 @@ async function readSet<T>(feed: SetFeed, ctx: CallContext, svc: Services): Promi
  */
 function setListing<T>(
   feed: SetFeed, fetched: number, kept: readonly T[], afLeftOut: number, start: StreamState | undefined, plan: Plan,
-  item: { idOf: (row: T) => string; timeOf: (row: T) => number; render: (row: T) => string },
+  item: { idOf: (row: T) => string; timeOf: (row: T) => number; render: (row: T) => Render; posts: boolean },
 ): Listing {
   if (start !== undefined && start.kind !== "list") throw internalError("get_feed", `a ${start.kind} state for the ${feed} feed`);
   const page = listPage(kept, start, plan.limit, item.idOf, item.timeOf);
@@ -605,7 +621,7 @@ function setListing<T>(
   const startAt = page.after.length === 0 ? kept.length : (page.after[0] as { index: number }).index - 1;
   const most = FEED_LIMITS[feed];
   return {
-    texts: page.items.map(item.render), first, stateAt: (n) => (n === 0 ? first : page.after[n - 1]!),
+    items: page.items.map(item.render), posts: item.posts && page.items.length > 0, first, stateAt: (n) => (n === 0 ? first : page.after[n - 1]!),
     ...(resume !== undefined && { resume }), ...(page.ended && fetched === most && { endLine: endMostReturned(most) }),
     drift: feed === "popular_comments", checked: page.items.length, afLeftOut, leftAfter: (n) => Math.max(0, kept.length - startAt - n), notes: page.driftNote === undefined ? [] : [page.driftNote],
   };
@@ -618,7 +634,7 @@ async function popularCommentsListing(plan: Plan, start: StreamState | undefined
   const kept = rows.filter(keep);
   log();
   return setListing("popular_comments", rows.length, kept, afLeftOut(), start, plan, {
-    idOf: (row) => row._id, timeOf: (row) => Date.parse(row.postedAt), render: (row) => commentBlock(toCommentRecord(row), LIST_COMMENT),
+    idOf: (row) => row._id, timeOf: (row) => Date.parse(row.postedAt), render: (row) => fixed(commentBlock(toCommentRecord(row), LIST_COMMENT)), posts: false,
   });
 }
 
@@ -634,7 +650,7 @@ async function postSetListing(
   const kept = rows.filter(keep);
   log();
   return setListing(feed, rows.length, kept, afLeftOut(), start, plan, {
-    idOf: (row) => row._id, timeOf: (row) => Date.parse(row.postedAt), render: (row) => postLine(toPostRecord(row)),
+    idOf: (row) => row._id, timeOf: (row) => Date.parse(row.postedAt), render: (row) => compact(toPostRecord(row)), posts: true,
   });
 }
 
@@ -660,7 +676,7 @@ async function bestOfListing(plan: Plan, start: StreamState | undefined, ctx: Ca
     .sort((a, b) => dir * (a.year - b.year) || a.rank - b.rank);
   log();
   return setListing("best_of", rows.length, kept, afLeftOut(), start, plan, {
-    idOf: (w) => w.post._id, timeOf: (w) => Date.parse(w.post.postedAt), render: (w) => postLine(toPostRecord(w.post)),
+    idOf: (w) => w.post._id, timeOf: (w) => Date.parse(w.post.postedAt), render: (w) => compact(toPostRecord(w.post)), posts: true,
   });
 }
 
@@ -735,10 +751,10 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   if (feed === "spotlight") return spotlightPage(input, maxTokens, ctx, svc);
   const main = await listingFor(feed, plan, state?.streams[0], ctx, svc);
   const shown0 = main.first.shown;
-  const count = main.texts.length;
+  const count = main.items.length;
   const goesOn = main.resume !== undefined;
 
-  const head: string[] = [];
+  const head: string[] = main.posts ? [postLinksLine()] : [];
   if (count === 0) {
     // A page with no items that still has a cursor never uses empty-result wording.
     if (goesOn) {
@@ -751,11 +767,13 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
     }
   }
 
-  // The cut item resumes only when this page's first item is still the one that was cut (`resumesCut`).
-  const first = main.texts[0];
+  // The cut item resumes only when this page's first item is still the one that was cut (`resumesCut`). Item 0 prints every name
+  // in full, so its text is the same on every page; the feed's Request line names no one.
+  const first = main.items[0]?.(NameRegistry.empty()).text;
   const resumes = input.from !== undefined && first !== undefined && resumesCut(first, input.from, input.tail);
   if (input.from !== undefined && first !== undefined && !resumes) head.push(CUT_ITEM_CHANGED);
-  const items: PageItem[] = main.texts.map((text, j) => ({ text, ...(j === 0 && resumes && { from: input.from }) }));
+  const items: PageItem[] = namedItems(main.items, (render, names) => render(names), { firstFull: true, resumed: resumes && input.from! > 0, seed: NameRegistry.empty() })
+    .map((item, j) => ({ ...item, ...(j === 0 && resumes && { from: input.from }) }));
   const position = count === 0 ? undefined : (c: Consumed): string => {
     const touched = Math.max(1, Math.min(c.items, count) + (c.sliceTo === undefined ? 0 : 1));
     return positionText(UNIT, shown0 + 1, shown0 + touched);
@@ -773,7 +791,7 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
     // The page ends inside the feed (the budget cut it): the cursor continues after the items shown whole, or inside the sliced one.
     if (n < count) {
       const from = c.sliceTo;
-      const tail = from === undefined ? undefined : cutTail(main.texts[n]!, from);
+      const tail = from === undefined ? undefined : cutTail(items[n]!.text, from);
       return more(cursorAt(main.stateAt(n), from, tail), n);
     }
     if (main.resume !== undefined) {

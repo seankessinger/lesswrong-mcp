@@ -1,7 +1,7 @@
 // test/render/names.test.ts — name registry and the namesOnce helper (spec §4).
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { NameRegistry, nameKey, shortable, type Named } from "../../src/render/names";
+import { NameRegistry, namedItems, nameKey, shortable, type Named } from "../../src/render/names";
 import { checkNamesOnce } from "../support/namesOnce";
 
 const u = (id: string, name: string): Named => ({ kind: "user", id, name });
@@ -89,5 +89,48 @@ describe("checkNamesOnce", () => {
     ].join("\n");
     expect(checkNamesOnce(page)).toEqual([]);
     expect(checkNamesOnce('1. "Just A Title" — no one\n  "Just A Title" again')).toEqual([]);
+  });
+});
+
+describe("checkNamesOnce: full forms", () => {
+  it("a tag's relevance number may stand between its name and its label", () => {
+    expect(checkNamesOnce('• "T"\n  tags (relevance): "AI Risk" 25 (tag_slug ai-risk) · "AI" 9 (tag_slug ai)')).toEqual([]);
+    expect(checkNamesOnce('• "T" — "A" (user_slug a) · post_id X · tags "Interp" 2 (tag_slug interp)\n• "U" — "A" · post_id Y · tags "Interp" 2')).toEqual([]);
+    expect(checkNamesOnce('• "U" — "A" (user_slug a) · post_id Y · tags "Interp" 2')).toEqual(['short name "Interp" has no labelled full form before it']);
+  });
+  it("a name after `by ` that carries its label is a full form", () => {
+    expect(checkNamesOnce('• wiki edit · "AI" (tag_slug ai) · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)')).toEqual([]);
+    expect(checkNamesOnce('• wiki edit · by "Eliezer Yudkowsky"')).toHaveLength(1);
+  });
+  it("the title line names the subject and is no slot", () => {
+    expect(checkNamesOnce('list_posts — posts by "Ann"\nRequest: user → "Ann" (user_slug ann)')).toEqual([]);
+  });
+});
+
+describe("namedItems", () => {
+  const ann = u("a1", "Ann"), bob = u("b1", "Bob");
+  // Each row mentions some people: full form `"N" (user_id id)` once, the quoted name after.
+  const render = (row: readonly Named[], names: NameRegistry) => {
+    let reg = names;
+    const parts = row.map((n) => {
+      if (reg.canShorten(n)) return `"${n.name}"`;
+      reg = reg.introduce(n);
+      return `"${n.name}" (user_id ${n.id})`;
+    });
+    return { text: parts.join(", "), names: reg };
+  };
+  it("item 0 prints full forms even for seeded names; later items shorten what the seed and item 0 introduced", () => {
+    const seed = NameRegistry.empty().introduce(ann);
+    const items = namedItems([[ann, bob], [ann, bob]], render, { firstFull: true, resumed: false, seed });
+    expect(items.map((i) => i.text)).toEqual(['"Ann" (user_id a1), "Bob" (user_id b1)', '"Ann", "Bob"']);
+  });
+  it("a resumed item 0 introduces nothing", () => {
+    const items = namedItems([[bob], [ann, bob]], render, { firstFull: true, resumed: true, seed: NameRegistry.empty().introduce(ann) });
+    expect(items.map((i) => i.text)).toEqual(['"Bob" (user_id b1)', '"Ann", "Bob" (user_id b1)']);
+  });
+  it("is pure: the same rows give the same items", () => {
+    const rows = [[ann], [bob], [ann, bob]];
+    const opts = { firstFull: true as const, resumed: false, seed: NameRegistry.empty() };
+    expect(namedItems(rows, render, opts)).toEqual(namedItems(rows, render, opts));
   });
 });

@@ -30,8 +30,9 @@ import { fingerprint, listPage } from "../paging/pager";
 import { FORUM_TEXT, P } from "../params/vocabulary";
 import { Budget, estimateTokens, sliceText } from "../render/budget";
 import { fence, renderPage } from "../render/layout";
-import { CAVEAT, CUT_IN_CODE, emptyText, FLAG, fmtInt } from "../render/messages";
-import { counted, personText, postLine, postRefText, seqRefText, sequenceLine } from "../render/records";
+import { CAVEAT, CUT_IN_CODE, emptyText, FLAG, fmtInt, postLinksLine } from "../render/messages";
+import { namedItems } from "../render/names";
+import { compactPostLine, counted, personText, postRefText, seqRefText, sequenceLine } from "../render/records";
 import { blockText, oneLine } from "../text/sanitize";
 import type {
   AliasResults, CallContext, CollectionSlug, Consumed, CursorEntry, Footer, PageItem, PageSpec, ParsedRef, PublicSequenceId,
@@ -39,7 +40,7 @@ import type {
   ToolOutput,
 } from "../types";
 import {
-  checkContinuation, givenArgs, isRecord, mint, nextText, openContinuation, positionText, resumedFrom, rowsOf, setting,
+  checkContinuation, givenArgs, isRecord, mint, nextText, openContinuation, positionText, requestNames, resumedFrom, rowsOf, setting,
 } from "./common";
 import {
   aliasData, aliasPart, bookSequenceRow, collectionsCached, crossText, DIR_WORD, loadCollectionsListing, partOf, send, UNORDERED, type Dir,
@@ -566,12 +567,13 @@ async function sequencePage(x: SequencePageInput, maxTokens: number, ctx: CallCo
   const count = page.items.length;
 
   const records = page.items.map((o) => toPostRecord(o.post as RawPostCard));
-  const items: PageItem[] = page.items.map((o, j) => {
+  // Compact records, names once per page (spec §4); a page never resumes inside a post.
+  const items: PageItem[] = namedItems(page.items.map((o, j) => ({ o, j })), ({ o, j }, names) => {
     const marked = mark !== undefined && o.post._id === mark.id;
-    const line = postLine(records[j]!, { prefix: `${marked ? "→ " : ""}${listed.indexOf(o) + 1}. ` });
+    const line = compactPostLine(records[j]!, names, { prefix: `${marked ? "→ " : ""}${listed.indexOf(o) + 1}. ` });
     const previous = page.items[j - 1];
-    return { text: previous === undefined || previous.chapterIndex !== o.chapterIndex ? `${chapterHeader(o)}\n${line}` : line };
-  });
+    return { text: previous === undefined || previous.chapterIndex !== o.chapterIndex ? `${chapterHeader(o)}\n${line.text}` : line.text, names: line.names };
+  }, { firstFull: true, resumed: false, seed: requestNames(opened.resolved) });
 
   const identifiers = [echoOf("sequence", opened.resolved), ...(x.postEcho === undefined ? [] : [x.postEcho])];
   const empty = count === 0 && x.first
@@ -585,7 +587,6 @@ async function sequencePage(x: SequencePageInput, maxTokens: number, ctx: CallCo
   const notes = [
     ...(count > 0 || (x.first && figures !== undefined) ? [CAVEAT["C-COUNTER"]] : []),
     ...(records.some((r) => r.af) ? [CAVEAT["C-KARMA"]] : []),
-    ...(records.some((r) => !r.status.frontpage) ? [CAVEAT["C-FRONTPAGE"]] : []),
     ...(page.driftNote === undefined ? [] : [page.driftNote]),
   ];
   const position = placed.position ?? (count === 0
@@ -615,6 +616,7 @@ async function sequencePage(x: SequencePageInput, maxTokens: number, ctx: CallCo
         ...placed.lines, ...partials,
         ...(x.first ? descriptionBlock("sequence description", opened.doc.contents?.markdown, nonce, maxTokens) : []),
         ...(empty === undefined ? [] : [empty]),
+        ...(count > 0 ? [postLinksLine()] : []),
       ],
       items,
     }),

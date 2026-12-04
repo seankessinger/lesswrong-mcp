@@ -30,8 +30,9 @@ import {
 } from "../paging/pager";
 import { FORUM_TEXT, P } from "../params/vocabulary";
 import { renderPage } from "../render/layout";
-import { DEPTH_HINT, emptyText, fmtInt, partialLine } from "../render/messages";
-import { commentRefText, counted, personText, postLine, postRefText, seqRefText, tagRefText, wikiEditPageText } from "../render/records";
+import { DEPTH_HINT, emptyText, fmtInt, partialLine, postLinksLine } from "../render/messages";
+import { namedItems, type NameRegistry } from "../render/names";
+import { commentRefText, compactPostLine, counted, personText, postRefText, seqRefText, tagRefText, wikiEditPageText } from "../render/records";
 import { oneLine } from "../text/sanitize";
 import type {
   AliasResults, CallContext, CollectionSlug, Consumed, CursorEntry, CursorState, Footer, PageItem, PageSpec, ParsedRef, RawCommentRef,
@@ -39,7 +40,7 @@ import type {
   StreamState, ToolDef, ToolOutput, VisibleTagRef, WikiEditPage,
 } from "../types";
 import {
-  checkContinuation, givenArgs, isRecord, mint, nextText, openContinuation, positionText, reply, resumedFrom, rowsOf, setting,
+  checkContinuation, givenArgs, isRecord, mint, nextText, openContinuation, positionText, reply, requestNames, resumedFrom, rowsOf, setting,
 } from "./common";
 import { aliasData, cachedCollectionsListing, loadCollectionsListing, noPage } from "./loaders";
 import { inQuotes, SEP } from "../text/format";
@@ -205,8 +206,11 @@ async function tagSubject(input: string, ctx: CallContext, svc: Services): Promi
 
 /** One incoming list's page, whatever its kind: the printed items, the rows they came from and the state that continues after them. */
 interface Incoming {
-  /** The printed items; `at` is the item's place among the page's rows (a hydrate can drop rows). */
-  items(hydrated: ReadonlyMap<string, RawPostCard>): { text: string; at: number }[];
+  /**
+   * The printed items; `at` is the item's place among the page's rows (a hydrate can drop rows). `render` prints the item given
+   * the names its page has printed in full before it (a post is a compact record, spec §4); `post` marks a compact post record.
+   */
+  items(hydrated: ReadonlyMap<string, RawPostCard>): InItem[];
   /** The posts of a `new` or `old` page, to hydrate with the outgoing links' request; none for the other lists. */
   hydrate: string[];
   /** The rows on the page, and how many rows the list holds when it is known. */
@@ -233,6 +237,15 @@ interface Incoming {
   stopped?: StopReason;
 }
 
+/** An incoming item: see `Incoming.items`. */
+interface InItem { render: (names: NameRegistry) => { text: string; names: NameRegistry }; at: number; post?: true }
+
+/** A linking post as a compact record. */
+const postItem = (card: RawPostCard, at: number): InItem => {
+  const rec = toPostRecord(card);
+  return { render: (names) => compactPostLine(rec, names), at, post: true };
+};
+
 const POSTS_HEADING = (shown: number): string =>
   `Incoming (${fmtInt(shown)} shown; the forum's link index: linking posts with positive karma, as of each one's last edit; it can miss a link made through a comment's link or an old #anchor)`;
 
@@ -256,9 +269,8 @@ async function incomingTop(subject: Subject, ask: Ask, start: StreamState | unde
   };
   // Events stay, flagged; a post is listed when it is public, listed and not a quick-takes container.
   const c = await collect(source, start, ask.limit, (row) => postListable(row) && (!ask.afOnly || row.af), ctx, { unit: "posts", keepOn: isForumFailure });
-  const lines = c.items.map((card) => postLine(toPostRecord(card)));
   return {
-    items: () => lines.map((text, at) => ({ text, at })),
+    items: () => c.items.map(postItem),
     hydrate: [],
     rows: c.items.length,
     checked: c.checked,
@@ -314,7 +326,7 @@ async function incomingScan(subject: Subject, ask: Ask, start: StreamState | und
     items: (hydrated) => page.items.flatMap((row, at) => {
       const card = hydrated.get(row._id);
       // The hydrate is by id, so every row is checked again.
-      return card !== undefined && postListable(card) && (!ask.afOnly || card.af) ? [{ text: postLine(toPostRecord(card)), at }] : [];
+      return card !== undefined && postListable(card) && (!ask.afOnly || card.af) ? [postItem(card, at)] : [];
     }),
     hydrate: page.items.map(idOf),
     rows: page.items.length,
@@ -380,7 +392,7 @@ async function incomingTag(subject: Subject, ask: Ask, start: StreamState | unde
   const page = listPage(set, start, ask.limit, (b) => b.id, () => 0);
   const first: ListState = start ?? { kind: "list", shown: 0, index: 0, fingerprint: fingerprint(set, () => 0) };
   return {
-    items: () => page.items.map((b, at) => ({ text: `• ${b.text}`, at })),
+    items: () => page.items.map((b, at) => ({ render: (names: NameRegistry) => ({ text: `• ${b.text}`, names }), at })),
     hydrate: [],
     rows: page.items.length,
     total: set.length,
@@ -842,6 +854,8 @@ async function linksPage(x: PageInput, maxTokens: number, ctx: CallContext, svc:
   const stopped = incoming?.stopped ?? outgoing.stopped;
 
   const inItems = incoming?.items(outgoing.hydrated) ?? [];
+  // The incoming items as printed, names once per page (spec §4): an incoming item is never resumed inside its text.
+  const inTexts = namedItems(inItems, (item, names) => item.render(names), { firstFull: true, resumed: false, seed: requestNames(subject.resolved) });
   // Where the outgoing part resumes: the stored place, moved past a block the edited text no longer reaches (as get_post's).
   const outStart = outgoing.outcome === "shown" ? sliceStart(outgoing.blocks.map((text) => ({ text })), start.outgoing.state).start : start.outgoing.state;
   const outItems = outgoing.outcome === "shown" ? outgoingItems(outgoing.blocks, outStart) : [];
@@ -884,13 +898,14 @@ async function linksPage(x: PageInput, maxTokens: number, ctx: CallContext, svc:
     // A page whose items are only the outgoing head line names no range: it gets no position line.
     const ranged = k > 0 || outLinks;
     const outShown = k > 0 ? outItems.map(({ text }) => ({ text })) : outItems;
-    const items: PageItem[] = [...inItems.slice(0, k).map((item) => ({ text: item.text })), ...(withOut ? outShown : [])];
+    const items: PageItem[] = [...inTexts.slice(0, k), ...(withOut ? outShown : [])];
     return {
       tool: "get_links", subject: subject.label, request: requestEcho(x), ...(items.length > 0 && ranged && { position }), oneItem: wholeResult, notes,
       head: [
         ...outgoing.partials, ...(incoming?.partials ?? []),
         // A failed refill's line only on a page that shows every incoming item read; one cut before then continues after its last item.
         ...(incoming?.refillFailed !== undefined && k === inItems.length ? [incoming.refillFailed] : []),
+        ...(inItems.slice(0, k).some((item) => item.post === true) ? [postLinksLine()] : []),
         ...(k > 0 && incoming !== undefined ? [incoming.heading(k)] : empty),
       ],
       items,

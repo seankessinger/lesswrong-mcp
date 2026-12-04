@@ -9,6 +9,7 @@
 // posts, flagged; wiki edits come from `loadUserWikiEdits`. Only counts of what was dropped are logged. Fields
 // outside USER_PROFILE (`profileUpdatedAt` and `bio` among them) are never fetched. AF membership is the only group
 // shown.
+// Posts print as compact records, names once per page (`sectionTexts`), with one `Post links:` head line.
 // The page is the profile (the head) and one item per section; each section ends with the call that continues it in its own
 // tool, with a minted cursor that starts after the items shown (a hand-off). A page over the budget continues with a `slice`
 // cursor at the next section; a bio or help text longer than about 3,000 tokens (or its share of a small page) is cut on page 1,
@@ -31,16 +32,17 @@ import { boundaryAfter, fingerprint, sliceAfter } from "../paging/pager";
 import { FORUM_TEXT, P } from "../params/vocabulary";
 import { Budget, estimateTokens, sliceText } from "../render/budget";
 import { fence, renderPage } from "../render/layout";
-import { CAVEAT, CUT_IN_CODE, cutMarker, FLAG, fmtInt, partialLine } from "../render/messages";
-import { commentBlock, counted, postLine, quote, revisionLine, sequenceLine } from "../render/records";
+import { CAVEAT, CUT_IN_CODE, cutMarker, FLAG, fmtInt, partialLine, postLinksLine } from "../render/messages";
+import { NameRegistry } from "../render/names";
+import { commentBlock, compactPostLine, counted, quote, revisionLine, sequenceLine } from "../render/records";
 import { day } from "../text/dates";
 import { oneLine } from "../text/sanitize";
 import type {
-  AliasResult, AliasResults, CallContext, Consumed, CursorEntry, CursorState, Footer, GqlOp, PageItem, ParsedRef, RawCommentLight,
+  AliasResult, AliasResults, CallContext, Consumed, CursorEntry, CursorState, Footer, GqlOp, PageItem, ParsedRef, PostRecord, RawCommentLight,
   RawCommentList, RawPostCard, RawSeqCard, RawUserProfile, Resolved, RevisionRecord, Services, StreamState, ToolDef,
   ToolOutput, UserProfile,
 } from "../types";
-import { checkContinuation, givenArgs, handOffCall, isRecord, mint, openContinuation, resumedFrom, rowsOf, setting } from "./common";
+import { checkContinuation, givenArgs, handOffCall, isRecord, mint, openContinuation, requestNames, resumedFrom, rowsOf, setting } from "./common";
 import { historyUserEffective, tool as getHistoryTool, type GetHistoryParams } from "./get_history";
 import { listCommentsEffective, tool as listCommentsTool, type ListCommentsParams } from "./list_comments";
 import { listPostsEffective, tool as listPostsTool, type ListPostsParams } from "./list_posts";
@@ -202,12 +204,44 @@ function secondWikiPageNeeded(we: AliasResult | undefined): boolean {
 // the sections
 
 /** One section as printed (its item's text), the caveats it needs, and how many of its rows the visibility rules or a re-check dropped. */
-interface Built { text: string; notes: string[]; dropped: number }
+interface Built {
+  text: string; notes: string[]; dropped: number;
+  /** A post section: its records, and its text with their lines (compact records, named once per page: `sectionTexts`). */
+  posts?: { records: PostRecord[]; text: (lines: readonly string[]) => string };
+}
 
 /** What every section reads beyond its own part. */
 interface SectionCtx { x: PageInput; userId: string; ctx: CallContext; svc: Services }
 
 const partialSection = (partial: string): Built => ({ text: partial, notes: [], dropped: 0 });
+
+/** Compact post lines with every name in full: each record rendered alone. */
+const fullLines = (records: readonly PostRecord[]): string[] => records.map((r) => compactPostLine(r, NameRegistry.empty()).text);
+
+/**
+ * The text of each section from `first` on, names once per page (spec §4). The first section shown (item 0, the one a page can
+ * resume inside) prints every name in full, and introduces them for the sections after it only when it starts at its beginning;
+ * a later post section threads the registry from the Request line's person and the sections before it.
+ */
+function sectionTexts(built: readonly (Built | undefined)[], first: number, resumed: boolean, seed: NameRegistry): (string | undefined)[] {
+  let names = seed;
+  let itemZero = true;
+  return built.map((b, i) => {
+    if (b === undefined || i < first) return b?.text;
+    const zero = itemZero;
+    itemZero = false;
+    if (b.posts === undefined) return b.text;
+    const lines: string[] = [];
+    let threaded = names;
+    for (const r of b.posts.records) {
+      const line = compactPostLine(r, threaded);
+      threaded = line.names;
+      lines.push(line.text);
+    }
+    if (!zero || !resumed) names = threaded;
+    return zero ? b.text : b.posts.text(lines);
+  });
+}
 
 /**
  * A section's text: the heading, the item lines, the lines after them and the hand-off. With no items it is "none listed here"
@@ -262,12 +296,13 @@ function pinnedSection(part: Part<RawPostCard> | undefined, pinnedIds: readonly 
     const shown = postPublic(row) && !row.unlisted && !row.isEvent && !row.shortform && !row.hideAuthor && (!s.x.ask.afOnly || row.af);
     return shown ? [row] : [];
   });
-  const lines = kept.map((row) => postLine(toPostRecord(row)));
+  const records = kept.map((row) => toPostRecord(row));
   // One line whether nothing is pinned or every pinned post was left out: a different line would tell that the person pinned an
   // anonymous post, and an event or unlisted post is public, only left out of lists.
   const none = s.x.ask.afOnly ? "none on AF listed here" : "none listed here";
-  const text = lines.length > 0 ? sectionText("pinned", lines, [], undefined, s.x.ask.afOnly) : `${HEADING.pinned}: ${none}`;
-  return { text, notes: lines.length > 0 ? [CAVEAT["C-COUNTER"]] : [], dropped: part.rows.length - kept.length };
+  if (records.length === 0) return { text: `${HEADING.pinned}: ${none}`, notes: [], dropped: part.rows.length - kept.length };
+  const text = (lines: readonly string[]): string => sectionText("pinned", lines, [], undefined, s.x.ask.afOnly);
+  return { text: text(fullLines(records)), posts: { records, text }, notes: [CAVEAT["C-COUNTER"]], dropped: part.rows.length - kept.length };
 }
 
 /**
@@ -294,10 +329,12 @@ function postsSection(key: "top" | "latest", part: Part<RawPostCard>, s: Section
     const effective = listPostsEffective(listPostsTool.schema.parse(args) as ListPostsParams, { userId: s.userId });
     handOff = handOffLine(s, "list_posts", args, effective, state);
   }
-  const lines = shown.map(({ row }) => postLine(toPostRecord(row)));
+  const records = shown.map(({ row }) => toPostRecord(row));
+  const text = (lines: readonly string[]): string => sectionText(key, lines, [], handOff, s.x.ask.afOnly);
   return {
     // Like the site's profile, the lists leave events out (excludeEvents), while the post counter counts them.
-    text: sectionText(key, lines, [], handOff, s.x.ask.afOnly), notes: [...(lines.length > 0 ? [CAVEAT["C-COUNTER"]] : []), CAVEAT["C-EVENTS"]],
+    text: text(fullLines(records)), ...(records.length > 0 && { posts: { records, text } }),
+    notes: [...(records.length > 0 ? [CAVEAT["C-COUNTER"]] : []), CAVEAT["C-EVENTS"]],
     dropped: part.rows.length - passing.length,
   };
 }
@@ -551,14 +588,17 @@ async function userPage(x: PageInput, maxTokens: number, ctx: CallContext, svc: 
   const textOf: Readonly<Record<TextKey, string | undefined>> = { bio: profile.bio, helpMe: profile.helpMe, helpOthers: profile.helpOthers };
   const texts = TEXTS.map((key) => ({ key, ...(first ? textLines(key, textOf[key], nonce, maxTokens) : { lines: [], restFrom: x.restFrom?.[key] }) }));
   const job = jobLine(profile);
+  // One links line when a post section is among the items.
+  const links = built.some((b, i) => i >= startBlock && b?.posts !== undefined) ? [postLinksLine()] : [];
   const head = first
-    ? [userLine(profile), memberLine(profile, seq.ok ? listableSequences(seq).length : undefined), ...(job === undefined ? [] : [job]), ...texts.flatMap((t) => t.lines)]
-    : [userLine(profile)];
+    ? [userLine(profile), memberLine(profile, seq.ok ? listableSequences(seq).length : undefined), ...(job === undefined ? [] : [job]), ...texts.flatMap((t) => t.lines), ...links]
+    : [userLine(profile), ...links];
 
   // The stream's blocks: the six sections, then the rest of each text cut on page 1, which only a continuation shows.
   const tails = texts.filter((t): t is typeof t & { restFrom: number } => t.restFrom !== undefined);
   const total = SECTIONS.length + tails.length;
-  const blocks: (PageItem | undefined)[] = built.map((b) => (b === undefined ? undefined : { text: b.text }));
+  const texts0 = sectionTexts(built, startBlock, start !== undefined && start.offset > 0, requestNames(x.resolved));
+  const blocks: (PageItem | undefined)[] = built.map((b, i) => (b === undefined ? undefined : { text: texts0[i]! }));
   if (!first) {
     for (const [i, t] of tails.entries()) {
       const block = SECTIONS.length + i;

@@ -27,8 +27,9 @@ import { boundaryAfter, fingerprint, sliceAfter, slicePosition } from "../paging
 import { FORUM_TEXT, P } from "../params/vocabulary";
 import { estimateTokens } from "../render/budget";
 import { fitsWhole } from "../render/layout";
-import { CAVEAT, emptyText, FLAG, fmtInt, matchLine, partialLine } from "../render/messages";
-import { counted, matchHitItem, postLine, quote, tagRefText, textOutlineLine } from "../render/records";
+import { CAVEAT, emptyText, FLAG, fmtInt, matchLine, partialLine, postLinksLine } from "../render/messages";
+import type { NameRegistry } from "../render/names";
+import { compactPostLine, counted, matchHitItem, quote, tagRefText, textOutlineLine } from "../render/records";
 import { day } from "../text/dates";
 import { blockText, oneLine } from "../text/sanitize";
 import type {
@@ -37,7 +38,7 @@ import type {
   VisibleTagRef,
 } from "../types";
 import {
-  checkContinuation, givenArgs, handOffCall, isRecord, mint, openContinuation, reply, resumedFrom, rowsOf, setting,
+  checkContinuation, givenArgs, handOffCall, isRecord, mint, openContinuation, reply, requestNames, resumedFrom, rowsOf, setting,
 } from "./common";
 import { listPostsEffective, tool as listPostsTool, type ListPostsParams } from "./list_posts";
 import { listTagsEffective, tool as listTagsTool, type ListTagsParams } from "./list_tags";
@@ -288,7 +289,7 @@ function postsHandOff(
 }
 
 /** The posts that pass the visibility rules and the re-checks, the first `limit` of them, and the hand-off. */
-function postsBlock(x: HandOffInput, data: unknown, svc: Services): PostsBlock {
+function postsBlock(x: HandOffInput, data: unknown, svc: Services, seed: NameRegistry): PostsBlock {
   const { ask, page } = x;
   const raw = rowsOf<RawPostCard>(data);
   const totalCount = isRecord(data) && typeof data.totalCount === "number" ? data.totalCount : undefined;
@@ -321,9 +322,16 @@ function postsBlock(x: HandOffInput, data: unknown, svc: Services): PostsBlock {
       const empty = handOff === undefined ? emptyText({ kind: "filtered", items: "posts", filters }) : emptyText({ kind: "scan", checked: raw.length });
       return [empty, ...(handOff === undefined ? [] : [handOff])];
     }
-    const posts = shown.slice(0, cap).map(({ row }) => postLine(toPostRecord(row, { excerpt: excerpts }), { excerpt: excerpts }));
+    // Compact records in the head, which every page 1 prints whole: names once from the Request line's tag on (spec §4), the
+    // page's own tag with its relevance.
+    let names = seed;
+    const posts = shown.slice(0, cap).map(({ row }) => {
+      const line = compactPostLine(toPostRecord(row, { excerpt: excerpts }), names, { excerpt: excerpts, filterTagSlug: page.slug });
+      names = line.names;
+      return line.text;
+    });
     const handOff = handOffAt(cap, dry);
-    return [POSTS_HEADING[ask.sort], ...posts, ...(handOff === undefined ? [] : [handOff])];
+    return [...(posts.length > 0 ? [postLinksLine()] : []), POSTS_HEADING[ask.sort], ...posts, ...(handOff === undefined ? [] : [handOff])];
   };
   return {
     lines, shown: shown.length, dropped: raw.length - passing.length,
@@ -542,7 +550,7 @@ async function request2(input: PageInput, ctx: CallContext, svc: Services): Prom
   let posts: PostsBlock | undefined;
   const p = partOf(sent, ops, "p", SECTION.posts, partials);
   if (p.ok) {
-    posts = postsBlock({ page, ask, callerTag: input.callerTag, limitGiven: input.limitGiven }, p.data, svc);
+    posts = postsBlock({ page, ask, callerTag: input.callerTag, limitGiven: input.limitGiven }, p.data, svc, requestNames(opened.resolved));
     if (posts.forumCount !== undefined) counts.forumCount = posts.forumCount;
     notes.push(...(posts.shown > 0 ? [CAVEAT["C-TAGGED"]] : []), CAVEAT["C-EVENTS"]);
   }
