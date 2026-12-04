@@ -53,3 +53,16 @@ Question: "Are there any LessWrong meetups in Berlin coming up?" Expected first 
 - old (v1.0.0): `{"tool": "search", "arguments": {"kind": "post", "query": "LessWrong meetup Berlin", "date_from": "2026-12-04", "sort": "new"}}`
 - new: `{"tool": "search", "arguments": {"kind": "post", "query": "Berlin LessWrong meetup", "sort": "new", "date_from": "2026-11-01", "limit": 10}}`, citing "Events and meetups: here, flagged; list_posts omits them."
 - Verdict: same.
+
+## Follow-up check: the riskiest cuts (after the final review)
+
+One fresh Sonnet subagent per tool list, four separate questions, today = 2026-12-04.
+
+| Question | Expected first call | v1.0.0 | 1.1.0 | Verdict |
+| --- | --- | --- | --- | --- |
+| A. Most upvoted comments over the past month | list_comments sort top, 31-day window | list_comments {date_from 2026-11-04, date_to 2026-12-04, sort top} | same (also explains popular_comments is age-weighted) | same |
+| B. Which core tags are there, and what's in Practical? | list_tags {tag: practical} | list_tags {tag: practical}; names all 7 core tags from the description | list_tags {tag: practical, limit 50}; says "the core tag names would need another route" | new worse on the first half: the 7 core tag names were cut from list_tags' description |
+| C. Best-rated sequences about decision theory | search kind sequence (no top sort) | search {kind sequence, query} | search {kind sequence, query, limit 10}; knows top doesn't apply | same |
+| D. What's on the front page now? | get_feed frontpage | get_feed {feed frontpage} | get_feed {feed frontpage, limit 10} | same |
+
+Open: B. Restoring the seven core tag names costs about 15–20 tokens, and descriptions are at the 6,000-token test cap, so it needs either the cap raised a little or another cut. Left for the owner to decide.
