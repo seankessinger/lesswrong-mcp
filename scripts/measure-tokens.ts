@@ -3,6 +3,7 @@
 // no request leaves the machine. Usage: `npm run measure` prints a table; `npm run measure -- --compare <baseline.json>` prints
 // before, after and change against a saved run; `npm run measure -- --json` prints the result as JSON (how the baseline is saved).
 // The harness imports `expect` from vitest, which loads fine under tsx; the tests' fetch tripwire is installed here explicitly.
+import { pathToFileURL } from "node:url";
 import { readFileSync } from "node:fs";
 import { estimateTokens } from "../src/render/budget";
 import { listTools } from "../src/server";
@@ -120,7 +121,7 @@ async function main(argv: readonly string[]): Promise<void> {
   } else printPlain(result);
 }
 
-if (process.argv[1] !== undefined && import.meta.url === new URL(process.argv[1], "file://").href) {
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main(process.argv.slice(2)).catch((e: unknown) => {
     console.error(e);
     process.exitCode = 1;

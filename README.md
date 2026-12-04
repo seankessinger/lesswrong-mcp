@@ -14,8 +14,8 @@ This extension gives Claude read-only research access to LessWrong (LW) and the 
 
 ## Install
 
-1. Download the extension file `lesswrong-mcp-1.0.0.mcpb` from the [Releases page](https://github.com/seankessinger/lesswrong-mcp/releases), or build it yourself (see "Development").
-2. Open `lesswrong-mcp-1.0.0.mcpb` in Claude Desktop (for example by double-clicking it) and confirm the installation.
+1. Download the extension file `lesswrong-mcp-1.1.0.mcpb` from the [Releases page](https://github.com/seankessinger/lesswrong-mcp/releases), or build it yourself (see "Development").
+2. Open `lesswrong-mcp-1.1.0.mcpb` in Claude Desktop (for example by double-clicking it) and confirm the installation.
 3. Start a conversation. The 16 tools are available to Claude, and there is nothing to configure.
 
 Claude Desktop shows this extension as unsigned; that is expected.
@@ -58,7 +58,7 @@ The shared conventions after the last tool apply to all of them.
 
 ### find
 
-Turns titles, names and topics into the exact identifiers the other tools take, up to five at once, and can match a person among one post's commenters. A best match is marked only when one candidate is clearly right; common abbreviations are also searched in their long forms (see the table under "Things the forums do that you should know").
+Turns titles, names and topics into the exact identifiers the other tools take, up to five at once, and can match a person among one post's commenters. A best match is marked only when one candidate is clearly right. The best match of an item prints in full (with its full URL and tags with relevance), then up to three runners-up as compact one-line records, then any remaining candidates as minimal lines (title, `post_id`, author, date). common abbreviations are also searched in their long forms (see the table under "Things the forums do that you should know").
 
 ### search
 
@@ -98,7 +98,7 @@ Lists every sequence in the site's sequence lists, a person's, or the curated on
 
 ### get_history
 
-The edit history of a post or a wiki page, or a person's wiki edits: the public versions, any version's text, the word changes between two versions, and the first version containing a phrase. A comment's earlier versions are not available.
+The edit history of a post or a wiki page, or a person's wiki edits: the public versions, any version's text, the changes between two versions (shown as the whole sentences that changed, each in its own fenced block), and the first version containing a phrase. A comment's earlier versions are not available.
 
 ### first_use
 
@@ -139,7 +139,7 @@ What you can look up, which tool gives it, and what is missing or partial (the r
 | What | Tools | Missing or partial |
 |---|---|---|
 | Post text | `get_post` (body, outline, sections, `match`, dialogues with speakers, debate turns); `get_history revision=` (any public version) | interactive widgets (omitted); only what the post's page shows a logged-out reader, except an old-style debate post's own body, where the debate editor asked authors to write their first dialogue comment: `get_post` and `get_history` show it, and `first_use` and `get_links` read it, all labelled |
-| Post metadata | `get_post` header (incl. Annual Review figures and review comments, glossary, related questions, best answer, canonical sequence); the post record in every list (authors and coauthors, dates, karma, votes, AF karma, comment counts, status, pinned on front page, tags with relevance, Best of) | the date a post moved to AF; the forum's last-modified time as an edit date |
+| Post metadata | `get_post` header (incl. Annual Review figures and review comments, glossary, related questions, best answer, canonical sequence); the post record in every list (authors and coauthors, dates, karma with its vote count as `karma N (V votes)`, AF karma, comment counts, status, pinned on front page, tags, Best of). Lists that hold several posts print compact one-line records and name an author in full once per reply; a single `Post links: https://www.lesswrong.com/posts/<post_id>` line stands for every post's URL (www.alignmentforum.org for AF posts), and `get_post` gives the full record | the date a post moved to AF; the forum's last-modified time as an edit date |
 | Post edit history | `get_history` (versions, original, texts, diffs, phrase introduction); `first_use` | pre-2019 originals; a complete edit timeline |
 | Comments | `get_comments` (one post, comment thread or wiki page), `list_comments` (a person, site-wide, quick takes), `search kind=comment`; reviews listed in `get_post` | — |
 | Comment threads | `get_comments` (ranked threads, `comment=`, `user=` reply map with ids, `match=`) | — |
@@ -149,13 +149,13 @@ What you can look up, which tool gives it, and what is missing or partial (the r
 | Users' comments | `list_comments user=` (by date or by karma); `get_user` (latest, with a hand-off cursor) | — |
 | Users' wiki edits | `get_user` (recent wiki edits); `get_history user=` (paged; the first 2,000 for people with more) | a person's post edits (histories are read one post at a time) |
 | Users' karma | `get_user` (karma, AF karma, read from the forum and kept up to 5 minutes); cards in `find` and `search` (re-read live) | karma leaderboards |
-| Tags | `get_tag`; `list_tags` (all taggable tags; full core-tag groupings); `find kind=tag`; `list_posts tag=`; `search kind=tag`; tags with relevance on every post record | the order the site's tag page uses; posts linking to a tag; a list of all wiki-only pages |
+| Tags | `get_tag`; `list_tags` (all taggable tags; full core-tag groupings); `find kind=tag`; `list_posts tag=`; `search kind=tag`; tags on post records (with relevance in full records, or for the tag a list is filtered by) | the order the site's tag page uses; posts linking to a tag; a list of all wiki-only pages |
 | Wiki pages | `get_tag` (text, lenses, summaries with ids, parent and subtags, likes, Arbital relations, discussion count); `get_history tag=` (main text, lenses, summaries); `get_comments tag=` (discussion); `get_links tag=`; `get_reactions tag=` | the tag-history feed; contributor statistics |
 | Sequences | `get_sequence` (chapters, posts in order, position and neighbours, stats); `list_sequences` (all listed, a person's, curated); `find kind=sequence`; `get_post` (canonical sequence, previous/next) | "all sequences containing a post"; cross-sequence neighbours across books that tie (`bestoflesswrong`'s unnumbered books) |
 | Collections and books | `get_sequence` with the 5 collection slugs; `find` (alias table and listing) | the order of unnumbered books |
 | Which posts link to which | `get_links` (incoming backlinks, outgoing links resolved, wiki-page and lens backlinks) | links from comments, wiki pages, sequences and profiles to posts; links from non-positive-karma posts |
 | Votes | karma and vote counts on post and comment records; wiki-page likes in `get_tag`; `get_reactions` for posts, comments, wiki pages and lenses | — |
-| Tag relevance (a weighted score of the votes of readers and the site's tagging bot) | the relevance number of each tag on post records; `sort: tag_relevance` in `list_posts` and `get_tag` | — |
+| Tag relevance (a weighted score of the votes of readers and the site's tagging bot) | the relevance number of each tag in full post records; `sort: tag_relevance` in `list_posts` and `get_tag` | — |
 | Agreement scores | every comment record; `get_comments` signals and `contested` sort; `get_reactions` | agreement on posts (not collected) |
 | Reactions | net summaries on post and comment records; `get_comments` signals and cruxes; `get_reactions` (who, quotes; also on wiki pages and lenses) | current reactor karma |
 | Curated status | `curated <date>` on every post; `list_posts curated_only` and `sort=curated_date`; `get_feed this_week`; `list_sequences curated_only` | — |
@@ -255,7 +255,7 @@ For tag and sequence items, `find` also searches the long form of these abbrevia
 - Each tool call has a cap on forum requests (find 3, search 5, get_post 3, get_comments 4, list_posts 6, list_comments 5, get_user 4, get_tag 2, get_sequence 3, list_sequences 5, get_history 7, first_use 7, get_links 4, get_reactions 3, get_feed 2, list_tags 2), a deadline of 50 s per call (no new request starts after 40 s; the reply then ends `Stopped early (time limit)` with a cursor) and a download cap of 20 MB. A request that would pass its cap, or start after the download cap is reached, is not sent, and the page ends `Stopped early (request cap)` with a cursor. A retry of a request that got no usable answer (one per request after a dropped connection or an empty or non-JSON 500, 502 or 504; at most two per call after a 429 or 503) is not counted against the call's cap; it is still spaced and counted in the session windows.
 - Site-wide lists in date order (`new` or `old`) that no filter but `af_only` narrows stop after 500 items; other orders end where this server stops reading, at about the 2,000th result (the forum starts no page past it).
 - Answers are cached in memory (one LRU of at most about 64 MB, measured as the length of each entry's JSON, with a time to live per kind of data), so paging through a discussion, re-sorting it or asking about a participant reuses one fetch.
-- Every request carries this User-Agent: `lesswrong-mcp/1.0.0 (read-only research extension for Claude Desktop; single user; one request at a time)`.
+- Every request carries this User-Agent: `lesswrong-mcp/1.1.0 (read-only research extension for Claude Desktop; single user; one request at a time)`.
 - When the forum signals overload or rate-limiting, the spacing grows (up to 30 s) and all requests pause, for at most 15 minutes; during a pause no request is sent, and a call that needs the forum answers `rate_limited` at once, naming the time the pause ends (answers already cached are still served).
 
 **Privacy.**
@@ -275,7 +275,7 @@ The project is TypeScript (strict). The packed server runs on Node.js 22 or late
 - `npm run typecheck` runs `tsc --noEmit`.
 - `npm test` runs the whole test suite offline: every test talks to a fake forum built from hand-made fixtures, and a tripwire makes any real network access fail.
 - `npm run build` bundles `src/index.ts` and its dependencies with esbuild into the one file `build/bundle/server/index.mjs` (ESM for Node 22, not minified, no `node_modules`).
-- `npm run pack` builds, then stages `manifest.json`, `icon.png`, `README.md` and `LICENSE` in `build/bundle/`, runs `mcpb validate`, packs `build/lesswrong-mcp-1.0.0.mcpb` and runs `mcpb info` to confirm that the bundle is unsigned. It never signs. `build/` is not kept in git.
+- `npm run pack` builds, then stages `manifest.json`, `icon.png`, `README.md` and `LICENSE` in `build/bundle/`, runs `mcpb validate`, packs `build/lesswrong-mcp-1.1.0.mcpb` and runs `mcpb info` to confirm that the bundle is unsigned. It never signs. `build/` is not kept in git.
 - `npm run smoke` starts the packed bundle over stdio with the network disabled, lists the tools and makes one deliberately wrong call; run `npm run pack` first.
 
 ## License

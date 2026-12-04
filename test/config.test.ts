@@ -5,16 +5,16 @@ import { CONFIG, httpConfigWith } from "../src/config";
 describe("config constants (¶7, ¶2.3, ¶3.6, ¶3.7, D12, D13)", () => {
   it("D12 User-Agent names the project and its version, which equals package.json's", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
-    expect(CONFIG.version).toBe("1.0.0");
+    expect(CONFIG.version).toBe("1.1.0");
     expect(CONFIG.version).toBe(pkg.version);
     expect(CONFIG.http.userAgent).toBe(
-      "lesswrong-mcp/1.0.0 (read-only research extension for Claude Desktop; single user; one request at a time)",
+      "lesswrong-mcp/1.1.0 (read-only research extension for Claude Desktop; single user; one request at a time)",
     );
   });
 
   it("D13 and ¶7 transport values", () => {
     expect(CONFIG.http).toEqual({
-      userAgent: "lesswrong-mcp/1.0.0 (read-only research extension for Claude Desktop; single user; one request at a time)",
+      userAgent: "lesswrong-mcp/1.1.0 (read-only research extension for Claude Desktop; single user; one request at a time)",
       spacingMs: 3000,
       maxSpacingMs: 30000,
       halveAfterSuccesses: 10,

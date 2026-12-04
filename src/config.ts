@@ -5,7 +5,7 @@
 import type { CacheNs, CollectionSlug, HttpConfig, ToolName } from "./types";
 
 /** The manifest and package.json version; it goes in the User-Agent and a test keeps all three equal. */
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 
 /** The machine name: package.json and manifest.json `name`, the MCP serverInfo name and the bundle's file stem; a test keeps them equal. */
 const NAME = "lesswrong-mcp";
