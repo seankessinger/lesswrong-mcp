@@ -25,6 +25,7 @@ describe("¶10 repository", () => {
       build: "node scripts/build.mjs",
       pack: "npm run build && node scripts/pack.mjs",
       smoke: "tsx scripts/smoke.ts",
+      measure: "tsx scripts/measure-tokens.ts",
     });
   });
 
