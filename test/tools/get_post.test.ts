@@ -225,6 +225,17 @@ describe("get_post", () => {
     expect(outline.startsWith("Outline (30): 1 Part 1")).toBe(true);
     expect(header.some((l) => /^(Reviews|Glossary)/.test(l))).toBe(false);
   });
+  it("the section outline is cut at 150 tokens, not at the default 25 % of the budget", async () => {
+    const markdown = Array.from({ length: 60 }, (_, i) => `# Invented chapter heading number ${i + 1}\n\nPlain invented words for chapter ${i + 1}.`).join("\n\n");
+    const doc = rawPostFull({ _id: "capOutlinePost001", title: "Outline cap", slug: "outline-cap", contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown } });
+    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "capOutlinePost001" }, { result: doc }, "§6.4")] });
+    const outline = (await h.call("get_post", { post: "capOutlinePost001", section: 3, max_tokens: 2000 })).text.split("\n").find((l) => l.startsWith("Outline ("))!;
+    expect(outline.endsWith("…")).toBe(true);
+    expect(estimateTokens(outline)).toBeLessThanOrEqual(150);
+    // the full-form header (no section) keeps the default cap, which this outline exceeds 150 under
+    const full = (await h.call("get_post", { post: "capOutlinePost001", include_body: false, max_tokens: 2000 })).text.split("\n").find((l) => l.startsWith("Outline ("))!;
+    expect(estimateTokens(full)).toBeGreaterThan(150);
+  });
   it("Q96 an empty body; a quick-takes container (no body) points to its quick takes", async () => {
     expect((await get({ post: "emptyBodyPost0001" })).out.text).toContain("This post has no body text.");
     expect((await get({ post: "emptyLinkPost0001" })).out.text).toContain("This post has no body text. It links to https://example.com/x.");

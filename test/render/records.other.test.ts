@@ -1,7 +1,8 @@
 // test/render/records.other.test.ts
 import { describe, expect, it } from "vitest";
-import { matchHitText, revisionLine, sequenceLine, sequenceLineShown, snippetText, tagCard, tagCardShown, userCard, wikiEditPageText } from "../../src/render/records";
+import { matchHitText, revisionLine, textOutlineLine, sequenceLine, sequenceLineShown, snippetText, tagCard, tagCardShown, userCard, wikiEditPageText } from "../../src/render/records";
 import { NameRegistry } from "../../src/render/names";
+import { estimateTokens } from "../../src/render/budget";
 import { seedId } from "../support/builders";
 import type { Person, RevisionRecord, SequenceRecord, TagRecord, UserRecord, VisibleTagRef } from "../../src/types";
 
@@ -233,5 +234,18 @@ describe("tag card and sequence line, names once per page (spec §2, §4: find's
     expect(first.text).toBe(sequenceLine(pw));
     expect(sequenceLineShown(pw, first.names).text.startsWith('• "Predictably Wrong" — "Eliezer Yudkowsky" · sequence_id')).toBe(true);
     expect(first.names.canShorten(eyNamed)).toBe(true);
+  });
+});
+
+describe("textOutlineLine's capTokens", () => {
+  const headings = Array.from({ length: 60 }, (_, i) => ({ n: i + 1, level: 1, text: `Invented chapter heading number ${i + 1}`, line: i }));
+  it("replaces the 25 % cap: cut at 150 tokens with a trailing …, where the default would keep far more", () => {
+    const capped = textOutlineLine(headings, 2000, 150);
+    expect(capped.endsWith("…")).toBe(true);
+    expect(estimateTokens(capped)).toBeLessThanOrEqual(150);
+    expect(capped.startsWith("Outline (60): 1 Invented chapter heading number 1")).toBe(true);
+    const dflt = textOutlineLine(headings, 2000);
+    expect(estimateTokens(dflt)).toBeGreaterThan(150);
+    expect(textOutlineLine(headings.slice(0, 3), 2000, 150).endsWith("…")).toBe(false);
   });
 });
