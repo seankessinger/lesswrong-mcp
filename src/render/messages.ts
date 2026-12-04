@@ -120,6 +120,8 @@ export const FLAG = Object.freeze({
   ONLY_WITH_POSSESSIVE: "matches only with a possessive",
 
   afKarma: (n: number): string => `AF karma ${fmtInt(n)}`,
+  /** Compact post line under a `user` filter: the filtered person is a coauthor; `primary` is the primary author as already printed. */
+  coauthorOf: (primary: string): string => `coauthor; primary ${primary}`,
   curated: (day: string): string => `curated ${day}`,
   /** `rank` is the 1-based rank (`reviewRanking + 1`, already added by `domain/status`), over the whole year's winners. */
   bestOf: (year: number, category: string, rank: number): string => `Best of LessWrong ${year} (${category}, #${rank} of the year)`,
@@ -302,4 +304,9 @@ export const CUT_IN_CODE = "(cut inside a code block)";
 /** The end of a comment body cut in a list (`list_comments`, `get_user`, `get_feed`). */
 export function listCutMarker(commentId: string): string {
   return `[… cut; full text: get_comments {comment: "${commentId}"}]`;
+}
+
+/** The one line a reply with compact post records prints, once, so every listed post can be cited without another call. */
+export function postLinksLine(): string {
+  return "Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)";
 }

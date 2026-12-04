@@ -18,6 +18,7 @@ import type {
 } from "../types";
 import { estimateTokens, sliceText } from "./budget";
 import { FLAG, fmtInt, listCutMarker } from "./messages";
+import { NameRegistry, shortable, type Named } from "./names";
 import { inQuotes, SEP } from "../text/format";
 
 const NEWLINE_CODE = 0x0a;
@@ -184,6 +185,98 @@ export function postLine(r: PostRecord, opts: PostLineOpts = {}): string {
     if (excerpt !== "") lines.push(`${indent}> ${excerpt}`);
   }
   return lines.join("\n");
+}
+
+/** A compact post line shows at most this many authors (then `+N`) and tags. */
+const COMPACT_AUTHORS = 3;
+const COMPACT_TAGS = 3;
+/** Status flags the compact line leaves out: the front-page state is noise in a list. */
+const COMPACT_DROPPED = new Set<string>([FLAG.FRONTPAGE, FLAG.NOT_FRONTPAGED, FLAG.PINNED]);
+
+export interface CompactOpts {
+  /** Print the `> <excerpt>` line, when the record has an excerpt. */
+  excerpt?: boolean;
+  /** A search snippet, printed as `snippet: "…"` on its own line. */
+  snippet?: string;
+  /** Under a tag filter, that tag prints its relevance after its name, and stays among the tags shown. */
+  filterTagSlug?: string;
+  /** Under a user filter: the only author prints no author field; a coauthor prints `coauthor; primary <primary>`. */
+  filterUserId?: string;
+  /** Replaces the bullet `• `; the excerpt and snippet lines are indented two spaces more than the prefix's leading spaces. */
+  prefix?: string;
+}
+
+/**
+ * An entity named inside a compact line: full labelled form on first mention (and registered), the quoted name alone after.
+ * A name that prints empty or cut is never shortened and never registered.
+ */
+function mention(names: NameRegistry, kind: Named["kind"], id: string, rawName: string, full: (name: string) => string, short: (name: string) => string): { text: string; names: NameRegistry } {
+  const printed = oneLine(rawName, CONFIG.render.caps.name);
+  if (printed === "" || printed.endsWith("…") || !shortable(printed)) return { text: full(printed), names };
+  const n: Named = { kind, id, name: printed };
+  if (names.canShorten(n)) return { text: short(printed), names };
+  return { text: full(printed), names: names.introduce(n) };
+}
+
+function compactPerson(p: Person, names: NameRegistry): { text: string; names: NameRegistry } {
+  if (p.kind === "none") return { text: personText(p), names };
+  return mention(names, "user", p.id, p.name, (n) => `${inQuotes(n)} (${identOf(p)})`, inQuotes);
+}
+
+/**
+ * The post as one line for lists of many posts (spec §1): title, up to 3 authors and `+N`, post_id, date, karma with votes,
+ * `~N comments`, AF field, status flags except front-page state and `pinned on front page`, the top 3 tags; then the optional
+ * excerpt and snippet lines. Names print in full once per page (`names`), short after; the returned registry carries them on.
+ */
+export function compactPostLine(r: PostRecord, names: NameRegistry, opts: CompactOpts = {}): { text: string; names: NameRegistry } {
+  const prefix = opts.prefix ?? "• ";
+  const indent = " ".repeat(/^ */.exec(prefix)![0].length + 2);
+  let reg = names;
+  let head = `${prefix}${titleText(r.title)}`;
+
+  const filtered = opts.filterUserId === undefined ? -1 : r.authors.findIndex((a) => a.kind === "user" && a.id === opts.filterUserId);
+  if (filtered > 0) {
+    const primary = compactPerson(r.authors[0]!, reg);
+    reg = primary.names;
+    head += ` — ${FLAG.coauthorOf(primary.text)}`;
+  } else if (!(filtered === 0 && r.authors.length === 1) && r.authors.length > 0) {
+    const shown: string[] = [];
+    for (const a of r.authors.slice(0, COMPACT_AUTHORS)) {
+      const m = compactPerson(a, reg);
+      reg = m.names;
+      shown.push(m.text);
+    }
+    const rest = r.authors.length - COMPACT_AUTHORS;
+    head += ` — ${shown.join(", ")}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
+  }
+
+  const af = r.af ? (r.afKarma === null ? FLAG.AF : FLAG.afKarma(r.afKarma)) : FLAG.LW_ONLY;
+  const facts = [
+    head, `post_id ${r.id}`, day(r.postedAt), `karma ${fmtInt(r.karma)} (${counted(r.votes, "vote")})`,
+    `~${counted(r.commentCount, "comment")}`, af, ...statusTexts(r.status).filter((f) => !COMPACT_DROPPED.has(f)),
+  ];
+
+  const top = r.tags.slice(0, COMPACT_TAGS);
+  const pinned = opts.filterTagSlug === undefined ? undefined : r.tags.find((t) => t.tag.slug === opts.filterTagSlug);
+  if (pinned !== undefined && !top.includes(pinned)) top[COMPACT_TAGS - 1] = pinned;
+  if (top.length > 0) {
+    const shown: string[] = [];
+    for (const { tag, relevance } of top) {
+      const num = tag.slug === opts.filterTagSlug ? ` ${fmtInt(relevance)}` : "";
+      const m = mention(reg, "tag", tag.id, tag.name, (n) => `${inQuotes(n)}${num} (tag_slug ${tag.slug})`, (n) => `${inQuotes(n)}${num}`);
+      reg = m.names;
+      shown.push(m.text);
+    }
+    facts.push(`tags ${shown.join(", ")}`);
+  }
+
+  const lines = [facts.join(SEP)];
+  if (opts.excerpt && r.excerpt !== undefined) {
+    const excerpt = oneLine(r.excerpt, CONFIG.render.excerptChars);
+    if (excerpt !== "") lines.push(`${indent}> ${excerpt}`);
+  }
+  if (opts.snippet !== undefined) lines.push(`${indent}${snippetText(opts.snippet)}`);
+  return { text: lines.join("\n"), names: reg };
 }
 
 // ---------- comments
