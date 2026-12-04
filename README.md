@@ -159,12 +159,12 @@ What you can look up, which tool gives it, and what is missing or partial (the r
 | Agreement scores | every comment record; `get_comments` signals and `contested` sort; `get_reactions` | agreement on posts (not collected) |
 | Reactions | net summaries on post and comment records; `get_comments` signals and cruxes; `get_reactions` (who, quotes; also on wiki pages and lenses) | current reactor karma |
 | Curated status | `curated <date>` on every post; `list_posts curated_only` and `sort=curated_date`; `get_feed this_week`; `list_sequences curated_only` | — |
-| Frontpage status | `frontpage` / `not frontpaged` and `pinned on front page` on every post; `list_posts frontpage_only`; `get_feed frontpage` (labelled approximation) | the exact home page |
+| Frontpage status | `frontpage` / `not frontpaged` and `pinned on front page` in full post records (`get_post`, `find`'s best match; compact records leave them out); `list_posts frontpage_only`; `get_feed frontpage` (labelled approximation) | the exact home page |
 | Best of LessWrong / Annual Review | flag on records; `get_feed best_of`; `get_post` (review results and the post's review comments); `review (<year>)` flags on comments | a whole review year's comments as one list |
 | Recent activity | `get_feed recent_discussion`, `popular_comments`, `quick_takes`, `this_week`, `wiki_activity`, `dialogues`, `spotlight`; `list_posts sort=new` and `sort=active` (the site's "Recent Comments" order); `list_comments sort=new`; `get_user` latest sections | "last activity" from drifting fields (computed instead) |
 | Feeds | `get_feed` (9 feeds, all paged) | login-only feeds; RSS |
 | Search | `search` (5 kinds, phrases, exclusions, filters, sorts per kind); `find`; `list_posts query=`; `first_use` | synonyms; semantic search; deep paging; sequences by author (via `list_sequences`) |
-| Alignment Forum | `AF`/`LW only` on every post, comment and sequence and every reference to one; AF karma and AF comment counts; `af_only` as a pure filter on every tool that lists posts, comments or sequences; `af_top`; AF links | "when it moved to AF" |
+| Alignment Forum | `AF`/`LW only` on every post, comment and sequence and every reference to one; AF karma on post records; AF comment counts in full post records only; `af_only` as a pure filter on every tool that lists posts, comments or sequences; `af_top`; AF links | "when it moved to AF" |
 
 ## What it does not offer
 
