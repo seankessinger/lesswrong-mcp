@@ -42,4 +42,7 @@ restored in short form: a form with punctuation kept inside a word or accents is
 writers use ASCII spellings ("Godel"): give them as forms (the latter changes which forms are chosen on the first call). They
 are no longer listed as cuts in description-cuts.md. Descriptions total 5,982 tokens (limit 6,000).
 
-Q4 re-run result with the fixed description: **PENDING (to be filled in after the re-run; expected: no hyphenated duplicate forms)**
+Q4 re-run result with the fixed description (two fresh Sonnet subagents, new tool list from commit 6566c1e):
+- run a: first_use {forms: ["mesa-optimizer", "mesa-optimizers", "mesa-optimizer's", "mesa-optimization"]} → get_history {post: RloIntroduction01, phrases: ["mesa-optimizer", "mesa optimizers"]}. Reason: "hyphens as spaces, so mesa-optimizer and mesa optimizer are one form".
+- run b: first_use {forms: ["mesa-optimizer", "mesa-optimizers", "mesa-optimizer's"]} → get_history {post: RloIntroduction01, phrases: same 3}. Reason: "Hyphens and spaces count as the same form".
+- Verdict: fixed. Neither run spends a form slot on a hyphen/space duplicate; both now match v1.0.0's behaviour.
