@@ -1,7 +1,7 @@
 // test/render/records.posts.test.ts
 import { describe, expect, it } from "vitest";
 import {
-  afBlock, agreementText, commentBlock, commentHeader, commentRefText, outlineLine, parentText, personText, placeText,
+  afBlock, agreementText, commentBlock, commentHeader, commentHeaderNamed, commentRefText, outlineLine, parentText, personText, placeText,
   compactPostLine, postLine, postRefText, quote, seqRefText, statusTexts, tagRefText, threadHeader,
 } from "../../src/render/records";
 import { sliceText } from "../../src/render/budget";
@@ -409,6 +409,43 @@ describe("thread header and outline line (¶3.8.1)", () => {
     expect(outlineLine({ ...rt, thread: { ...rt.thread, root: { ...rt.thread.root, c: { ...r12, body: longBody } } } }, false).endsWith(` · "${oneLine(longBody, 60)}"`)).toBe(true);
     expect(outlineLine({ ...rt, thread: { ...rt.thread, root: { ...rt.thread.root, c: { ...r12, body: undefined } } } }, false).endsWith(" · 2022-06-08")).toBe(true);
     expect(outlineLine({ label: "T1", rank: 1, thread: thread() }, true)).toContain(" · karma 299 · AF karma 87 · 18 comments · ");
+  });
+  it("spec §5: with its root right below, the header keeps only the thread's own facts", () => {
+    expect(threadHeader({ label: "T1", rank: 1, thread: thread() }, true, { rootBelow: true }))
+      .toBe("## T1 · 18 comments · 7 people · contested 4 · newest 2022-07-01");
+    expect(threadHeader({ label: "T2", rank: 2, thread: thread({ size: 1, participants: 1, contested: 0 }) }, true, { rootBelow: true }))
+      .toBe("## T2 · 1 comment · 1 person · newest 2022-07-01");
+    expect(threadHeader({ label: "T1", rank: 1, thread: thread() }, true, { rootBelow: false })).toContain(' · root by "paulfchristiano" (user_slug paulfchristiano) · ');
+  });
+  it("spec §4: the outline line names a root author short only once the registry introduced them, and never a masked one", () => {
+    const rt: RankedThread = { label: "T2", rank: 2, thread: thread({ contested: 0 }) };
+    const paul = { kind: "user" as const, id: root.author.kind === "user" ? root.author.id : "", name: "paulfchristiano" };
+    expect(outlineLine(rt, true, NameRegistry.empty())).toContain('T2 · "paulfchristiano" (user_slug paulfchristiano) · comment_id ');
+    expect(outlineLine(rt, true, NameRegistry.empty().seen(paul))).toContain("(user_slug paulfchristiano)");
+    expect(outlineLine(rt, true, NameRegistry.empty().introduce(paul))).toMatch(/^T2 · "paulfchristiano" · comment_id /);
+    // Another person of the same name printed on the page: both print in full.
+    expect(outlineLine(rt, true, NameRegistry.empty().introduce(paul).seen({ ...paul, id: "otherPaul00000001" }))).toContain("(user_slug paulfchristiano)");
+  });
+  it("spec §4: a comment header prints its author in full once, by name after; a parent's author too", () => {
+    const c = comment({ parent: undefined });
+    const first = commentHeaderNamed(c, { form: "thread", label: "T1" }, NameRegistry.empty());
+    expect(first.text).toMatch(/^▶ T1 · "paulfchristiano" \(user_slug paulfchristiano\) · /);
+    const again = commentHeaderNamed(c, { form: "thread", label: "T1.1" }, first.names);
+    expect(again.text).toMatch(/^▶ T1\.1 · "paulfchristiano" · /);
+    expect(commentHeader(c, { form: "thread", label: "T1.1" })).toMatch(/^▶ T1\.1 · "paulfchristiano" \(user_slug /);
+    // List form: the parent's author once in full, then `reply to "<Name>" (comment_id …, AF)`; a masked parent is never keyed.
+    const reply = comment({ id: "replyToEy00000001", author: NO_SLUG, parent: { kind: "comment", id: "parentByEy0000001", af: true, author: EY } });
+    const one = commentHeaderNamed(reply, { form: "list" }, NameRegistry.empty());
+    expect(one.text).toContain('reply to "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, comment_id parentByEy0000001, AF)');
+    expect(commentHeaderNamed(reply, { form: "list" }, one.names).text).toContain('reply to "Eliezer Yudkowsky" (comment_id parentByEy0000001, AF)');
+    const masked = comment({ parent: { kind: "comment", id: "parentByAnon00001", af: false, author: ANON } });
+    expect(commentHeaderNamed(masked, { form: "list" }, one.names).text).toContain("reply to a comment whose author is not publicly visible (comment_id parentByAnon00001, LW only)");
+  });
+  it("spec §5: under a user filter the list form leaves out an author who is that user (by id)", () => {
+    const c = comment();
+    const id = c.author.kind === "user" ? c.author.id : "";
+    expect(commentHeader(c, { form: "list", filterUserId: id }).split("\n")[0]).toMatch(/^▶ \d{4}-\d\d-\d\d \d\d:\d\dZ · karma /);
+    expect(commentHeader(c, { form: "list", filterUserId: "someoneElse000001" })).toMatch(/^▶ "paulfchristiano" \(user_slug /);
   });
   it("Q79 the opening of the root is one line even when the body has line breaks", () => {
     const r = comment({ body: "Line one\r\nLine two\u{2028}Line three" });

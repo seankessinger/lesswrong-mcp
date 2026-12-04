@@ -868,3 +868,54 @@ describe("list_comments af_only: a hidden comment after a page's only row", () =
     expect(bad).toEqual([]);
   });
 });
+
+describe("list_comments: names once per page (spec §4) and the filtered user left out (spec §5)", () => {
+  it("under user, no comment header names the filtered user; the Request line names them with ids", async () => {
+    const { listCommentsUserFilter } = await import("../support/tokenFixtures");
+    const h = createHarness({ families: FAMILIES, extra: listCommentsUserFilter() });
+    const out = (await h.call("list_comments", { user: "tc-filter-user" })).text;
+    expect(out).toContain('user → "Filter User" (user_slug tc-filter-user, user_id tcFilterUser00001');
+    const headers = out.split("\n").filter((l) => l.startsWith("▶ "));
+    expect(headers).toHaveLength(8);
+    for (const l of headers) expect(l).not.toContain("Filter User");
+    expect(headers[0]).toBe("▶ 2026-10-08 10:00Z · karma 9 (4 votes) · LW only · comment_id tcFilterCmnt00001");
+    expectClean(h);
+  });
+
+  it("under user, another person (the parent's author) prints in full once, then by name", async () => {
+    const parent = (n: number) => rawCommentRef({ _id: `ParentByPaul${String(n).padStart(5, "0")}`, af: true, user: rawUserRefPaul(), userId: "paulfchristianoId" });
+    const rows = [1, 2, 3].map((n) => rawCommentList({
+      _id: `ReplyByCommenter${n}`, postedAt: `2026-10-1${n}T09:00:00.000Z`, userId: SAMPLE_COMMENTER._id, user: SAMPLE_COMMENTER, af: false,
+      parentCommentId: parent(n)._id, parentComment: parent(n),
+    })).reverse();
+    const h = createHarness({ families: FAMILIES, extra: [
+      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: SAMPLE_COMMENTER._id, sortBy: "new" }, limit: 20 }, { results: rows, totalCount: 3 }, "test"),
+    ] });
+    const out = (await h.call("list_comments", { user: SAMPLE_COMMENTER.slug })).text;
+    const places = out.split("\n").filter((l) => l.includes("reply to "));
+    expect(places).toHaveLength(3);
+    expect(places[0]).toContain('reply to "paulfchristiano" (user_slug paulfchristiano, comment_id ParentByPaul00003, AF)');
+    expect(places[1]).toContain('reply to "paulfchristiano" (comment_id ParentByPaul00002, AF)');
+    expect(places[2]).toContain('reply to "paulfchristiano" (comment_id ParentByPaul00001, AF)');
+    expectClean(h);
+  });
+
+  it("site-wide, a person's later comments name them by name only; the first prints them in full", async () => {
+    const rows = Array.from({ length: 3 }, (_, i) => rawCommentList({
+      _id: `TopMarch${String(i).padStart(9, "0")}`, postedAt: `2024-03-1${i}T00:00:00.000Z`, baseScore: 100 - i,
+      post: rawPostRef({ _id: "uMQ3cqWDPHhjtiesc" }), postId: "uMQ3cqWDPHhjtiesc",
+    }));
+    const page = gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "top", ...MARCH }, limit: 20 }, { results: rows }, "§9.4");
+    const h = createHarness({ families: FAMILIES, extra: [page] });
+    const out = (await h.call("list_comments", { sort: "top", date_from: "2024-03-01", date_to: "2024-03-31" })).text;
+    const headers = out.split("\n").filter((l) => l.startsWith("▶ "));
+    expect(headers[0]).toMatch(/^▶ "Sample Author" \(user_slug sample-author\) · /);
+    expect(headers[1]).toMatch(/^▶ "Sample Author" · /);
+    expect(headers[2]).toMatch(/^▶ "Sample Author" · /);
+    expectClean(h);
+  });
+});
+
+function rawUserRefPaul() {
+  return { _id: "paulfchristianoId", slug: "paulfchristiano", displayName: "paulfchristiano", deleted: false, deleteContent: false };
+}

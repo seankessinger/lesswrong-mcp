@@ -444,14 +444,14 @@ Counted: 6 publicly visible comments in 3 threads, 4 people (site counter ~717)
 AF only: 3 AF comments counted in 2 threads kept whole (site counter ~145 AF comments)
 Disagreement signals:
 Marked as crux: T1 (comment_id rootPaul000000001, crux 1, AF karma 87)
-## T1 · root by "paulfchristiano" (user_slug paulfchristiano) · comment_id rootPaul000000001 · karma 299 · AF karma 87 · 3 comments · 2 people · newest 2022-06-21
+## T1 · 3 comments · 2 people · newest 2022-06-21
 ▶ T1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299 (120 votes) · agreement +45 (30 agreement votes) · AF karma 87 · reacts: crux 1 · comment_id rootPaul000000001
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
-## T2 · root by "Ann" (user_slug ann) · comment_id rootAnn0000000001 · karma 50 · AF karma 20 · 1 comment · 1 person · newest 2022-06-06
+## T2 · 1 comment · 1 person · newest 2022-06-06
 ▶ T2 · "Ann" (user_slug ann) · 2022-06-06 08:00Z · karma 50 (20 votes) · AF karma 20 · comment_id rootAnn0000000001
 > Ann's root comment.
 End of results.",
@@ -480,12 +480,12 @@ Request: comment → comment_id replyPaul00000001 (AF) by "paulfchristiano" (use
 Notes: 'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score. Labels such as T3.1 are positions in this result and change with sort and filters; refer to comments by comment_id.
 Post: AF · https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities · comments not on AF are marked "not on AF"
 thread 1 of 3 by top
-## T1 · root by "paulfchristiano" (user_slug paulfchristiano) · comment_id rootPaul000000001 · karma 299 · AF karma 87 · 3 comments · 2 people · newest 2022-06-21
+## T1 · 3 comments · 2 people · newest 2022-06-21
 ▶ T1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299 (120 votes) · agreement +45 (30 agreement votes) · AF karma 87 · reacts: crux 1 · comment_id rootPaul000000001
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ ◆ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ ◆ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
 End of results.",
 }
@@ -510,12 +510,12 @@ Reply map for "paulfchristiano" (user_slug paulfchristiano):
   ★ comment_id rootPaul000000001 (T1 · 2022-06-19 · AF karma 87 · "Paul's root comment about takeoff."):
      ↳ T1.1 · "Carol" (user_slug carol) · comment_id replyC00000000001 · not on AF · replied back: yes (comment_id replyPaul00000001)
   ★ comment_id replyPaul00000001 (T1.1.1 · 2022-06-21 · AF karma 12 · "Paul replies back."): no direct replies
-## T1 · root by "paulfchristiano" (user_slug paulfchristiano) · comment_id rootPaul000000001 · karma 299 · AF karma 87 · 3 comments · 2 people · newest 2022-06-21
+## T1 · 3 comments · 2 people · newest 2022-06-21
 ▶ ★ T1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299 (120 votes) · agreement +45 (30 agreement votes) · AF karma 87 · reacts: crux 1 · comment_id rootPaul000000001
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ ◆ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ ◆ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
 End of results.",
 }
@@ -533,20 +533,20 @@ Counted: 6 publicly visible comments in 3 threads, 4 people (site counter ~717)
 Disagreement signals:
   - T1 · "Bob" (user_slug bob) · comment_id rootBob0000000001 · karma 8 · not on AF · disagree 3 · > "Bob's contrarian take."
 Marked as crux: T2 (comment_id rootPaul000000001, crux 1, AF karma 87)
-## T1 · root by "Bob" (user_slug bob) · comment_id rootBob0000000001 · karma 8 · not on AF · 2 comments · 2 people · contested 3 · newest 2022-06-08
+## T1 · 2 comments · 2 people · contested 3 · newest 2022-06-08
 ▶ T1 · "Bob" (user_slug bob) · 2022-06-07 08:00Z · karma 8 (3 votes) · not on AF · reacts: disagree 3 · comment_id rootBob0000000001
 > Bob's contrarian take.
 ▶ T1.1 · "Ann" (user_slug ann) · 2022-06-08 08:00Z · karma 2 (1 vote) · not on AF · parent comment not shown · comment_id orphanReply000001
 > An orphaned reply.
-## T2 · root by "paulfchristiano" (user_slug paulfchristiano) · comment_id rootPaul000000001 · karma 299 · AF karma 87 · 3 comments · 2 people · newest 2022-06-21
+## T2 · 3 comments · 2 people · newest 2022-06-21
 ▶ T2 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299 (120 votes) · agreement +45 (30 agreement votes) · AF karma 87 · reacts: crux 1 · comment_id rootPaul000000001
 > Paul's root comment about takeoff.
 ▶ T2.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ T2.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ T2.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
-## T3 · root by "Ann" (user_slug ann) · comment_id rootAnn0000000001 · karma 50 · AF karma 20 · 1 comment · 1 person · newest 2022-06-06
-▶ T3 · "Ann" (user_slug ann) · 2022-06-06 08:00Z · karma 50 (20 votes) · AF karma 20 · comment_id rootAnn0000000001
+## T3 · 1 comment · 1 person · newest 2022-06-06
+▶ T3 · "Ann" · 2022-06-06 08:00Z · karma 50 (20 votes) · AF karma 20 · comment_id rootAnn0000000001
 > Ann's root comment.
 End of results.",
 }
@@ -592,54 +592,56 @@ Disagreement signals:
   - T21 · "Writer Five" (user_slug tc-writer-5) · comment_id tcThread000000020 · karma 20 · agreement −2 (4 agreement votes) · not on AF · disagree 3 · agreement disputed · agreement split · > "Invented remark number 21: a short paragraph of plain words that stands in for a real comment, long…"
   - T20 · "Writer Four" (user_slug tc-writer-4) · comment_id tcThread000000019 · karma 21 · agreement −2 (4 agreement votes) · not on AF · disagree 3 · agreement disputed · agreement split · > "Invented remark number 20: a short paragraph of plain words that stands in for a real comment, long…"
 (continued with the cursor)
-## T1 · root by "Writer One" (user_slug tc-writer-1) · comment_id tcThread000000000 · karma 40 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-01
+## T1 · 1 comment · 1 person · contested 5 · newest 2023-05-01
 ▶ T1 · "Writer One" (user_slug tc-writer-1) · 2023-05-01 10:00Z · karma 40 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000000
 > Invented remark number 1: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T2 · root by "Writer Two" (user_slug tc-writer-2) · comment_id tcThread000000001 · karma 39 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-02
+## T2 · 1 comment · 1 person · contested 5 · newest 2023-05-02
 ▶ T2 · "Writer Two" (user_slug tc-writer-2) · 2023-05-02 10:00Z · karma 39 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000001
 > Invented remark number 2: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T3 · root by "Writer Three" (user_slug tc-writer-3) · comment_id tcThread000000002 · karma 38 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-03
+## T3 · 1 comment · 1 person · contested 5 · newest 2023-05-03
 ▶ T3 · "Writer Three" (user_slug tc-writer-3) · 2023-05-03 10:00Z · karma 38 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000002
 > Invented remark number 3: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T4 · root by "Writer Four" (user_slug tc-writer-4) · comment_id tcThread000000003 · karma 37 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-04
+## T4 · 1 comment · 1 person · contested 5 · newest 2023-05-04
 ▶ T4 · "Writer Four" (user_slug tc-writer-4) · 2023-05-04 10:00Z · karma 37 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000003
 > Invented remark number 4: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T5 · root by "Writer Five" (user_slug tc-writer-5) · comment_id tcThread000000004 · karma 36 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-05
+## T5 · 1 comment · 1 person · contested 5 · newest 2023-05-05
 ▶ T5 · "Writer Five" (user_slug tc-writer-5) · 2023-05-05 10:00Z · karma 36 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000004
 > Invented remark number 5: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T6 · root by "Writer Six" (user_slug tc-writer-6) · comment_id tcThread000000005 · karma 35 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-06
+## T6 · 1 comment · 1 person · contested 5 · newest 2023-05-06
 ▶ T6 · "Writer Six" (user_slug tc-writer-6) · 2023-05-06 10:00Z · karma 35 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000005
 > Invented remark number 6: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T7 · root by "Writer Seven" (user_slug tc-writer-7) · comment_id tcThread000000006 · karma 34 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-07
+## T7 · 1 comment · 1 person · contested 5 · newest 2023-05-07
 ▶ T7 · "Writer Seven" (user_slug tc-writer-7) · 2023-05-07 10:00Z · karma 34 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000006
 > Invented remark number 7: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T8 · root by "Writer Eight" (user_slug tc-writer-8) · comment_id tcThread000000007 · karma 33 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-08
+## T8 · 1 comment · 1 person · contested 5 · newest 2023-05-08
 ▶ T8 · "Writer Eight" (user_slug tc-writer-8) · 2023-05-08 10:00Z · karma 33 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000007
 > Invented remark number 8: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T9 · root by "Writer One" (user_slug tc-writer-1) · comment_id tcThread000000008 · karma 32 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-09
-▶ T9 · "Writer One" (user_slug tc-writer-1) · 2023-05-09 10:00Z · karma 32 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000008
+## T9 · 1 comment · 1 person · contested 5 · newest 2023-05-09
+▶ T9 · "Writer One" · 2023-05-09 10:00Z · karma 32 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000008
 > Invented remark number 9: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T10 · root by "Writer Two" (user_slug tc-writer-2) · comment_id tcThread000000009 · karma 31 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-10
-▶ T10 · "Writer Two" (user_slug tc-writer-2) · 2023-05-10 10:00Z · karma 31 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000009
+## T10 · 1 comment · 1 person · contested 5 · newest 2023-05-10
+▶ T10 · "Writer Two" · 2023-05-10 10:00Z · karma 31 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000009
 > Invented remark number 10: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
 Other threads (by top):
-T11 · "Writer Three" (user_slug tc-writer-3) · comment_id tcThread000000010 · karma 30 · not on AF · 1 comment · contested 5 · 2023-05-11 · "Invented remark number 11: a short paragraph of plain words…"
-T12 · "Writer Four" (user_slug tc-writer-4) · comment_id tcThread000000011 · karma 29 · not on AF · 1 comment · contested 5 · 2023-05-12 · "Invented remark number 12: a short paragraph of plain words…"
-T13 · "Writer Five" (user_slug tc-writer-5) · comment_id tcThread000000012 · karma 28 · not on AF · 1 comment · contested 5 · 2023-05-13 · "Invented remark number 13: a short paragraph of plain words…"
-T14 · "Writer Six" (user_slug tc-writer-6) · comment_id tcThread000000013 · karma 27 · not on AF · 1 comment · contested 5 · 2023-05-14 · "Invented remark number 14: a short paragraph of plain words…"
-T15 · "Writer Seven" (user_slug tc-writer-7) · comment_id tcThread000000014 · karma 26 · not on AF · 1 comment · contested 5 · 2023-05-15 · "Invented remark number 15: a short paragraph of plain words…"
-T16 · "Writer Eight" (user_slug tc-writer-8) · comment_id tcThread000000015 · karma 25 · not on AF · 1 comment · contested 5 · 2023-05-16 · "Invented remark number 16: a short paragraph of plain words…"
-T17 · "Writer One" (user_slug tc-writer-1) · comment_id tcThread000000016 · karma 24 · not on AF · 1 comment · contested 5 · 2023-05-17 · "Invented remark number 17: a short paragraph of plain words…"
-T18 · "Writer Two" (user_slug tc-writer-2) · comment_id tcThread000000017 · karma 23 · not on AF · 1 comment · contested 5 · 2023-05-18 · "Invented remark number 18: a short paragraph of plain words…"
-T19 · "Writer Three" (user_slug tc-writer-3) · comment_id tcThread000000018 · karma 22 · not on AF · 1 comment · contested 5 · 2023-05-19 · "Invented remark number 19: a short paragraph of plain words…"
-T20 · "Writer Four" (user_slug tc-writer-4) · comment_id tcThread000000019 · karma 21 · not on AF · 1 comment · contested 5 · 2023-05-20 · "Invented remark number 20: a short paragraph of plain words…"
-T21 · "Writer Five" (user_slug tc-writer-5) · comment_id tcThread000000020 · karma 20 · not on AF · 1 comment · contested 5 · 2023-05-21 · "Invented remark number 21: a short paragraph of plain words…"
-T22 · "Writer Six" (user_slug tc-writer-6) · comment_id tcThread000000021 · karma 19 · not on AF · 1 comment · contested 5 · 2023-05-22 · "Invented remark number 22: a short paragraph of plain words…"
-T23 · "Writer Seven" (user_slug tc-writer-7) · comment_id tcThread000000022 · karma 18 · not on AF · 1 comment · contested 5 · 2023-05-23 · "Invented remark number 23: a short paragraph of plain words…"
-T24 · "Writer Eight" (user_slug tc-writer-8) · comment_id tcThread000000023 · karma 17 · not on AF · 1 comment · contested 5 · 2023-05-24 · "Invented remark number 24: a short paragraph of plain words…"
-T25 · "Writer One" (user_slug tc-writer-1) · comment_id tcThread000000024 · karma 16 · not on AF · 1 comment · contested 5 · 2023-05-25 · "Invented remark number 25: a short paragraph of plain words…"
-T26 · "Writer Two" (user_slug tc-writer-2) · comment_id tcThread000000025 · karma 15 · not on AF · 1 comment · 2023-05-26 · "Invented remark number 26: a short paragraph of plain words…"
-and 14 more
+T11 · "Writer Three" · comment_id tcThread000000010 · karma 30 · not on AF · 1 comment · contested 5 · 2023-05-11 · "Invented remark number 11: a short paragraph of plain words…"
+T12 · "Writer Four" · comment_id tcThread000000011 · karma 29 · not on AF · 1 comment · contested 5 · 2023-05-12 · "Invented remark number 12: a short paragraph of plain words…"
+T13 · "Writer Five" · comment_id tcThread000000012 · karma 28 · not on AF · 1 comment · contested 5 · 2023-05-13 · "Invented remark number 13: a short paragraph of plain words…"
+T14 · "Writer Six" · comment_id tcThread000000013 · karma 27 · not on AF · 1 comment · contested 5 · 2023-05-14 · "Invented remark number 14: a short paragraph of plain words…"
+T15 · "Writer Seven" · comment_id tcThread000000014 · karma 26 · not on AF · 1 comment · contested 5 · 2023-05-15 · "Invented remark number 15: a short paragraph of plain words…"
+T16 · "Writer Eight" · comment_id tcThread000000015 · karma 25 · not on AF · 1 comment · contested 5 · 2023-05-16 · "Invented remark number 16: a short paragraph of plain words…"
+T17 · "Writer One" · comment_id tcThread000000016 · karma 24 · not on AF · 1 comment · contested 5 · 2023-05-17 · "Invented remark number 17: a short paragraph of plain words…"
+T18 · "Writer Two" · comment_id tcThread000000017 · karma 23 · not on AF · 1 comment · contested 5 · 2023-05-18 · "Invented remark number 18: a short paragraph of plain words…"
+T19 · "Writer Three" · comment_id tcThread000000018 · karma 22 · not on AF · 1 comment · contested 5 · 2023-05-19 · "Invented remark number 19: a short paragraph of plain words…"
+T20 · "Writer Four" · comment_id tcThread000000019 · karma 21 · not on AF · 1 comment · contested 5 · 2023-05-20 · "Invented remark number 20: a short paragraph of plain words…"
+T21 · "Writer Five" · comment_id tcThread000000020 · karma 20 · not on AF · 1 comment · contested 5 · 2023-05-21 · "Invented remark number 21: a short paragraph of plain words…"
+T22 · "Writer Six" · comment_id tcThread000000021 · karma 19 · not on AF · 1 comment · contested 5 · 2023-05-22 · "Invented remark number 22: a short paragraph of plain words…"
+T23 · "Writer Seven" · comment_id tcThread000000022 · karma 18 · not on AF · 1 comment · contested 5 · 2023-05-23 · "Invented remark number 23: a short paragraph of plain words…"
+T24 · "Writer Eight" · comment_id tcThread000000023 · karma 17 · not on AF · 1 comment · contested 5 · 2023-05-24 · "Invented remark number 24: a short paragraph of plain words…"
+T25 · "Writer One" · comment_id tcThread000000024 · karma 16 · not on AF · 1 comment · contested 5 · 2023-05-25 · "Invented remark number 25: a short paragraph of plain words…"
+T26 · "Writer Two" · comment_id tcThread000000025 · karma 15 · not on AF · 1 comment · 2023-05-26 · "Invented remark number 26: a short paragraph of plain words…"
+T27 · "Writer Three" · comment_id tcThread000000026 · karma 14 · not on AF · 1 comment · 2023-05-27 · "Invented remark number 27: a short paragraph of plain words…"
+T28 · "Writer Four" · comment_id tcThread000000027 · karma 13 · not on AF · 1 comment · 2023-05-28 · "Invented remark number 28: a short paragraph of plain words…"
+and 12 more
 More available: call get_comments with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: disagreement signals from line 7).",
 }
 `;
@@ -658,35 +660,35 @@ Disagreement signals:
   - T18 · "Writer Two" (user_slug tc-writer-2) · comment_id tcThread000000017 · karma 23 · agreement −2 (4 agreement votes) · not on AF · disagree 3 · agreement disputed · agreement split · > "Invented remark number 18: a short paragraph of plain words that stands in for a real comment, long…"
   - T17 · "Writer One" (user_slug tc-writer-1) · comment_id tcThread000000016 · karma 24 · agreement −2 (4 agreement votes) · not on AF · disagree 3 · agreement disputed · agreement split · > "Invented remark number 17: a short paragraph of plain words that stands in for a real comment, long…"
   - T16 · "Writer Eight" (user_slug tc-writer-8) · comment_id tcThread000000015 · karma 25 · agreement −2 (4 agreement votes) · not on AF · disagree 3 · agreement disputed · agreement split · > "Invented remark number 16: a short paragraph of plain words that stands in for a real comment, long…"
-## T11 · root by "Writer Three" (user_slug tc-writer-3) · comment_id tcThread000000010 · karma 30 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-11
+## T11 · 1 comment · 1 person · contested 5 · newest 2023-05-11
 ▶ T11 · "Writer Three" (user_slug tc-writer-3) · 2023-05-11 10:00Z · karma 30 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000010
 > Invented remark number 11: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T12 · root by "Writer Four" (user_slug tc-writer-4) · comment_id tcThread000000011 · karma 29 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-12
+## T12 · 1 comment · 1 person · contested 5 · newest 2023-05-12
 ▶ T12 · "Writer Four" (user_slug tc-writer-4) · 2023-05-12 10:00Z · karma 29 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000011
 > Invented remark number 12: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T13 · root by "Writer Five" (user_slug tc-writer-5) · comment_id tcThread000000012 · karma 28 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-13
+## T13 · 1 comment · 1 person · contested 5 · newest 2023-05-13
 ▶ T13 · "Writer Five" (user_slug tc-writer-5) · 2023-05-13 10:00Z · karma 28 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000012
 > Invented remark number 13: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T14 · root by "Writer Six" (user_slug tc-writer-6) · comment_id tcThread000000013 · karma 27 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-14
+## T14 · 1 comment · 1 person · contested 5 · newest 2023-05-14
 ▶ T14 · "Writer Six" (user_slug tc-writer-6) · 2023-05-14 10:00Z · karma 27 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000013
 > Invented remark number 14: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T15 · root by "Writer Seven" (user_slug tc-writer-7) · comment_id tcThread000000014 · karma 26 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-15
+## T15 · 1 comment · 1 person · contested 5 · newest 2023-05-15
 ▶ T15 · "Writer Seven" (user_slug tc-writer-7) · 2023-05-15 10:00Z · karma 26 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000014
 > Invented remark number 15: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T16 · root by "Writer Eight" (user_slug tc-writer-8) · comment_id tcThread000000015 · karma 25 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-16
+## T16 · 1 comment · 1 person · contested 5 · newest 2023-05-16
 ▶ T16 · "Writer Eight" (user_slug tc-writer-8) · 2023-05-16 10:00Z · karma 25 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000015
 > Invented remark number 16: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T17 · root by "Writer One" (user_slug tc-writer-1) · comment_id tcThread000000016 · karma 24 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-17
+## T17 · 1 comment · 1 person · contested 5 · newest 2023-05-17
 ▶ T17 · "Writer One" (user_slug tc-writer-1) · 2023-05-17 10:00Z · karma 24 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000016
 > Invented remark number 17: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T18 · root by "Writer Two" (user_slug tc-writer-2) · comment_id tcThread000000017 · karma 23 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-18
+## T18 · 1 comment · 1 person · contested 5 · newest 2023-05-18
 ▶ T18 · "Writer Two" (user_slug tc-writer-2) · 2023-05-18 10:00Z · karma 23 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000017
 > Invented remark number 18: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T19 · root by "Writer Three" (user_slug tc-writer-3) · comment_id tcThread000000018 · karma 22 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-19
-▶ T19 · "Writer Three" (user_slug tc-writer-3) · 2023-05-19 10:00Z · karma 22 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000018
+## T19 · 1 comment · 1 person · contested 5 · newest 2023-05-19
+▶ T19 · "Writer Three" · 2023-05-19 10:00Z · karma 22 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000018
 > Invented remark number 19: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
-## T20 · root by "Writer Four" (user_slug tc-writer-4) · comment_id tcThread000000019 · karma 21 · not on AF · 1 comment · 1 person · contested 5 · newest 2023-05-20
-▶ T20 · "Writer Four" (user_slug tc-writer-4) · 2023-05-20 10:00Z · karma 21 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000019
+## T20 · 1 comment · 1 person · contested 5 · newest 2023-05-20
+▶ T20 · "Writer Four" · 2023-05-20 10:00Z · karma 21 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000019
 > Invented remark number 20: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
 More available: call get_comments with cursor "c_FhcYGRobHB0eHyAhIiMkJQ" (next: threads 21–30).",
 }
@@ -740,12 +742,12 @@ Counted: 6 publicly visible comments in 3 threads, 4 people (site counter ~717)
 Disagreement signals:
   - T3 · "Bob" (user_slug bob) · comment_id rootBob0000000001 · karma 8 · not on AF · disagree 3 · > "Bob's contrarian take."
 Marked as crux: T1 (comment_id rootPaul000000001, crux 1, AF karma 87)
-## T1 · root by "paulfchristiano" (user_slug paulfchristiano) · comment_id rootPaul000000001 · karma 299 · AF karma 87 · 3 comments · 2 people · newest 2022-06-21
+## T1 · 3 comments · 2 people · newest 2022-06-21
 ▶ T1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299 (120 votes) · agreement +45 (30 agreement votes) · AF karma 87 · reacts: crux 1 · comment_id rootPaul000000001
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
 Other threads (by top):
 T2 · "Ann" (user_slug ann) · comment_id rootAnn0000000001 · karma 50 · AF karma 20 · 1 comment · 2022-06-06 · "Ann's root comment."
@@ -763,7 +765,7 @@ Position: threads 2–2 of 3
 Notes: Numbers marked ~ are the site's own counters and can differ from what is listed. 'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score. Labels such as T3.1 are positions in this result and change with sort and filters; refer to comments by comment_id.
 Post: AF (AF karma 156) · https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities · comments not on AF are marked "not on AF"
 Counted: 6 publicly visible comments in 3 threads, 4 people (site counter ~717)
-## T2 · root by "Ann" (user_slug ann) · comment_id rootAnn0000000001 · karma 50 · AF karma 20 · 1 comment · 1 person · newest 2022-06-06
+## T2 · 1 comment · 1 person · newest 2022-06-06
 ▶ T2 · "Ann" (user_slug ann) · 2022-06-06 08:00Z · karma 50 (20 votes) · AF karma 20 · comment_id rootAnn0000000001
 > Ann's root comment.
 More available: call get_comments with cursor "c_FhcYGRobHB0eHyAhIiMkJQ" (next: threads 3–3).",
@@ -782,20 +784,20 @@ Counted: 6 publicly visible comments in 3 threads, 4 people (site counter ~717)
 Disagreement signals:
   - T2 · "Bob" (user_slug bob) · comment_id rootBob0000000001 · karma 8 · not on AF · disagree 3 · > "Bob's contrarian take."
 Marked as crux: T1 (comment_id rootPaul000000001, crux 1, AF karma 87)
-## T1 · root by "paulfchristiano" (user_slug paulfchristiano) · comment_id rootPaul000000001 · karma 299 · AF karma 87 · 3 comments · 2 people · newest 2022-06-21
+## T1 · 3 comments · 2 people · newest 2022-06-21
 ▶ T1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299 (120 votes) · agreement +45 (30 agreement votes) · AF karma 87 · reacts: crux 1 · comment_id rootPaul000000001
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
-## T2 · root by "Bob" (user_slug bob) · comment_id rootBob0000000001 · karma 8 · not on AF · 2 comments · 2 people · contested 3 · newest 2022-06-08
+## T2 · 2 comments · 2 people · contested 3 · newest 2022-06-08
 ▶ T2 · "Bob" (user_slug bob) · 2022-06-07 08:00Z · karma 8 (3 votes) · not on AF · reacts: disagree 3 · comment_id rootBob0000000001
 > Bob's contrarian take.
 ▶ T2.1 · "Ann" (user_slug ann) · 2022-06-08 08:00Z · karma 2 (1 vote) · not on AF · parent comment not shown · comment_id orphanReply000001
 > An orphaned reply.
-## T3 · root by "Ann" (user_slug ann) · comment_id rootAnn0000000001 · karma 50 · AF karma 20 · 1 comment · 1 person · newest 2022-06-06
-▶ T3 · "Ann" (user_slug ann) · 2022-06-06 08:00Z · karma 50 (20 votes) · AF karma 20 · comment_id rootAnn0000000001
+## T3 · 1 comment · 1 person · newest 2022-06-06
+▶ T3 · "Ann" · 2022-06-06 08:00Z · karma 50 (20 votes) · AF karma 20 · comment_id rootAnn0000000001
 > Ann's root comment.
 End of results.",
 }
@@ -813,20 +815,20 @@ Counted: 6 publicly visible comments in 3 threads, 4 people (site counter ~717)
 Disagreement signals:
   - T3 · "Bob" (user_slug bob) · comment_id rootBob0000000001 · karma 8 · not on AF · disagree 3 · > "Bob's contrarian take."
 Marked as crux: T1 (comment_id rootPaul000000001, crux 1, AF karma 87)
-## T1 · root by "paulfchristiano" (user_slug paulfchristiano) · comment_id rootPaul000000001 · karma 299 · AF karma 87 · 3 comments · 2 people · newest 2022-06-21
+## T1 · 3 comments · 2 people · newest 2022-06-21
 ▶ T1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299 (120 votes) · agreement +45 (30 agreement votes) · AF karma 87 · reacts: crux 1 · comment_id rootPaul000000001
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
-## T2 · root by "Ann" (user_slug ann) · comment_id rootAnn0000000001 · karma 50 · AF karma 20 · 1 comment · 1 person · newest 2022-06-06
+## T2 · 1 comment · 1 person · newest 2022-06-06
 ▶ T2 · "Ann" (user_slug ann) · 2022-06-06 08:00Z · karma 50 (20 votes) · AF karma 20 · comment_id rootAnn0000000001
 > Ann's root comment.
-## T3 · root by "Bob" (user_slug bob) · comment_id rootBob0000000001 · karma 8 · not on AF · 2 comments · 2 people · contested 3 · newest 2022-06-08
+## T3 · 2 comments · 2 people · contested 3 · newest 2022-06-08
 ▶ T3 · "Bob" (user_slug bob) · 2022-06-07 08:00Z · karma 8 (3 votes) · not on AF · reacts: disagree 3 · comment_id rootBob0000000001
 > Bob's contrarian take.
-▶ T3.1 · "Ann" (user_slug ann) · 2022-06-08 08:00Z · karma 2 (1 vote) · not on AF · parent comment not shown · comment_id orphanReply000001
+▶ T3.1 · "Ann" · 2022-06-08 08:00Z · karma 2 (1 vote) · not on AF · parent comment not shown · comment_id orphanReply000001
 > An orphaned reply.
 End of results.",
 }
@@ -860,12 +862,12 @@ Reply map for "paulfchristiano" (user_slug paulfchristiano):
   ★ comment_id rootPaul000000001 (T1 · 2022-06-19 · AF karma 87 · "Paul's root comment about takeoff."):
      ↳ T1.1 · "Carol" (user_slug carol) · comment_id replyC00000000001 · not on AF · replied back: yes (comment_id replyPaul00000001)
   ★ comment_id replyPaul00000001 (T1.1.1 · 2022-06-21 · AF karma 12 · "Paul replies back."): no direct replies
-## T1 · root by "paulfchristiano" (user_slug paulfchristiano) · comment_id rootPaul000000001 · karma 299 · AF karma 87 · 3 comments · 2 people · newest 2022-06-21
+## T1 · 3 comments · 2 people · newest 2022-06-21
 ▶ ★ T1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299 (120 votes) · agreement +45 (30 agreement votes) · AF karma 87 · reacts: crux 1 · comment_id rootPaul000000001
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ ★ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ ★ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
 End of results.",
 }
@@ -883,7 +885,7 @@ Counted: 2 publicly visible comments in 1 thread, 2 people
 Disagreement signals:
 No reactions or agreement votes are recorded on this discussion; contested uses split karma votes and back-and-forth replies only.
 No disagreement signals were found. That does not show that nobody disagreed: read the threads.
-## T1 · root by "Ann" (user_slug ann) · comment_id interpTalk0000001 · karma 6 · 2 comments · 2 people · newest 2024-05-02
+## T1 · 2 comments · 2 people · newest 2024-05-02
 ▶ T1 · "Ann" (user_slug ann) · 2024-05-01 10:00Z · karma 6 (3 votes) · comment_id interpTalk0000001
 > Should this page cover probing?
 ▶ T1.1 · "Bob" (user_slug bob) · 2024-05-02 10:00Z · karma 3 (2 votes) · comment_id interpTalk0000002
@@ -3471,34 +3473,34 @@ exports[`golden outputs > golden list_comments person 1`] = `
 Request: user → "Sample Commenter" (user_slug sample-commenter, user_id sampleCommenter01, karma 170,469) · sort new (default) · limit 10 (default)
 Position: items 1–10
 Notes: 'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score.
-▶ "Sample Commenter" (user_slug sample-commenter) · 2026-10-19 14:02Z · karma 31 (12 votes) · agreement +6 (4 agreement votes) · AF karma 9 · comment_id LcAgiRuinComment1
+▶ 2026-10-19 14:02Z · karma 31 (12 votes) · agreement +6 (4 agreement votes) · AF karma 9 · comment_id LcAgiRuinComment1
   on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)
 > LcAgiRuinComment1 body.
-▶ "Sample Commenter" (user_slug sample-commenter) · 2026-10-18 10:00Z · karma 10 (5 votes) · LW only · comment_id LcReplyToPaul0001
+▶ 2026-10-18 10:00Z · karma 10 (5 votes) · LW only · comment_id LcReplyToPaul0001
   on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF) · reply to "paulfchristiano" (user_slug paulfchristiano, comment_id HRDoDnHv8bvoW7oPZ, AF)
 > LcReplyToPaul0001 body.
-▶ "Sample Commenter" (user_slug sample-commenter) · 2026-10-17 09:00Z · karma 10 (5 votes) · AF karma 5 · comment_id LcQuickTake000001
+▶ 2026-10-17 09:00Z · karma 10 (5 votes) · AF karma 5 · comment_id LcQuickTake000001
   quick take
 > LcQuickTake000001 body.
-▶ "Sample Commenter" (user_slug sample-commenter) · 2026-10-16 09:00Z · karma 10 (5 votes) · AF karma 5 · comment_id LcWikiDiscussion1
+▶ 2026-10-16 09:00Z · karma 10 (5 votes) · AF karma 5 · comment_id LcWikiDiscussion1
   on wiki page "AI" (tag_slug ai)
 > LcWikiDiscussion1 body.
-▶ "Sample Commenter" (user_slug sample-commenter) · 2026-10-13 21:00Z · karma 31 (12 votes) · agreement +6 (4 agreement votes) · AF karma 9 · comment_id LcPublicCmnt00001
+▶ 2026-10-13 21:00Z · karma 31 (12 votes) · agreement +6 (4 agreement votes) · AF karma 9 · comment_id LcPublicCmnt00001
   on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)
 > LcPublicCmnt00001 body.
-▶ "Sample Commenter" (user_slug sample-commenter) · 2026-10-13 15:00Z · karma 31 (12 votes) · agreement +6 (4 agreement votes) · AF karma 9 · comment_id LcPublicCmnt00002
+▶ 2026-10-13 15:00Z · karma 31 (12 votes) · agreement +6 (4 agreement votes) · AF karma 9 · comment_id LcPublicCmnt00002
   on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)
 > LcPublicCmnt00002 body.
-▶ "Sample Commenter" (user_slug sample-commenter) · 2026-10-13 09:00Z · karma 10 (5 votes) · AF karma 5 · comment_id LcReplyToDeleted1
+▶ 2026-10-13 09:00Z · karma 10 (5 votes) · AF karma 5 · comment_id LcReplyToDeleted1
   on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF) · parent comment not publicly visible
 > LcReplyToDeleted1 body.
-▶ "Sample Commenter" (user_slug sample-commenter) · 2026-10-12 09:00Z · karma 10 (5 votes) · AF karma 5 · comment_id LcReplyToPlaceho1
+▶ 2026-10-12 09:00Z · karma 10 (5 votes) · AF karma 5 · comment_id LcReplyToPlaceho1
   on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF) · reply to a comment placeholder (comment_id PlaceholderPar001)
 > LcReplyToPlaceho1 body.
-▶ "Sample Commenter" (user_slug sample-commenter) · 2026-10-11 09:00Z · karma 10 (5 votes) · AF karma 5 · comment_id LcReplyToAnonym01
+▶ 2026-10-11 09:00Z · karma 10 (5 votes) · AF karma 5 · comment_id LcReplyToAnonym01
   on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF) · reply to a comment whose author is not publicly visible (comment_id AnonymousParent01, LW only)
 > LcReplyToAnonym01 body.
-▶ "Sample Commenter" (user_slug sample-commenter) · 2026-10-09 09:00Z · karma hidden on this post · AF · comment_id LcHiddenKarma0001
+▶ 2026-10-09 09:00Z · karma hidden on this post · AF · comment_id LcHiddenKarma0001
   on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)
 > LcHiddenKarma0001 body.
 More available: call list_comments with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: items 11–20).",
@@ -3512,7 +3514,7 @@ exports[`golden outputs > golden list_comments person 2`] = `
 Request: user → "Sample Commenter" (user_slug sample-commenter, user_id sampleCommenter01, karma 170,469) · sort new (default) · limit 10 (default)
 Position: items 11–11
 Notes: 'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score.
-▶ "Sample Commenter" (user_slug sample-commenter) · 2026-10-08 09:00Z · karma 10 (5 votes) · AF karma 5 · comment_id LcReplyToUnrevw01
+▶ 2026-10-08 09:00Z · karma 10 (5 votes) · AF karma 5 · comment_id LcReplyToUnrevw01
   on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF) · parent comment not publicly visible
 > LcReplyToUnrevw01 body.
 End of results.",
@@ -3525,28 +3527,28 @@ exports[`golden outputs > golden list_comments user filter 1`] = `
   "text": "list_comments — comments by "Filter User"
 Request: user → "Filter User" (user_slug tc-filter-user, user_id tcFilterUser00001, karma 4,200) · sort new (default) · limit 10 (default)
 Position: items 1–8
-▶ "Filter User" (user_slug tc-filter-user) · 2026-10-08 10:00Z · karma 9 (4 votes) · LW only · comment_id tcFilterCmnt00001
+▶ 2026-10-08 10:00Z · karma 9 (4 votes) · LW only · comment_id tcFilterCmnt00001
   on "Lantern field note 1" (post_id tcFilterPost00001, LW only)
 > An invented comment, number 1.
-▶ "Filter User" (user_slug tc-filter-user) · 2026-10-07 10:00Z · karma 8 (4 votes) · LW only · comment_id tcFilterCmnt00002
+▶ 2026-10-07 10:00Z · karma 8 (4 votes) · LW only · comment_id tcFilterCmnt00002
   on "Lantern field note 2" (post_id tcFilterPost00002, LW only)
 > An invented comment, number 2.
-▶ "Filter User" (user_slug tc-filter-user) · 2026-10-06 10:00Z · karma 7 (4 votes) · LW only · comment_id tcFilterCmnt00003
+▶ 2026-10-06 10:00Z · karma 7 (4 votes) · LW only · comment_id tcFilterCmnt00003
   on "Lantern field note 1" (post_id tcFilterPost00001, LW only)
 > An invented comment, number 3.
-▶ "Filter User" (user_slug tc-filter-user) · 2026-10-05 10:00Z · karma 6 (4 votes) · LW only · comment_id tcFilterCmnt00004
+▶ 2026-10-05 10:00Z · karma 6 (4 votes) · LW only · comment_id tcFilterCmnt00004
   on "Lantern field note 2" (post_id tcFilterPost00002, LW only)
 > An invented comment, number 4.
-▶ "Filter User" (user_slug tc-filter-user) · 2026-10-04 10:00Z · karma 5 (4 votes) · LW only · comment_id tcFilterCmnt00005
+▶ 2026-10-04 10:00Z · karma 5 (4 votes) · LW only · comment_id tcFilterCmnt00005
   on "Lantern field note 1" (post_id tcFilterPost00001, LW only)
 > An invented comment, number 5.
-▶ "Filter User" (user_slug tc-filter-user) · 2026-10-03 10:00Z · karma 4 (4 votes) · LW only · comment_id tcFilterCmnt00006
+▶ 2026-10-03 10:00Z · karma 4 (4 votes) · LW only · comment_id tcFilterCmnt00006
   on "Lantern field note 2" (post_id tcFilterPost00002, LW only)
 > An invented comment, number 6.
-▶ "Filter User" (user_slug tc-filter-user) · 2026-10-02 10:00Z · karma 3 (4 votes) · LW only · comment_id tcFilterCmnt00007
+▶ 2026-10-02 10:00Z · karma 3 (4 votes) · LW only · comment_id tcFilterCmnt00007
   on "Lantern field note 1" (post_id tcFilterPost00001, LW only)
 > An invented comment, number 7.
-▶ "Filter User" (user_slug tc-filter-user) · 2026-10-01 10:00Z · karma 2 (4 votes) · LW only · comment_id tcFilterCmnt00008
+▶ 2026-10-01 10:00Z · karma 2 (4 votes) · LW only · comment_id tcFilterCmnt00008
   on "Lantern field note 2" (post_id tcFilterPost00002, LW only)
 > An invented comment, number 8.
 End of results.",

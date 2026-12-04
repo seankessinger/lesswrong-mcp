@@ -65,7 +65,11 @@ function visibleLines(text: string): Line[] {
   return out;
 }
 
-/** The items of a reply: an item's first line and its visible continuation lines (those that start with a space and start no item). */
+/**
+ * The items of a reply: an item's first line and its visible continuation lines (those that start with a space and start no item).
+ * A thread header with no id of its own (spec §5: its root comment's line follows and carries the root's author and id) is one item
+ * with that `▶` line.
+ */
 function itemBlocks(visible: readonly Line[], threadHeaders: boolean): Block[] {
   const starts = (line: string): boolean => ITEM_START.test(line) || (threadHeaders && THREAD_HEADER.test(line));
   const blocks: Block[] = [];
@@ -75,6 +79,8 @@ function itemBlocks(visible: readonly Line[], threadHeaders: boolean): Block[] {
     current = undefined;
   };
   for (const { text } of visible) {
+    const rootBelow = current !== undefined && current.lines.length === 1 && THREAD_HEADER.test(current.first) && !HAS_LABEL.test(stripQuoted(current.first));
+    if (rootBelow && text.startsWith("▶ ")) { current!.lines.push(text); continue; }
     if (starts(text)) { close(); current = { first: text, lines: [text] }; }
     else if (current && text.startsWith(" ")) current.lines.push(text);
     else close();

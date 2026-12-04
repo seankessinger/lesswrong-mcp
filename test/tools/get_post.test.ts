@@ -766,3 +766,55 @@ function rawPostRefOf(id: string, title: string) {
 function chapterPost(id: string, title: string, day: number) {
   return { ...rawPostRefOf(id, title), postedAt: `2015-03-1${day}T00:00:00.000Z` };
 }
+
+describe("get_post: debate turns name their authors once per page (spec §4)", () => {
+  const id = "debateNames000001";
+  const ann = rawUserRef({ _id: "annDebater0000001", slug: "ann-debater", displayName: "Ann Debater" });
+  const bob = rawUserRef({ _id: "bobDebater0000001", slug: "bob-debater", displayName: "Bob Debater" });
+  const words = (n: number, k: number) => Array.from({ length: k }, (_, i) => `Turn ${n} paragraph ${i + 1} has a few plain words in it.`).join("\n\n");
+  const turn = (n: number, who: typeof ann, k: number) => ({
+    ...rawCommentRef({ _id: `debNameTurn${pad(n, 6)}`, postId: id, af: false, debateResponse: true, userId: who._id, user: who, postedAt: `2023-09-06T1${n}:00:00.000Z` }),
+    contents: { markdown: words(n, k) },
+  });
+  const harness = () => createHarness({ families: FAMS, extra: [
+    gqlEntry({ root: "post", id }, { result: rawPostFull({ _id: id, title: "A debate of names", slug: "a-debate-of-names", debate: true, user: ann, userId: ann._id }) }, "test"),
+    gqlEntry({ root: "comments", view: "debateResponses", terms: { postId: id } }, { results: [turn(1, ann, 2), turn(2, bob, 2), turn(3, ann, 2), turn(4, bob, 120), turn(5, ann, 2), turn(6, bob, 2), turn(7, ann, 2)] }, "test"),
+  ] });
+  const turnLines = (page: string) => page.split("\n").filter((l) => l.startsWith("▶ turn "));
+
+  it("page 1: the first turn prints its author in full though the head names them; later turns by name only", async () => {
+    const h = harness();
+    const page = (await h.call("get_post", { post: id })).text;
+    const lines = turnLines(page);
+    expect(lines[0]).toMatch(/^▶ turn 1 · "Ann Debater" \(user_slug ann-debater\) · /);
+    expect(lines[1]).toMatch(/^▶ turn 2 · "Bob Debater" \(user_slug bob-debater\) · /);
+    expect(lines[2]).toMatch(/^▶ turn 3 · "Ann Debater" · /);
+    expect(lines[3]).toMatch(/^▶ turn 4 · "Bob Debater" · /);
+    expectClean(h);
+  });
+
+  it("a continuation page's first turn prints its author in full, its later turns by name once introduced", async () => {
+    const h = harness();
+    const pages = await allPages(h, { post: id }, 2000);
+    expect(pages.length).toBeGreaterThan(1);
+    for (const page of pages.slice(1)) {
+      const lines = turnLines(page);
+      if (lines.length === 0) continue;
+      expect(lines[0]).toMatch(/ \(user_slug (ann|bob)-debater\) · /);
+      // Each turn author is named in full on the page before any short mention.
+      const full = new Set<string>();
+      for (const l of lines) {
+        const m = /^▶ turn \d+ · "([^"]+)"( \(user_slug )?/.exec(l)!;
+        if (m[2] !== undefined) full.add(m[1]!);
+        else expect(full.has(m[1]!), l).toBe(true);
+      }
+    }
+    // The resumed turn's header keeps its full form, and introduces no one: Bob's next turn on that page prints in full again.
+    const resumed = pages.slice(1).find((p) => turnLines(p).length > 1 && turnLines(p)[0]!.startsWith("▶ turn 4 "));
+    expect(turnLines(resumed!)).toEqual([
+      expect.stringMatching(/^▶ turn 4 · "Bob Debater" \(user_slug bob-debater\) · /), expect.stringMatching(/^▶ turn 5 · "Ann Debater" \(user_slug ann-debater\) · /),
+      expect.stringMatching(/^▶ turn 6 · "Bob Debater" \(user_slug bob-debater\) · /), expect.stringMatching(/^▶ turn 7 · "Ann Debater" · /),
+    ]);
+    expectClean(h);
+  });
+});

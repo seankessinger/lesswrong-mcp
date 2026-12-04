@@ -7,7 +7,8 @@
 // `list`; only the page shown is hydrated by id, refilled from the next rows when a hydrated row is dropped. With `af_only`, the offset and keyset lists are scanned as light rows (500
 // per page, at most 3 pages) and only the kept ids are hydrated; a dropped hydrated row is not refilled, and the page counts the hidden ones. Every row the forum answers is re-checked here (trust but
 // verify): visibility, deleted placeholders, debate turns, the anonymity rule and every requested filter; only the
-// number dropped is debug-logged. No other list view is used.
+// number dropped is debug-logged. No other list view is used. People print once per page (spec §4); under `user` the person's own
+// comments print no author (spec §5), since the Request line names them with ids.
 import { z } from "zod";
 import { CONFIG } from "../config";
 import { parentOf, placeOf, toCommentRecord } from "../domain/comments";
@@ -25,7 +26,8 @@ import {
 import { FORUM_TEXT, P } from "../params/vocabulary";
 import { CAVEAT, DEPTH_HINT, emptyText, fmtInt, partialLine, SHORT_PAGE_NOTE } from "../render/messages";
 import { renderPage } from "../render/layout";
-import { commentBlock, personText } from "../render/records";
+import { namedItems } from "../render/names";
+import { commentBlock, commentBlockNamed, personText, type CommentOpts } from "../render/records";
 import { effectiveDate, isoMs, parseRange, requireWindow, toViewTerms } from "../text/dates";
 import type {
   CallContext, Consumed, CursorEntry, PageSpec, CursorState, DateRange, Footer, GqlOp, PageItem, RawCommentLight, RawCommentList, Resolved,
@@ -33,7 +35,7 @@ import type {
 } from "../types";
 import {
   checkContinuation, dateEchoes, givenArgs, isRecord, mint, nextText, openContinuation, periodText, positionText, reply,
-  resumedFrom, rowsOf, setting, CUT_ITEM_CHANGED, cutTail, resumesCut,
+  requestNames, resumedFrom, rowsOf, setting, CUT_ITEM_CHANGED, cutTail, resumesCut,
 } from "./common";
 import { aliasData } from "./loaders";
 import { inQuotes } from "../text/format";
@@ -551,10 +553,16 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   const headWith = (hidden: number): string[] => hidden === 0 ? head
     : [...head.slice(0, noteAt), `${fmtInt(hidden)} AF comment${hidden === 1 ? "" : "s"} read for this page ${hidden === 1 ? "is" : "are"} hidden from logged-out visitors and not shown.`, ...head.slice(noteAt)];
 
-  const texts = records.map((rec) => commentBlock(rec, { form: "list", bodyCapTokens: CONFIG.render.listCommentCapTokens }));
+  // Under `user` the person's own comments print no author (spec §5): the Request line names them with ids.
+  const opts: CommentOpts = { form: "list", bodyCapTokens: CONFIG.render.listCommentCapTokens, ...(plan.user !== undefined && { filterUserId: plan.user.id }) };
   // The cut comment resumes only when this page's first row is still the one that was cut (`resumesCut`); else it is shown whole.
-  const resumes = input.from !== undefined && texts[0] !== undefined && resumesCut(texts[0], input.from, input.tail);
-  if (input.from !== undefined && texts[0] !== undefined && !resumes) head.push(CUT_ITEM_CHANGED);
+  // The first row prints every name in full on every page (spec §4), so its text is the one the cursor's offset was taken in.
+  const first = records[0] === undefined ? undefined : commentBlock(records[0], opts);
+  const resumes = input.from !== undefined && first !== undefined && resumesCut(first, input.from, input.tail);
+  if (input.from !== undefined && first !== undefined && !resumes) head.push(CUT_ITEM_CHANGED);
+  // People print once per page (spec §4): later rows name them by name once an earlier whole row, or the Request line, has.
+  const texts = namedItems(records, (rec, names) => commentBlockNamed(rec, opts, names), { firstFull: true, resumed: resumes, seed: requestNames(plan.user) })
+    .map((it) => it.text);
   const items: PageItem[] = texts.map((text, j) => ({ text, ...(j === 0 && resumes && { from: input.from }) }));
   const position = records.length === 0 ? undefined : (c: Consumed): string => {
     const touched = Math.max(1, Math.min(c.items, records.length) + (c.sliceTo === undefined ? 0 : 1));

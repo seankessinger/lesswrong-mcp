@@ -16,7 +16,10 @@
 // a quarter of the page (its root, `↑ … N more ancestors`, its nearest ancestors), so the comment always reaches the page. With
 // `comment`, the comment chooses the thread: `user` only limits the reply map. A cached comment target its discussion does not
 // list is read again before it is shown alone. A deadline that passes once the forest has arrived ends the page `Stopped early`
-// with the forest cached.
+// with the forest cached. People print once per page (spec §4): the first item in full, later items by name once an earlier whole
+// item (or the Request line) printed them with their id; the outline shortens only names that items shown whole introduced; the
+// signals and the reply map always print in full and introduce nothing. A thread header whose root prints right below it drops what
+// the root's line repeats (spec §5); the header a page repeats when it resumes inside a thread keeps its full form.
 import { z } from "zod";
 import { CONFIG } from "../config";
 import { backAndForths, toCommentRecord } from "../domain/comments";
@@ -36,7 +39,11 @@ import { FORUM_TEXT, P } from "../params/vocabulary";
 import { Budget, lineUnits, UNITS_PER_TOKEN } from "../render/budget";
 import { renderPage } from "../render/layout";
 import { CAVEAT, driftNote, emptyText, FLAG, fmtInt, matchLine } from "../render/messages";
-import { agreementText, commentBlock, commentHeader, counted, outlineLine, parentText, personText, quote, threadHeader } from "../render/records";
+import { NameRegistry, namedItems, namedItemsWith, seenAll, type Named } from "../render/names";
+import {
+  agreementText, commentBlock, commentBlockNamed, commentHeaderNamed, counted, introduceAll, outlineLine, parentShown, personNames, personText, quote,
+  threadHeader, type Shown,
+} from "../render/records";
 import { day } from "../text/dates";
 import { foldForMatch, matchesText } from "../text/phrases";
 import { oneLine } from "../text/sanitize";
@@ -46,7 +53,7 @@ import type {
   Services, SortValue, StreamState, Thread, ToolDef, ToolOutput, TrailingBlock, TreeNode,
 } from "../types";
 import {
-  checkContinuation, givenArgs, isRecord, mint, nextText, openContinuation, positionText, reply, resumedFrom, setting,
+  checkContinuation, givenArgs, isRecord, mint, nextText, openContinuation, positionText, reply, requestNames, resumedFrom, setting,
 } from "./common";
 import { loadBodies, loadForest, type DiscussionSubject, type ForestCompanion } from "./loaders";
 import { inQuotes, SEP } from "../text/format";
@@ -696,10 +703,11 @@ const omittedAncestors = (n: number): string => `  ↑ … ${counted(n, "more an
  * chain that does not fit keeps its root and as many of the nearest ancestors as fit, the middle as `  ↑ … N more ancestors`; an
  * allowance of 0 leaves no line. Lines are built from the nearest ancestor up, only while they fit.
  */
-function upLines(s: Slot, labels: ReadonlyMap<string, string>, allowance: number): string[] {
+function upLines(s: Slot, labels: ReadonlyMap<string, string>, allowance: number): { lines: string[]; people: Person[] } {
   const path = ancestorsOf(s.rt.thread.nodes, s.node);
-  if (path.length === 0 || allowance <= 0) return [];
+  if (path.length === 0 || allowance <= 0) return { lines: [], people: [] };
   const line = (a: TreeNode): string => `  ↑ ${labels.get(a.c.id)}${SEP}${personText(a.c.author)}${SEP}comment_id ${a.c.id}`;
+  const of = (nodes: readonly TreeNode[], lines: string[]) => ({ lines, people: nodes.map((a) => a.c.author) });
   const room = allowance * UNITS_PER_TOKEN;
   const near: string[] = [];   // the nearest ancestors' lines that fit by themselves, farthest first
   const cost: number[] = [];   // cost[k]: the units of the k nearest lines
@@ -711,22 +719,32 @@ function upLines(s: Slot, labels: ReadonlyMap<string, string>, allowance: number
     near.unshift(l);
     cost.push(used);
   }
-  if (near.length === path.length) return near;
+  if (near.length === path.length) return of(path, near);
   const root = line(path[0]!);
-  if (path.length === 1) return [root]; // a root alone is the whole chain: nothing to leave out
+  if (path.length === 1) return of(path, [root]); // a root alone is the whole chain: nothing to leave out
   // At least one ancestor is left out; the root, the omission line and the nearest `kept` lines fit, or the root and the omission line alone.
   let kept = Math.min(near.length, path.length - 2);
   while (kept > 0 && lineUnits(root) + lineUnits(omittedAncestors(path.length - 1 - kept)) + cost[kept - 1]! > room) kept -= 1;
-  return [root, omittedAncestors(path.length - 1 - kept), ...near.slice(near.length - kept)];
+  return of([path[0]!, ...path.slice(path.length - kept)], [root, omittedAncestors(path.length - 1 - kept), ...near.slice(near.length - kept)]);
 }
 
+/** The people a full thread header names: its root's author, unless the root is a placeholder. */
+const headerPeople = (rt: RankedThread): Person[] => (rt.thread.root.c.placeholder === undefined ? [rt.thread.root.c.author] : []);
+
 /**
- * Paging: a page that begins inside a thread repeats its header, `(continued)`, and one line per ancestor of its first
- * comment, held to `allowance` tokens.
+ * Paging: a page that begins inside a thread repeats its header (in full: no root line follows it), `(continued)`, and one line
+ * per ancestor of its first comment, held to `allowance` tokens; with the people those lines name in full.
  */
-function leadOf(s: Slot, labels: ReadonlyMap<string, string>, postAf: boolean, allowance: number): string {
-  return [`${threadHeader(s.rt, postAf)} (continued)`, ...upLines(s, labels, allowance)].join("\n");
+function leadOf(s: Slot, labels: ReadonlyMap<string, string>, postAf: boolean, allowance: number): { text: string; people: Person[] } {
+  const up = upLines(s, labels, allowance);
+  return { text: [`${threadHeader(s.rt, postAf)} (continued)`, ...up.lines].join("\n"), people: [...headerPeople(s.rt), ...up.people] };
 }
+
+/** The labelled names `people` print in full (`personText`), introduced (they are full forms in an item); masked people are never keyed. */
+const introducePeople = (names: NameRegistry, people: readonly Person[]): NameRegistry => introduceAll(names, people.flatMap(personNames));
+
+/** The person a caller-made `reply to a debate turn by "…"` flag names without an id: seen, so no namesake prints short beside it. */
+const flagPeople = (node: TreeNode): Named[] => (node.debateReplyTo === undefined ? [] : personNames(node.debateReplyTo));
 
 /**
  * The `↑` allowances of a page's first item: `text` for the text it prints, which a cut comment resumes in (so a continuation
@@ -747,25 +765,59 @@ function markerFor(targetId: string | undefined, userId: string | undefined): Ma
  * The page's items: one per comment, in page order, the first of a thread after its header (and, when the thread is read from a
  * comment target on, the chain of that comment's ancestors); a page that begins inside a thread begins with the lead, and a
  * comment cut on the previous page is rebuilt as it was (its `↑` lines with `chain.text`) and resumed at its offset under the lead
- * (with `chain.lead`). The page ends before the first comment whose body was not fetched.
+ * (with `chain.lead`). The page ends before the first comment whose body was not fetched. A thread header whose root prints right
+ * below it drops what the root line repeats (spec §5). People print once per page (spec §4, `namedItemsWith`): item 0 in full,
+ * later items by name once an earlier whole item (or `seed`) introduced them. `outlineNames(k)` is the registry a block printed
+ * after the items may use when the first `k` items are shown whole: every name on the page seen, and introduced only the people
+ * those items printed in full (a resumed item 0 introduces no one).
  */
-function itemsOf(v: View, postAf: boolean, marker: Marker, chain: Chain): PageItem[] {
-  const items: PageItem[] = [];
-  for (const [x, s] of v.slots.entries()) {
-    const c = s.node.c;
-    if (c.placeholder === undefined && c.body === undefined) break;
-    const mark = marker(s.node);
-    const block = commentBlock(c, { form: "thread", label: v.labels.get(c.id)!, postAf, extraFlags: flagsOf(s.node), ...(mark !== undefined && { marker: mark }) });
-    // A thread's first comment has `↑` lines only when the thread is read from its target (the target comes first, on page 1).
-    const own = s.i === 0 ? [threadHeader(s.rt, postAf), ...upLines(s, v.labels, chain.text), block].join("\n") : block;
-    if (x > 0 || !v.inside) {
-      items.push({ text: own });
-      continue;
+function itemsOf(
+  v: View, postAf: boolean, marker: Marker, chain: Chain, seed: NameRegistry,
+): { items: PageItem[]; outlineNames: (whole: number) => NameRegistry } {
+  const end = v.slots.findIndex((s) => s.node.c.placeholder === undefined && s.node.c.body === undefined);
+  const rows = (end < 0 ? v.slots : v.slots.slice(0, end)).map((s, x) => ({ s, x }));
+  type Row = (typeof rows)[number];
+  /** The lines before a comment (lead, or thread header and `↑` lines) and the people they print in full. */
+  const preOf = ({ s, x }: Row): { lines: string[]; people: Person[] } => {
+    if (x === 0 && v.inside && (v.from === 0 || v.textLead)) {
+      const lead = leadOf(s, v.labels, postAf, chain.text);
+      return { lines: [lead.text], people: lead.people };
     }
-    const text = v.from === 0 || v.textLead ? `${leadOf(s, v.labels, postAf, chain.text)}\n${block}` : own;
-    items.push(v.from > 0 ? { text, from: v.from, header: leadOf(s, v.labels, postAf, chain.lead) } : { text });
-  }
-  return items;
+    if (s.i !== 0) return { lines: [], people: [] };
+    // A thread's first comment has `↑` lines only when the thread is read from its target (the target comes first, on page 1).
+    const rootBelow = s.node === s.rt.thread.root;
+    const up = upLines(s, v.labels, chain.text);
+    return { lines: [threadHeader(s.rt, postAf, { rootBelow }), ...up.lines], people: [...(rootBelow ? [] : headerPeople(s.rt)), ...up.people] };
+  };
+  const render = (row: Row, names: NameRegistry): Shown => {
+    const { s, x } = row;
+    const c = s.node.c;
+    const mark = marker(s.node);
+    // The comment is rendered against the names before its own lines, so a page's item 0 (rendered with none) is full throughout.
+    const block = commentBlockNamed(c, { form: "thread", label: v.labels.get(c.id)!, postAf, extraFlags: flagsOf(s.node), ...(mark !== undefined && { marker: mark }) }, names);
+    const pre = preOf(row);
+    let reg = introducePeople(seenAll(block.names, flagPeople(s.node)), pre.people);
+    // The header a resumed item 0 prints above its slice: its names are on the page too.
+    if (x === 0 && v.from > 0) reg = introducePeople(reg, leadOf(s, v.labels, postAf, chain.lead).people);
+    return { text: [...pre.lines, block.text].join("\n"), names: reg };
+  };
+  const named = namedItemsWith(rows, render, { firstFull: true, resumed: v.from > 0, seed });
+  const items = named.items.map((it, x): PageItem => (x === 0 && v.inside && v.from > 0 ? { text: it.text, from: v.from, header: leadOf(rows[0]!.s, v.labels, postAf, chain.lead).text } : it));
+  /** The people item `x` printed in full: its lines before the comment, and the comment's author unless the item named them short. */
+  const printedFull = (x: number): Person[] => {
+    const row = rows[x]!;
+    const c = row.s.node.c;
+    const author = c.placeholder !== undefined || c.author.kind !== "user" ? []
+      : x === 0 || !named.after[x]!.canShorten({ kind: "user", id: c.author.id, name: oneLine(c.author.name, NAME_CAP) }) ? [c.author] : [];
+    return [...preOf(row).people, ...author];
+  };
+  const outlineNames = (whole: number): NameRegistry => {
+    const k = Math.min(whole, rows.length);
+    let reg = NameRegistry.empty().seenFrom(named.after[k]!);
+    for (let x = v.from > 0 ? 1 : 0; x < k; x++) reg = introducePeople(reg, printedFull(x));
+    return reg;
+  };
+  return { items, outlineNames };
 }
 
 /**
@@ -879,14 +931,20 @@ function mapBodyIds(entries: readonly ReplyMapEntry[], at: MapAt, maxTokens: num
 /** Items shown, the cut one included. */
 const shownCount = (c: Consumed): number => c.items + (c.sliceTo === undefined ? 0 : 1);
 
-/** One outline line per ranked thread none of whose comments was printed, in rank order. Pure. */
-function outlineOf(v: View, sort: CommentSort, postAf: boolean): TrailingBlock {
+/**
+ * One outline line per ranked thread none of whose comments was printed, in rank order. Pure. A root's author prints by name only
+ * when an item shown whole printed them in full (`namesAfter(c.items)`; a cut item, the Request line and the blocks introduce no
+ * one here), and no other person of that name is named on the page or in the outline (each outline line's author is seen first).
+ */
+function outlineOf(v: View, sort: CommentSort, postAf: boolean, namesAfter: (whole: number) => NameRegistry): TrailingBlock {
   return {
     title: `Other threads (by ${rankedByDate(sort, v.ranked) ? "date" : sort}):`,
     share: CONFIG.render.shares.outline,
     lines: (c) => {
       const printed = new Set(v.slots.slice(0, shownCount(c)).map((s) => s.rt.thread.rootId));
-      return v.ranked.filter((rt) => !printed.has(rt.thread.rootId)).map((rt) => outlineLine(rt, postAf));
+      const rest = v.ranked.filter((rt) => !printed.has(rt.thread.rootId));
+      const names = seenAll(namesAfter(c.items), rest.flatMap((rt) => (rt.thread.root.c.placeholder === undefined ? personNames(rt.thread.root.c.author) : [])));
+      return rest.map((rt) => outlineLine(rt, postAf, names));
     },
   };
 }
@@ -914,10 +972,14 @@ function hitsOf(scope: Scope, needle: string): { hits: Hit[]; searched: number }
  * (`thread root: comment_id …`, then the parent form from the tree: an orphan's or a debate reply's flag, never the
  * missing parent's id), then its body. `head` is what a continuation repeats before a cut body.
  */
-function hitText(h: Hit, labels: ReadonlyMap<string, string>, parents: ReadonlyMap<TreeNode, TreeNode>, postAf: boolean, marker: Marker): { text: string; head: string } {
+function hitText(
+  h: Hit, labels: ReadonlyMap<string, string>, parents: ReadonlyMap<TreeNode, TreeNode>, postAf: boolean, marker: Marker, names: NameRegistry,
+): { text: string; head: string; names: NameRegistry } {
   const c = h.node.c;
   const mark = marker(h.node);
-  const lines = [commentHeader(c, { form: "thread", label: labels.get(c.id)!, postAf, ...(mark !== undefined && { marker: mark }) }), `  thread root: comment_id ${h.rt.thread.rootId}`];
+  const header = commentHeaderNamed(c, { form: "thread", label: labels.get(c.id)!, postAf, ...(mark !== undefined && { marker: mark }) }, names);
+  let reg = seenAll(header.names, flagPeople(h.node));
+  const lines = [header.text, `  thread root: comment_id ${h.rt.thread.rootId}`];
   const flags = flagsOf(h.node);
   const parent = parents.get(h.node);
   if (flags.length > 0) {
@@ -925,10 +987,12 @@ function hitText(h: Hit, labels: ReadonlyMap<string, string>, parents: ReadonlyM
   } else if (parent !== undefined) {
     const p = parent.c;
     const ref: ParentRef = p.placeholder !== undefined ? { kind: "deleted", id: p.id } : { kind: "comment", id: p.id, af: p.af, author: p.author };
-    lines.push(`  ${parentText(ref)}`);
+    const shown = parentShown(ref, reg);
+    reg = shown.names;
+    lines.push(`  ${shown.text}`);
   }
   const head = lines.join("\n");
-  return { text: c.body === undefined || c.placeholder !== undefined ? head : `${head}\n${quote(c.body)}`, head };
+  return { text: c.body === undefined || c.placeholder !== undefined ? head : `${head}\n${quote(c.body)}`, head, names: reg };
 }
 
 // one page
@@ -960,6 +1024,11 @@ interface Frame {
   notesOf(forest: Forest, labelled: boolean): string[];
   headOf(forest: Forest, scope: Scope, drift: string | undefined): string[];
   footerWith(c: Consumed, next: Next | undefined, endState: ListState): Footer;
+  /**
+   * The names the items may start from (spec §4): those the Request line labels, introduced, and every person the capped blocks
+   * name in full, seen (the blocks never introduce a name for an item, but no namesake prints short beside them).
+   */
+  seed: NameRegistry;
 }
 
 const INITIAL: ListState = { kind: "list", shown: 0, index: 0 };
@@ -1069,15 +1138,23 @@ async function discussionPage(input: PageInput, maxTokens: number, ctx: CallCont
 
   // The capped blocks: the signals (a discussion's first page) and the reply map (with `user`), each resumed where it stopped.
   const sBlock = showSignals ? signalsBlock(forest, scope, first ? 0 : start!.data.signals!, postAf, ask.sort) : undefined;
-  const map = mapAt === undefined || checked.user === undefined
-    ? undefined
-    : mapLines(replyMap(forest, scope.labels, checked.user.id, scope.target?.rootId), mapAt, postAf);
+  const entries = mapAt === undefined || checked.user === undefined ? undefined : replyMap(forest, scope.labels, checked.user.id, scope.target?.rootId);
+  const map = entries === undefined || mapAt === undefined ? undefined : mapLines(entries, mapAt, postAf);
   const mapBlock: CappedBlock | undefined = map === undefined || map.lines.length === 0 || checked.user === undefined
     ? undefined
     : { key: MAP_KEY, title: `Reply map for ${personText(userPerson(checked.user))}:`, lines: map.lines, share: CONFIG.render.shares.replyMap };
 
+  // The people the blocks print in full, whichever of their lines this page shows: seen, for collisions only.
+  const blockPeople: Person[] = [
+    ...(sBlock === undefined ? [] : [
+      ...signalComments(forest, scope.labels).map((x) => x.node.c.author),
+      ...scope.ranked.flatMap((rt) => backAndForths(rt.thread).flatMap((b) => [b.a, b.b])),
+    ]),
+    ...(mapBlock === undefined || entries === undefined ? [] : entries.flatMap((e) => e.replies.map((r) => r.node.c.author))),
+  ];
+  const seed = seenAll(requestNames(checked.target, checked.user), blockPeople.flatMap(personNames));
   const frame: Frame = {
-    title, request, blocks: [...(sBlock === undefined ? [] : [sBlock]), ...(mapBlock === undefined ? [] : [mapBlock])], notesOf, headOf,
+    title, request, blocks: [...(sBlock === undefined ? [] : [sBlock]), ...(mapBlock === undefined ? [] : [mapBlock])], notesOf, headOf, seed,
     // The blocks left unfinished continue before anything else (the cursor's `current` stays on the map), then the items.
     footerWith: (c, next, endState) => {
       const signalsAt = sBlock === undefined ? undefined : c.blocks[sBlock.key] ?? sBlock.from ?? 0;
@@ -1140,7 +1217,7 @@ type ThreadsBuilt = Built & { slots: number; chained: boolean };
 function threadsPage(
   f: Frame, v: View, scope: Scope, ask: Ask, start: Start | undefined, postAf: boolean, marker: Marker, fromTarget: boolean, chain: Chain,
 ): ThreadsBuilt {
-  const items = itemsOf(v, postAf, marker, chain);
+  const { items, outlineNames } = itemsOf(v, postAf, marker, chain, f.seed);
   const target = scope.target;
   const first = isFirstPage(start);
   const firstTextLead = v.inside && (v.from === 0 || v.textLead);
@@ -1201,7 +1278,7 @@ function threadsPage(
     tool: TOOL, subject: f.title, request: f.request, ...(position !== undefined && { position }), oneItem,
     notes: f.notesOf(v.forest, true), head: f.headOf(v.forest, scope, v.drift),
     ...(f.blocks.length > 0 && { blocks: f.blocks }), items,
-    ...(first && target === undefined && { trailing: outlineOf(v, ask.sort, postAf) }),
+    ...(first && target === undefined && { trailing: outlineOf(v, ask.sort, postAf, outlineNames) }),
   };
   const firstSlot = v.slots[0];
   return {
@@ -1223,9 +1300,12 @@ function matchPage(
   const parents = parentsOf(scope.ranked.flatMap((rt) => rt.thread.nodes));
   const d = start?.data;
   const from = d?.sliceTo !== undefined && page.items[0]?.node.c.id === d.commentId ? d.sliceTo : 0;
-  const items = page.items.map((h, i): PageItem => {
-    const { text, head } = hitText(h, scope.labels, parents, postAf, marker);
-    return i === 0 && from > 0 ? { text, from, header: head } : { text };
+  // People print once per page (spec §4): the first hit in full, later hits by name once introduced; a cut hit resumes under its
+  // full header lines.
+  const named = namedItems(page.items, (h, names) => hitText(h, scope.labels, parents, postAf, marker, names), { firstFull: true, resumed: from > 0, seed: f.seed });
+  const items = named.map((it, i): PageItem => {
+    if (i > 0 || from === 0) return it;
+    return { text: it.text, from, header: hitText(page.items[0]!, scope.labels, parents, postAf, marker, NameRegistry.empty()).head };
   });
   const at = page.items.length === 0 ? hits.length : after[0]!.index - 1;
   const before = (i: number): ListState => (i === 0 ? start?.state ?? INITIAL : after[i - 1]!);

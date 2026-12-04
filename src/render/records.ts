@@ -6,6 +6,9 @@
 // and lens names), titles at 300 (posts, sequences), post and tag excerpts at 280, sequence excerpts at 200, bios at 150,
 // snippets at 300. Block text (a comment body) is only
 // ever printed as a `> ` quote. Nothing here prints an id the caller did not hand in as a visible reference.
+// Names once per page (spec §4): the compact post line, a comment's header (its author, a list-form parent's author) and the
+// outline line take a `NameRegistry`; a person then prints in full (name and labelled id) once and by name after. Without one,
+// every name prints in full. Masked people print their fixed wording and are never keyed.
 // Pure: no I/O, never throws.
 import { CONFIG } from "../config";
 import { outlineText, type Heading, type MatchHit } from "../domain/markdown";
@@ -208,19 +211,36 @@ export interface CompactOpts {
   newestListed?: string | null;
 }
 
+/** A printed name that may ever print short: not empty, not cut, plain (`shortable`). */
+const keyable = (printed: string): boolean => printed !== "" && !printed.endsWith("…") && shortable(printed);
+
+/** A text and the registry after it: what a name-once renderer returns. */
+export type Shown = { text: string; names: NameRegistry };
+
+/**
+ * `names` once `printed`, each a full labelled form some line printed (outside `mention`), are introduced, as `mention` would
+ * introduce them: a name that is empty, cut or not plain is never registered.
+ */
+export function introduceAll(names: NameRegistry, printed: Iterable<Named>): NameRegistry {
+  let r = names;
+  for (const n of printed) if (keyable(n.name)) r = r.introduce(n);
+  return r;
+}
+
 /**
  * An entity named inside a compact line: full labelled form on first mention (and registered), the quoted name alone after.
  * A name that prints empty or cut is never shortened and never registered.
  */
 function mention(names: NameRegistry, kind: Named["kind"], id: string, rawName: string, full: (name: string) => string, short: (name: string) => string): { text: string; names: NameRegistry } {
   const printed = oneLine(rawName, CONFIG.render.caps.name);
-  if (printed === "" || printed.endsWith("…") || !shortable(printed)) return { text: full(printed), names };
+  if (!keyable(printed)) return { text: full(printed), names };
   const n: Named = { kind, id, name: printed };
   if (names.canShorten(n)) return { text: short(printed), names };
   return { text: full(printed), names: names.introduce(n) };
 }
 
-function compactPerson(p: Person, names: NameRegistry): { text: string; names: NameRegistry } {
+/** A person in full (`personText`) on first mention, by name after; a masked person in its own words, never keyed. */
+export function personShown(p: Person, names: NameRegistry): Shown {
   if (p.kind === "none") return { text: personText(p), names };
   return mention(names, "user", p.id, p.name, (n) => `${inQuotes(n)} (${identOf(p)})`, inQuotes);
 }
@@ -238,13 +258,13 @@ export function compactPostLine(r: PostRecord, names: NameRegistry, opts: Compac
 
   const filtered = opts.filterUserId === undefined ? -1 : r.authors.findIndex((a) => a.kind === "user" && a.id === opts.filterUserId);
   if (filtered > 0) {
-    const primary = compactPerson(r.authors[0]!, reg);
+    const primary = personShown(r.authors[0]!, reg);
     reg = primary.names;
     head += ` — ${FLAG.coauthorOf(primary.text)}`;
   } else if (!(filtered === 0 && r.authors.length === 1) && r.authors.length > 0) {
     const shown: string[] = [];
     for (const a of r.authors.slice(0, COMPACT_AUTHORS)) {
-      const m = compactPerson(a, reg);
+      const m = personShown(a, reg);
       reg = m.names;
       shown.push(m.text);
     }
@@ -317,17 +337,28 @@ export function placeText(p: Place): string {
   }
 }
 
-/** The parent of a list-form comment, named by id only when it is visible; `""` for no parent. */
-export function parentText(p: ParentRef): string {
+/**
+ * The parent of a list-form comment, named by id only when it is visible; `""` for no parent. Its author prints in full once per
+ * page (`names`), `reply to "<Name>" (comment_id …, AF | LW only)` after.
+ */
+export function parentShown(p: ParentRef, names: NameRegistry): Shown {
   switch (p.kind) {
-    case "none": return "";
-    case "hidden": return FLAG.PARENT_HIDDEN;
-    case "deleted": return `reply to a comment placeholder (comment_id ${p.id})`;
+    case "none": return { text: "", names };
+    case "hidden": return { text: FLAG.PARENT_HIDDEN, names };
+    case "deleted": return { text: `reply to a comment placeholder (comment_id ${p.id})`, names };
     case "comment": {
-      const who = p.author.kind === "user" ? `${nameText(p.author.name)} (${identOf(p.author)}, ` : `${MASKED_PARENT[p.author.why]} (`;
-      return `reply to ${who}comment_id ${p.id}, ${afWord(p.af)})`;
+      const a = p.author;
+      const who = a.kind === "user"
+        ? mention(names, "user", a.id, a.name, (n) => `${inQuotes(n)} (${identOf(a)}, `, (n) => `${inQuotes(n)} (`)
+        : { text: `${MASKED_PARENT[a.why]} (`, names };
+      return { text: `reply to ${who.text}comment_id ${p.id}, ${afWord(p.af)})`, names: who.names };
     }
   }
+}
+
+/** `parentShown` with every name in full. */
+export function parentText(p: ParentRef): string {
+  return parentShown(p, NameRegistry.empty()).text;
 }
 
 export interface CommentOpts {
@@ -343,10 +374,19 @@ export interface CommentOpts {
   bodyCapTokens?: number;
   /** Caller-made flags (`parent comment not shown`, `reply to a debate turn by "…"`, a hidden place), printed after the record's own. A placeholder has no flags of its own, but these still print before its `comment_id`. */
   extraFlags?: readonly string[];
+  /** List form under a `user` filter (spec §5): a comment by this person (by id) prints no author; the Request line names them. */
+  filterUserId?: string;
 }
 
 /** The author slot of a header: a placeholder names no author, only its deletion reason. */
 const authorText = (c: CommentRecord): string => (c.placeholder === undefined ? personText(c.author) : FLAG.deletedPlaceholder(c.placeholder.reason));
+
+/** The author slot, its person in full once per page (`names`) and by name after; undefined when the user filter leaves it out. */
+function authorShown(c: CommentRecord, opts: CommentOpts, names: NameRegistry): Shown | undefined {
+  if (c.placeholder !== undefined) return { text: FLAG.deletedPlaceholder(c.placeholder.reason), names };
+  if (opts.form === "list" && opts.filterUserId !== undefined && c.author.kind === "user" && c.author.id === opts.filterUserId) return undefined;
+  return personShown(c.author, names);
+}
 
 /** `karma N (V votes)`, or `karma hidden on this post`, never 0. A placeholder prints no score at all, so it never comes here. */
 function karmaText(karma: number | null, votes: number | null, hidden: boolean): string {
@@ -384,10 +424,12 @@ function commentFlags(c: CommentRecord, form: "thread" | "list"): string[] {
  * comment is marked whatever the reply is. Under hidden karma there are no votes, agreement or reactions.
  * Only the comment's own id is printed.
  */
-function headerLine(c: CommentRecord, opts: CommentOpts): string {
+function headerLine(c: CommentRecord, opts: CommentOpts, names: NameRegistry): Shown {
   const fields: string[] = [];
   if (opts.form === "thread" && opts.label !== undefined) fields.push(opts.label);
-  fields.push(authorText(c), minute(c.postedAt));
+  const author = authorShown(c, opts, names);
+  if (author !== undefined) fields.push(author.text);
+  fields.push(minute(c.postedAt));
   if (c.placeholder === undefined) {
     const hidden = c.karmaHidden || c.karma === null;
     // No page draws a debate turn's vote buttons, so its vote count, AF karma and agreement are shown nowhere; its karma
@@ -402,25 +444,37 @@ function headerLine(c: CommentRecord, opts: CommentOpts): string {
     fields.push(...commentFlags(c, opts.form));
   }
   fields.push(...(opts.extraFlags ?? []), `comment_id ${c.id}`);
-  return `▶ ${opts.marker === undefined ? "" : `${opts.marker} `}${fields.join(SEP)}`;
+  return { text: `▶ ${opts.marker === undefined ? "" : `${opts.marker} `}${fields.join(SEP)}`, names: author?.names ?? names };
 }
 
-/** Thread form: the one header line. List form: that line plus, when the record has a place or a parent, the indented place line. */
-export function commentHeader(r: CommentRecord, opts: CommentOpts): string {
-  const head = headerLine(r, opts);
+/**
+ * Thread form: the one header line. List form: that line plus, when the record has a place or a parent, the indented place line.
+ * People (the author, a parent's author) print in full once per page (spec §4: `names`, which the result carries on), by name
+ * after; places print in full.
+ */
+export function commentHeaderNamed(r: CommentRecord, opts: CommentOpts, names: NameRegistry): Shown {
+  const head = headerLine(r, opts, names);
   if (opts.form === "thread") return head;
-  const where = [r.place === undefined ? "" : placeText(r.place), r.parent === undefined ? "" : parentText(r.parent)].filter((s) => s !== "");
-  return where.length === 0 ? head : `${head}\n  ${where.join(SEP)}`;
+  const parent = r.parent === undefined ? { text: "", names: head.names } : parentShown(r.parent, head.names);
+  const where = [r.place === undefined ? "" : placeText(r.place), parent.text].filter((s) => s !== "");
+  return { text: where.length === 0 ? head.text : `${head.text}\n  ${where.join(SEP)}`, names: parent.names };
+}
+
+/** `commentHeaderNamed`'s text; with no registry, every name in full. */
+export function commentHeader(r: CommentRecord, opts: CommentOpts, names = NameRegistry.empty()): string {
+  return commentHeaderNamed(r, opts, names).text;
 }
 
 /**
  * The header and the quoted body. A placeholder, or a record whose text was not fetched, has the header alone. The thread
  * form quotes the whole body; the list form quotes it cut at `bodyCapTokens` and, when words remain beyond the cut, adds
- * the unquoted `listCutMarker` line (a cut that leaves only whitespace has nothing to point at, so it adds none).
+ * the unquoted `listCutMarker` line (a cut that leaves only whitespace has nothing to point at, so it adds none). Names as
+ * `commentHeaderNamed`.
  */
-export function commentBlock(r: CommentRecord, opts: CommentOpts): string {
-  const lines = [commentHeader(r, opts)];
-  if (r.body === undefined || r.placeholder !== undefined) return lines[0]!;
+export function commentBlockNamed(r: CommentRecord, opts: CommentOpts, names: NameRegistry): Shown {
+  const head = commentHeaderNamed(r, opts, names);
+  if (r.body === undefined || r.placeholder !== undefined) return head;
+  const lines = [head.text];
   if (opts.form === "thread") {
     lines.push(quote(r.body));
   } else {
@@ -428,7 +482,12 @@ export function commentBlock(r: CommentRecord, opts: CommentOpts): string {
     lines.push(quote(cut.text));
     if (cut.next !== undefined && cut.moreWords > 0) lines.push(listCutMarker(r.id));
   }
-  return lines.join("\n");
+  return { text: lines.join("\n"), names: head.names };
+}
+
+/** `commentBlockNamed`'s text; with no registry, every name in full. */
+export function commentBlock(r: CommentRecord, opts: CommentOpts, names = NameRegistry.empty()): string {
+  return commentBlockNamed(r, opts, names).text;
 }
 
 // ---------- thread header and outline line
@@ -444,20 +503,34 @@ function rootScore(t: Thread, postAf: boolean): string[] {
   return out;
 }
 
-/** `## <label> · root by <person> · comment_id … · karma … · <AF mark> · N comments · M people · [contested N · ]newest <date>`. */
-export function threadHeader(rt: RankedThread, postAf: boolean): string {
+/**
+ * `## <label> · root by <person> · comment_id … · karma … · <AF mark> · N comments · M people · [contested N · ]newest <date>`.
+ * With `rootBelow` (spec §5: the root's own line prints right below it and repeats those) the header drops the root's author,
+ * id, karma and AF mark: `## <label> · N comments · M people · [contested N · ]newest <date>`. A header repeated above a page that
+ * resumes inside the thread keeps the full form, since no root line follows it.
+ */
+export function threadHeader(rt: RankedThread, postAf: boolean, opts: { rootBelow: boolean } = { rootBelow: false }): string {
   const t = rt.thread;
-  const fields = [`## ${rt.label}`, `root by ${authorText(t.root.c)}`, `comment_id ${t.rootId}`, ...rootScore(t, postAf), counted(t.size, "comment"), counted(t.participants, "person", "people")];
+  const root = opts.rootBelow ? [] : [`root by ${authorText(t.root.c)}`, `comment_id ${t.rootId}`, ...rootScore(t, postAf)];
+  const fields = [`## ${rt.label}`, ...root, counted(t.size, "comment"), counted(t.participants, "person", "people")];
   if (t.contested > 0) fields.push(`contested ${fmtInt(t.contested)}`);
   fields.push(`newest ${day(t.newestMs)}`);
   return fields.join(SEP);
 }
 
-/** `<label> · <person> · comment_id … · karma … · <AF mark> · N comments · [contested N · ]<date> · "<opening 60 characters>"`, the opening only once the root's text is fetched. */
-export function outlineLine(rt: RankedThread, postAf: boolean): string {
+/**
+ * `<label> · <person> · comment_id … · karma … · <AF mark> · N comments · [contested N · ]<date> · "<opening 60 characters>"`, the
+ * opening only once the root's text is fetched. The person prints by name only when `names` introduced them (spec §4: the
+ * trailing outline may shorten names that items shown whole introduced); the line itself introduces no one.
+ */
+export function outlineLine(rt: RankedThread, postAf: boolean, names = NameRegistry.empty()): string {
   const t = rt.thread;
   const root = t.root.c;
-  const fields = [rt.label, authorText(root), `comment_id ${t.rootId}`, ...rootScore(t, postAf), counted(t.size, "comment")];
+  const a = root.author;
+  const person = root.placeholder === undefined && a.kind === "user" && names.canShorten({ kind: "user", id: a.id, name: oneLine(a.name, CONFIG.render.caps.name) })
+    ? nameText(a.name)
+    : authorText(root);
+  const fields = [rt.label, person, `comment_id ${t.rootId}`, ...rootScore(t, postAf), counted(t.size, "comment")];
   if (t.contested > 0) fields.push(`contested ${fmtInt(t.contested)}`);
   fields.push(day(root.postedAt));
   if (root.body !== undefined && root.placeholder === undefined) {

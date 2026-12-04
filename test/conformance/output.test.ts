@@ -143,6 +143,12 @@ describe("shapeViolations (¶9.3)", () => {
     // A reply-map line has no `· karma` after its id (its facts are in the parenthesis), and a quoted title forges nothing.
     expect(withLine('  ★ comment_id reactsCmnt0000001 (T1 · 2022-06-19 · AF karma 87 · "Paul\'s root comment."):')).toEqual([]);
     expect(withLine('  on "comment_id reactsCmnt0000001 · karma 5" (post_id P1, AF)')).toEqual([]);
+    // A thread header with its root right below it (spec §5) drops the root's author, id, karma and AF mark: the root's own line
+    // carries them, so the header is exempt and the root line is checked.
+    const rootBelow = (mid: string) => shapeViolations("get_reactions", reply([...okBody, "## T1 · 18 comments · 7 people · newest 2022-07-01",
+      `▶ T1 · "Ann" (user_slug ann) · 2022-06-19 16:02Z · karma 299 (120 votes)${mid} · comment_id reactsCmnt0000001`]), false, afIds);
+    expect(rootBelow(" · AF karma 87")).toEqual([]);
+    expect(rootBelow("")).toEqual(missing);
   });
   it("item: a block is its first line and the indented lines after it; only a label outside quotes counts; the first 60 characters are named", () => {
     const frame = (...items: string[]) => shapeViolations("find", ["find — 2 items", "Request: items 1–2", ...items, "End of results."].join("\n"), false);
@@ -151,6 +157,10 @@ describe("shapeViolations (¶9.3)", () => {
     expect(frame('• "A post (post_id uMQ3cqWDPHhjtiesc)"')).toEqual(['item: no id label in "• "A post (post_id uMQ3cqWDPHhjtiesc)""']);
     expect(frame('• "A post"', "Note: post_id uMQ3cqWDPHhjtiesc")).toEqual(['item: no id label in "• "A post""']);
     expect(frame('## T2 · root by "Bob"')).toEqual(['item: no id label in "## T2 · root by "Bob""']);
+    // A thread header whose root line follows it (spec §5) has no id of its own: it and that line are one item.
+    expect(frame("## T1 · 3 comments · 2 people · newest 2022-06-21", '▶ T1 · "Ann" (user_slug ann) · comment_id rootAnn0000000001')).toEqual([]);
+    expect(frame("## T1 · 3 comments · 2 people · newest 2022-06-21")).toEqual(['item: no id label in "## T1 · 3 comments · 2 people · newest 2022-06-21"']);
+    expect(frame("## T1 · 3 comments · 2 people · newest 2022-06-21", '• "A post"')).toEqual(['item: no id label in "## T1 · 3 comments · 2 people · newest 2022-06-21"', 'item: no id label in "• "A post""']);
     const long = `▶ T1 · "${"x".repeat(80)}"`;
     expect(frame(long)).toEqual([`item: no id label in "${long.slice(0, 60)}"`]);
   });

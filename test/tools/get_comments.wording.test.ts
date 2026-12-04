@@ -23,7 +23,9 @@ describe("get_comments: the description's Position and active wording", () => {
     ];
     const h = createHarness({ families: FAMS, extra: forestEntries({ post: GLM }, rows) });
     const out = (await h.call("get_comments", { post: GLM, sort: "active" })).text;
-    const order = out.split("\n").filter((l) => l.startsWith("## ")).map((l) => /comment_id (\w{17})/.exec(l)![1]);
+    // A thread header is followed by its root's line, which carries the root's id (spec §5).
+    const lines = out.split("\n");
+    const order = lines.flatMap((l, i) => (l.startsWith("## ") ? [/comment_id (\w{17})/.exec(lines[i + 1]!)![1]] : []));
     expect(order[0]).toBe("actNewLoneRoot001");
     expect(tool.description).toContain("active (its most recent comment)");
   });

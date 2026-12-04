@@ -6,7 +6,8 @@
 // `Partial:` line and the rest is returned; a deadline or cap stop ends the page with `Stopped early`. The body is the post's
 // page as Markdown (`pageText`): POST_FULL reads `contents.html`, never the forum's Markdown, and a post with no page shows no
 // text. It goes through the body pipeline (`processBody`) once per version (the `body` cache, `<postId>@<version>`) and is
-// shown whole, as one section, or as the paragraphs that match; the debate turns follow it. Paging is a `slice` stream over the
+// shown whole, as one section, or as the paragraphs that match; the debate turns follow it, naming their authors once per page
+// (spec §4: the page's first item in full, a later turn by name once an earlier whole turn printed its author with the id). Paging is a `slice` stream over the
 // body and the turns, next to the two context parts that have no bound of their own, the review lines and the glossary: each is
 // a capped block, and the cursor's data keeps the line each unfinished one resumes at. The other context lines are one bounded
 // line each and are shown on the first page only. A continuation re-reads the post (the visibility re-check), shows the
@@ -28,14 +29,18 @@ import { FORUM_TEXT, P } from "../params/vocabulary";
 import { fitsWhole } from "../render/layout";
 import { CAVEAT, FLAG, fmtInt, matchLine } from "../render/messages";
 import { IMPORTED_BEFORE_MS } from "../domain/revisions";
-import { afBlock, commentRefText, counted, matchHitItem, personText, postRefText, quote, statusTexts, tagsText, textOutlineLine } from "../render/records";
+import { NameRegistry, namedItems, seenAll } from "../render/names";
+import {
+  afBlock, commentRefText, counted, matchHitItem, personNames, personShown, personText, postRefText, quote, statusTexts, tagsText, textOutlineLine,
+  type Shown,
+} from "../render/records";
 import { compareMs, day, minute } from "../text/dates";
 import { blockText, oneLine } from "../text/sanitize";
 import type {
   AliasResults, CallContext, CappedBlock, Consumed, CursorEntry, CursorState, Footer, PageItem, PageSpec, ParsedRef, PostRecord,
   PublicPostId, RawChapter, RawCommentRef, RawPostFull, RawPostRef, Resolved, Services, StreamState, ToolDef, ToolOutput,
 } from "../types";
-import { checkContinuation, givenArgs, isRecord, mint, openContinuation, reply, resumedFrom, rowsOf, setting } from "./common";
+import { checkContinuation, givenArgs, isRecord, mint, openContinuation, reply, requestNames, resumedFrom, rowsOf, setting } from "./common";
 import {
   bookSequenceRow, collectionsCached, crossText, DIR_WORD, loadCollectionsListing, partOf, send, UNORDERED, type Dir, type Part,
 } from "./loaders";
@@ -392,42 +397,60 @@ function emptyBodyLine(doc: RawPostFull): string {
 }
 
 /**
- * A debate turn, by its author or as a placeholder, without turn karma; its text quoted. A turn the page
- * cuts resumes on the next page under its own first line.
+ * A debate turn, by its author or as a placeholder, without turn karma; its text quoted. Its author prints in full once per page
+ * (spec §4: `names`), by name after; `head` is its first line.
  */
-function turnItem(c: TurnRow, n: number): PageItem {
+function turnShown(c: TurnRow, n: number, names: NameRegistry): Shown & { head: string } {
   const placeholder = isPlaceholder(c);
-  const who = placeholder ? FLAG.deletedPlaceholder(c.deletedReason) : personText(authorOf(c.user, { hideAuthor: c.hideAuthor }));
-  const head = [`▶ turn ${n}`, who, minute(c.postedAt), commentRefText({ id: c._id, af: c.af })].join(SEP);
+  const who = placeholder ? { text: FLAG.deletedPlaceholder(c.deletedReason), names } : personShown(authorOf(c.user, { hideAuthor: c.hideAuthor }), names);
+  const head = [`▶ turn ${n}`, who.text, minute(c.postedAt), commentRefText({ id: c._id, af: c.af })].join(SEP);
   const markdown = c.contents?.markdown;
-  return { text: placeholder || markdown == null || markdown.trim() === "" ? head : `${head}\n${quote(absoluteLinks(markdown))}`, header: head };
+  return { text: placeholder || markdown == null || markdown.trim() === "" ? head : `${head}\n${quote(absoluteLinks(markdown))}`, head, names: who.names };
 }
 
-/** The items of the text, and the head lines that belong to it (the empty-body line, the match line). */
+/** A debate turn in full (the text a cursor's offset is taken in); a turn the page cuts resumes on the next page under its own first line. */
+function turnItem(c: TurnRow, n: number): PageItem {
+  const t = turnShown(c, n, NameRegistry.empty());
+  return { text: t.text, header: t.head };
+}
+
+/**
+ * The items of the text, and the head lines that belong to it (the empty-body line, the match line); `turns` holds, by item, the
+ * debate turn an item shows (its row and number), for a page to name its authors once (`turnShown`).
+ */
 function textOf(
   doc: RawPostFull, id: PublicPostId, ask: Ask, body: ProcessedBody | undefined, turns: readonly TurnRow[], withheld: boolean,
-): { items: PageItem[]; head: string[] } {
-  if (!ask.includeBody) return { items: [], head: [] };
+): { items: PageItem[]; head: string[]; turns: ({ row: TurnRow; n: number } | undefined)[] } {
+  const t = textItems(doc, id, ask, body, turns, withheld);
+  const k = t.items.length - t.turned;
+  return { items: t.items, head: t.head, turns: t.items.map((_, j) => (j < k ? undefined : { row: turns[j - k]!, n: j - k + 1 })) };
+}
+
+/** `textOf`'s items and head lines; the last `turned` items are the debate turns, in order. */
+function textItems(
+  doc: RawPostFull, id: PublicPostId, ask: Ask, body: ProcessedBody | undefined, turns: readonly TurnRow[], withheld: boolean,
+): { items: PageItem[]; head: string[]; turned: number } {
+  if (!ask.includeBody) return { items: [], head: [], turned: 0 };
   // A debate's turns are read only for the whole post, so a section or a match says they are left out.
   const left = doc.debate === true && (ask.section !== undefined || ask.match !== undefined) ? [TURNS_LEFT_OUT] : [];
-  if (withheld) return { items: turns.map((t, i) => turnItem(t, i + 1)), head: [NOT_SHOWN, ...left] };
-  if (doc.contents == null) return { items: turns.map((t, i) => turnItem(t, i + 1)), head: [noCurrentText(doc, id), ...left] };
+  if (withheld) return { items: turns.map((t, i) => turnItem(t, i + 1)), head: [NOT_SHOWN, ...left], turned: turns.length };
+  if (doc.contents == null) return { items: turns.map((t, i) => turnItem(t, i + 1)), head: [noCurrentText(doc, id), ...left], turned: turns.length };
   const md = blockText(body?.md);
   const label = `post_id ${id}, v${oneLine(body?.version, VERSION_CAP)}`;
   // A named dialogue's speaker labels, as its text was written (no headings and no paragraphs of it).
   const labels = new Set(body?.labels ?? []);
   if (ask.section !== undefined) {
     const sliced = sliceSection(md, ask.section, "post", labels, new Set(body?.turnEnds ?? []));
-    return { items: [{ text: sliced, fence: `${label}, section ${ask.section}` }], head: left };
+    return { items: [{ text: sliced, fence: `${label}, section ${ask.section}` }], head: left, turned: 0 };
   }
   if (ask.match !== undefined) {
     const { total, hits } = matchInText(md, ask.match, labels);
-    return { items: hits.map(matchHitItem), head: [matchLine(hits.length, total, "paragraphs", ask.match), ...left] };
+    return { items: hits.map(matchHitItem), head: [matchLine(hits.length, total, "paragraphs", ask.match), ...left], turned: 0 };
   }
   const empty = md.trim() === "";
   const items: PageItem[] = empty ? [] : [{ text: md, fence: label }];
   items.push(...turns.map((t, i) => turnItem(t, i + 1)));
-  return { items, head: empty ? [emptyBodyLine(doc)] : [] };
+  return { items, head: empty ? [emptyBodyLine(doc)] : [], turned: turns.length };
 }
 
 /**
@@ -573,6 +596,18 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
   // The slice stream: the items from where this page starts, the first resumed inside its text. A continuation whose
   // stream points past the last item shows only the blocks left, so nothing of the text (position, its notes) is printed.
   const slice = slicePosition(text.items, start);
+  // The debate turns on this page name their authors once (spec §4): the page's first item in full, later turns by name once an
+  // earlier whole turn printed them in full. The people the head and the review lines print in full are seen, for collisions only.
+  // Percentages and offsets count the full forms (`text.items`), the same on every page.
+  const startBlock = slice.start?.block ?? 0;
+  const printed = [
+    ...toPostRecord(doc).authors, ...(rv.ok ? rowsOf<ReviewRow>(rv.data).filter((c) => commentPublic(c) && !isPlaceholder(c)).map((c) => authorOf(c.user, { hideAuthor: c.hideAuthor })) : []),
+    ...(commentPublic(doc.bestAnswer) && !isPlaceholder(doc.bestAnswer) ? [authorOf(doc.bestAnswer.user, { hideAuthor: doc.bestAnswer.hideAuthor })] : []),
+  ];
+  const named = namedItems(slice.items.map((it, j) => ({ it, turn: text.turns[startBlock + j] })), ({ it, turn }, names) => (turn === undefined ? { text: it.text, names } : turnShown(turn.row, turn.n, names)), {
+    firstFull: true, resumed: (slice.items[0]?.from ?? 0) > 0, seed: seenAll(requestNames(input.resolved), printed.flatMap(personNames)),
+  });
+  const pageItems = slice.items.map((it, j): PageItem => ({ ...it, text: named[j]!.text }));
   // A stream the shortened text no longer reaches (`shrank`) shows where the text now ends, and says why.
   const showsText = first || (start?.block ?? 0) < text.items.length || slice.shrank;
   const position = showsText ? slice.position : undefined;
@@ -586,7 +621,7 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
   // all whole prints no `Position: text 1–100 %` (as get_tag); a cut page and every continuation keep the line.
   const spec = (head: readonly string[]): PageSpec => ({
     tool: "get_post", subject, request, ...(position !== undefined && { position }), oneItem: first, notes,
-    head: [...lead, ...editedLine, ...partials, ...debateBody, ...head, ...textHead], blocks, items: slice.items,
+    head: [...lead, ...editedLine, ...partials, ...debateBody, ...head, ...textHead], blocks, items: pageItems,
   });
   // The outline is shown on the first page when the text does not fit it, has more than 3 headings, or is not shown.
   const headings = body?.headings ?? [];

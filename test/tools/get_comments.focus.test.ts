@@ -47,7 +47,7 @@ describe("get_comments: comment target, user and match", () => {
   it("◆ the comment's thread only, ranked by sort, which changes only the reported rank", async () => {
     const out = (await H().call("get_comments", { comment: "replyPaul00000001", sort: "old" })).text;
     expect(out).toContain("thread 3 of 3 by old");
-    expect(out).toContain('## T1 · root by "paulfchristiano"');
+    expect(out).toMatch(/^## T1 · .*\n▶ T1 · "paulfchristiano" /m);
     expect(out).toMatch(/◆.*comment_id replyPaul00000001|comment_id replyPaul00000001.*◆/);
     expect(out).not.toContain("rootAnn0000000001");
   });
@@ -172,7 +172,7 @@ describe("get_comments: comment target, user and match", () => {
     for (const i of mapPages) expect(pages[i]).toContain("  ★ comment_id mapRootManyReply1 (T1 · 2025-03-01 · ");
     for (const i of mapPages.slice(0, -1)) expect(pages[i]).toMatch(/\(next: reply map from comment 1\)\.$/);
     // The thread itself follows the map and is shown once (its header repeats only as `(continued)`).
-    expect(pages.flatMap((t) => t.split("\n")).filter((l) => l.startsWith('## T1 · root by "paulfchristiano"') && !l.endsWith(" (continued)"))).toHaveLength(1);
+    expect(pages.flatMap((t) => t.split("\n")).filter((l) => l.startsWith("## T1 · ") && !l.endsWith(" (continued)"))).toHaveLength(1);
     expect(pages.flatMap(replyIds).filter((id) => id === "mapRootManyReply1")).toHaveLength(1);
     expect(pages.at(-1)).toContain("End of results.");
     expectClean(h);

@@ -8,7 +8,8 @@
 // collisions only, so another id of the same name never prints short beside it, and it is never itself shortened.
 // `namedItems` threads one registry through a page's items (spec §4): item 0 always prints full forms, a resumed
 // item 0 introduces nothing (its names are only seen), and later items start from the seed (the request line's labelled
-// names, plus what the tool saw printed elsewhere on the page) and earlier whole items.
+// names, plus what the tool saw printed elsewhere on the page) and earlier whole items. `namedItemsWith` also returns the
+// registry after each item, for a trailing block that may use the names of the items shown whole.
 import type { PageItem } from "../types";
 
 export type Named = { kind: "user" | "tag" | "post" | "sequence"; id: string; name: string };
@@ -103,15 +104,31 @@ export function namedItems<T>(
   render: (row: T, names: NameRegistry) => { text: string; names: NameRegistry },
   opts: NamedItemsOpts,
 ): PageItem[] {
+  return namedItemsWith(rows, render, opts).items;
+}
+
+/**
+ * `namedItems`, with the registry after each item: `after[k]` holds what the seed and items 0 to k − 1 introduced (`after[0]` is
+ * the seed), so a block printed after the items (a trailing outline) can use the names of the items shown whole.
+ */
+export function namedItemsWith<T>(
+  rows: readonly T[],
+  render: (row: T, names: NameRegistry) => { text: string; names: NameRegistry },
+  opts: NamedItemsOpts,
+): { items: PageItem[]; after: NameRegistry[] } {
   let names = opts.seed;
-  return rows.map((row, i) => {
+  const after = [names];
+  const items = rows.map((row, i) => {
     if (i > 0) {
       const r = render(row, names);
       names = r.names;
+      after.push(names);
       return { text: r.text };
     }
     const full = render(row, NameRegistry.empty());
     names = opts.resumed ? opts.seed.seenFrom(full.names) : render(row, opts.seed).names;
+    after.push(names);
     return { text: full.text };
   });
+  return { items, after };
 }
