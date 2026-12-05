@@ -834,7 +834,9 @@ function requestEcho(x: PageInput): string[] {
   return [
     `${echoOf(subject.param, subject.resolved, { opens: "lens" })}${pagesIncoming ? ` ${INCOMING_ARE_PAGES}` : ""}`,
     setting(echo, "direction", ask.direction),
-    ...(subject.param === "post" && (ask.direction !== "outgoing" || echo.given.has("sort")) ? [setting(echo, "sort", ask.sort)] : []),
+    // Sort orders incoming posts only: given with outgoing links alone it is echoed as not applied (as get_history's unused sort).
+    ...(subject.param === "post" && ask.direction !== "outgoing" ? [setting(echo, "sort", ask.sort)] : []),
+    ...(subject.param === "post" && ask.direction === "outgoing" && echo.given.has("sort") ? [`sort ${ask.sort} (not applied to outgoing links)`] : []),
     ...(ask.afOnly || echo.given.has("af_only") ? [setting(echo, "af_only", ask.afOnly)] : []),
     ...(ask.afOnly && ask.direction !== "incoming" ? [AF_ECHO] : []),
     setting(echo, "limit", ask.limit),

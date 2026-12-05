@@ -269,6 +269,18 @@ describe("get_links: a wiki page", () => {
     expect((await h.call("get_links", { post: HUB, tag: "ai" })).text).toBe("Error (bad_input): give exactly one of post, tag (got: post, tag).");
     expect(h.forum.requests).toHaveLength(0);
   });
+
+  it("K3 sort with outgoing links only is echoed as not applied (given), and not echoed at all when it was not given", async () => {
+    const h = createHarness({ families: FAMILIES });
+    const given = await h.call("get_links", { post: HUB, direction: "outgoing", sort: "new" });
+    expect(given.isError).toBe(false);
+    expect(given.text).toContain("sort new (not applied to outgoing links)");
+    expect(given.text).not.toMatch(/sort new(?! \(not)/);
+    const plain = await h.call("get_links", { post: HUB, direction: "outgoing" });
+    expect(plain.text).not.toMatch(/\bsort\b.*(top|new|old)/);
+    // With a tag, any given sort is already bad_input (the case above), so a tag never reaches the echo.
+    expect((await h.call("get_links", { tag: "ai", direction: "outgoing", sort: "new" })).isError).toBe(true);
+  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
