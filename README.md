@@ -58,7 +58,7 @@ The shared conventions after the last tool apply to all of them.
 
 ### find
 
-Turns titles, names and topics into the exact identifiers the other tools take, up to five at once, and can match a person among one post's commenters. A best match is marked only when one candidate is clearly right. The best match of an item prints in full (with its full URL and tags with relevance), then up to three runners-up as compact one-line records, then any remaining candidates as minimal lines (title, `post_id`, author, date). Common abbreviations are also searched in their long forms (see the table under "Things the forums do that you should know").
+Turns titles, names and topics into the exact identifiers the other tools take, up to five at once, and can match a person among one post's commenters. A best match is marked only when one candidate is clearly right. It prints in full, then up to three runners-up as one-line records, then the rest as minimal lines (title, `post_id`, author, date). A match reason that three or more runners-up share is said once, on the item's header, as `unmarked rows: "<reason>"`. Common abbreviations are also searched in their long forms (see the table under "Things the forums do that you should know").
 
 ### search
 
@@ -66,7 +66,7 @@ Full-text search of posts, comments, people, wiki pages and sequences, with exac
 
 ### get_post
 
-Reads one post: its header (authors, dates, karma, Alignment Forum status, tags, Annual Review results, canonical sequence) and its text as the post's page shows it to a logged-out reader, whole, by section or as the paragraphs that match a text. An old-style debate post's page shows its debate turns in place of its own body; that body is shown too, labelled.
+Reads one post: its header (authors, dates, karma, Alignment Forum status, tags, Annual Review results, canonical sequence) and its text as the post's page shows it to a logged-out reader, whole, by section or as the paragraphs that match a text. An old-style debate post's page shows its debate turns in place of its own body; that body is shown too, labelled. A call for a section or for matches gets a slim first line instead of the full header (the short post link, the date, the Alignment Forum status, up to 3 authors, and the call that prints the full header).
 
 ### get_comments
 

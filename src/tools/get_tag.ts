@@ -30,7 +30,7 @@ import { estimateTokens } from "../render/budget";
 import { fitsWhole } from "../render/layout";
 import { CAVEAT, emptyText, FLAG, fmtInt, matchLine, partialLine, postLinksLine } from "../render/messages";
 import { seenAll, type NameRegistry, type Named } from "../render/names";
-import { compactPostLine, counted, matchHitItem, quote, tagNames, tagRefText, textOutlineLine } from "../render/records";
+import { compactPostLine, counted, matchHitItem, postExcerptText, quote, tagNames, tagRefText, textOutlineLine } from "../render/records";
 import { day } from "../text/dates";
 import { blockText, oneLine } from "../text/sanitize";
 import type {
@@ -343,8 +343,9 @@ function postsBlock(x: HandOffInput, data: unknown, svc: Services, seed: NameReg
       names = line.names;
       return line.text;
     });
-    // Excerpts dropped for room (the 40 % rule or the cap) are said once, with the call that prints them; none dropped, no line.
-    const leftOut = !excerpts && listed.some(({ row }) => toPostRecord(row, { excerpt: true }).excerpt !== undefined)
+    // Excerpts dropped for room (the 40 % rule or the cap) are said once, with the call that prints them; none dropped, no line. Only an excerpt
+    // that would have printed counts: the same test as the `> ` line's (`postExcerptText`), so one that prints empty never claims a drop.
+    const leftOut = !excerpts && listed.some(({ row }) => postExcerptText(toPostRecord(row, { excerpt: true })) !== "")
       ? [`Excerpts left out for room: a larger max_tokens, or ${callText("list_posts", postsArgs(x))}, prints them.`] : [];
     const handOff = handOffAt(cap, dry);
     return [...(posts.length > 0 ? [postLinksLine()] : []), POSTS_HEADING[ask.sort], ...posts, ...leftOut, ...(handOff === undefined ? [] : [handOff])];

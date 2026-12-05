@@ -316,8 +316,8 @@ const SLIM_AUTHORS = 3;
 
 /**
  * The first line of the slim header of a `section` or `match` call (spec §3): version, the section's place in the outline (a
- * section call only), the post's URL, published date and AF status as the full header prints them (so a quote can be cited
- * from this reply alone), the labelled authors (the Request line's post echo has none), and the way to the full header.
+ * section call only), the post's short `/posts/<id>` link, published date and AF status (so a quote can be cited from this reply
+ * alone), up to 3 labelled authors and `+N` (the Request line's post echo names one author only), and the way to the full header.
  */
 function slimHeader(
   doc: RawPostFull, rec: PostRecord, id: PublicPostId, version: string | undefined, section: { n: number; of: number } | undefined,

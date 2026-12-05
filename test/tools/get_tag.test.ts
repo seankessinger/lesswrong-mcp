@@ -252,6 +252,17 @@ describe("get_tag: example 6", () => {
     expect(large.text).not.toContain("Excerpts left out");
   });
 
+  it("¶4.8 step 5 excerpts that print empty are never said to be left out", async () => {
+    const rows = Array.from({ length: 15 }, (_, i) => ({
+      ...rawPostCard({ _id: `BlankExcerpt${String(i).padStart(6, "0")}`, af: false, tagRelevance: { [INTERP]: 4 } }),
+      contents: { plaintextDescription: " \n\t " },
+    }));
+    const extra = [gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: INTERP, sortedBy: "top" }, limit: 15 }, { results: rows, totalCount: 15 }, "§10.4")];
+    const small = await createHarness({ families: FAMILIES, extra }).call("get_tag", { tag: "interpretability-ml-and-ai", max_tokens: 2000 });
+    expect(small.text).toContain("post_id BlankExcerpt000000");
+    expect(small.text).not.toContain("Excerpts left out");
+  });
+
   it("P12 #135 visible subtags are listed, an admin-only one flagged: the site's page shows its sub-tags unfiltered; a deleted one is not", async () => {
     const { out } = await interp();
     expect(out.text).not.toContain("planted-deleted-subtag");

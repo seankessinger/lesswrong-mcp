@@ -142,14 +142,16 @@ Today a section or match call reprints the whole context header (788 and 816 tok
 the outline). New header for those calls:
 
 ```
-v1.0.0 · section 2 of 4 · full header: get_post {post: "X", include_body: false}
+v1.0.0 · section 2 of 4 · https://www.lesswrong.com/posts/X · Published 2023-03-01 · LW only · by "A" (user_slug a), "B" (user_slug b) · full header: get_post {post: "X", include_body: false}
 Outline (4): 1 A · 2 B · 3   B.1 · 4 C
 ```
 
-The Request line already prints `post → "Title" (post_id X) by "Author" (user_slug a)`, so the slim header does not repeat them. The
+The first line keeps what a quote needs to be cited from this reply alone: the short `/posts/<id>` link (on the post's
+own forum), `Published <date>`, the AF status as a bare `AF` or `LW only` (no AF karma), and up to 3 labelled authors with
+`+N` for the rest (the Request line's post echo names one author only); then the call that prints the full header. The
 outline stays, because paging through a long post by section needs it, but it is capped at about 150 tokens (top two
 levels, then `…`), instead of 25 % of the page. `match` calls get the first line without the section part and no
-outline. Drops: tags, URL, reviews, reactions, glossary, counters. Continuation pages keep dropping the header and notes.
+outline. Drops: tags, the slugged URL, reviews, reactions, glossary, counters. Continuation pages keep dropping the header and notes.
 
 Confirmed: `include_body: false` prints the full header and the outline (get_post.ts:593).
 

@@ -185,8 +185,8 @@ export function postLine(r: PostRecord, opts: PostLineOpts = {}): string {
   lines.push(indent + facts.join(SEP), indent + r.url);
 
   if (r.tags.length > 0) lines.push(`${indent}tags (relevance): ${tagsText(r.tags)}`);
-  if (opts.excerpt && r.excerpt !== undefined) {
-    const excerpt = oneLine(r.excerpt, CONFIG.render.excerptChars);
+  if (opts.excerpt) {
+    const excerpt = postExcerptText(r);
     if (excerpt !== "") lines.push(`${indent}> ${excerpt}`);
   }
   return lines.join("\n");
@@ -249,6 +249,11 @@ export function personShown(p: Person, names: NameRegistry): Shown {
   return { text: personText(p), names: introduceAll(names, personNames(p)) };
 }
 
+/** The post excerpt as its `> ` line prints it (capped, one line); empty when it has none or it prints empty, and then no line prints. */
+export function postExcerptText(r: PostRecord): string {
+  return r.excerpt === undefined ? "" : oneLine(r.excerpt, CONFIG.render.excerptChars);
+}
+
 /**
  * The post as one line for lists of many posts (spec §1): title, up to 3 authors and `+N`, post_id, date, karma with votes,
  * `~N comments`, AF field, status flags except front-page state and `pinned on front page`, the top 3 tags and `+N more`; then the optional
@@ -265,7 +270,9 @@ export function compactPostLine(r: PostRecord, names: NameRegistry, opts: Compac
   if (filtered > 0) {
     const primary = personShown(r.authors[0]!, reg);
     reg = primary.names;
-    head += ` — ${FLAG.coauthorOf(primary.text)}`;
+    // The filtered person and the primary are accounted for; `+N` counts the rest, as the other branch does.
+    const rest = r.authors.length - 2;
+    head += ` — ${FLAG.coauthorOf(primary.text)}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
   } else if (!(filtered === 0 && r.authors.length === 1) && r.authors.length > 0) {
     // The filtered person as primary is left out of the list, which the `+N` still counts from the full record's first three.
     const listed = r.authors.slice(filtered === 0 ? 1 : 0, COMPACT_AUTHORS);
@@ -305,8 +312,8 @@ export function compactPostLine(r: PostRecord, names: NameRegistry, opts: Compac
   }
 
   const lines = [facts.join(SEP)];
-  if (opts.excerpt && r.excerpt !== undefined) {
-    const excerpt = oneLine(r.excerpt, CONFIG.render.excerptChars);
+  if (opts.excerpt) {
+    const excerpt = postExcerptText(r);
     if (excerpt !== "") lines.push(`${indent}> ${excerpt}`);
   }
   if (opts.snippet !== undefined) lines.push(`${indent}${snippetText(opts.snippet)}`);

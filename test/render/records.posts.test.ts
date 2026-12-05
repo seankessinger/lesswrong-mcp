@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   afBlock, agreementText, commentBlock, commentHeader, commentRefText, outlineLine, parentText, personText, placeText,
-  compactPostLine, postLine, postRefText, quote, seqRefText, statusTexts, tagRefText, threadHeader,
+  compactPostLine, postExcerptText, postLine, postRefText, quote, seqRefText, statusTexts, tagRefText, threadHeader,
 } from "../../src/render/records";
 import { sliceText } from "../../src/render/budget";
 import { listCutMarker, postLinksLine } from "../../src/render/messages";
@@ -543,6 +543,24 @@ describe("compactPostLine", () => {
     const six = [JACOB, ...Array.from({ length: 5 }, (_, i): Person => ({ kind: "user", id: seedId(60 + i), slug: `co-${i}`, name: `Co ${i}` }))];
     const line = compactPostLine({ ...SHARD, authors: six }, NameRegistry.empty(), { filterUserId: JACOB.id }).text;
     expect(line).toContain(`— primary; coauthors "Co 0" (user_slug co-0), "Co 1" (user_slug co-1) +3 · post_id`);
+  });
+
+  it("postExcerptText is the excerpt as its line prints it: empty for none or for one that prints empty, and then no line", () => {
+    expect(postExcerptText({ ...SHARD, excerpt: undefined })).toBe("");
+    const blank = { ...SHARD, excerpt: " \u202e\n\t\u2066 " };
+    expect(postExcerptText(blank)).toBe("");
+    expect(compactPostLine(blank, NameRegistry.empty(), { excerpt: true }).text).not.toContain("> ");
+    expect(postExcerptText({ ...SHARD, excerpt: "  An  excerpt\n" })).toBe("An excerpt");
+  });
+
+  it("counts the authors past the primary when the filtered person is a later coauthor", () => {
+    const four = [JACOB, TURN, ...Array.from({ length: 2 }, (_, i): Person => ({ kind: "user", id: seedId(70 + i), slug: `co-${i}`, name: `Co ${i}` }))];
+    const line = compactPostLine({ ...SHARD, authors: four }, NameRegistry.empty(), { filterUserId: TURN.id }).text;
+    expect(line).toContain(`— coauthor; primary "Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler) +2 · post_id`);
+    expect(line).not.toContain("Co 0");
+    expect(checkNamesOnce(line)).toEqual([]);
+    const two = compactPostLine(SHARD, NameRegistry.empty(), { filterUserId: TURN.id }).text;
+    expect(two).toContain(`— coauthor; primary "Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler) · post_id`);
   });
 
   it("drops the author field for the only author and marks a coauthor under a user filter", () => {
