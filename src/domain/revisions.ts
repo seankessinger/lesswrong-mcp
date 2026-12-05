@@ -443,7 +443,13 @@ export function wordDiff(a: string, b: string, turns?: DiffTurns): DiffResult {
 
 /** A token that ends a sentence: `.`, `!` or `?`, then perhaps closing quotes, brackets or emphasis; or one a line break follows. */
 const SENTENCE_END = /[.!?]["'\u{201D}\u{2019})\]*_]*$/u;
-const endsSentence = (t: DiffToken): boolean => t.brk || SENTENCE_END.test(t.text);
+/**
+ * A token whose final `.` belongs to an abbreviation, not a sentence end: initials and dotted letters (`J.`, `U.S.`, `e.g.`,
+ * `i.e.`) and common titles and short forms. `etc.` is left out: it ends sentences as often as not.
+ */
+const ABBREVIATION = /^(?:(?:\p{L}\.)+|mr|mrs|ms|dr|prof|st|sr|jr|vs|cf|al|fig|vol|approx|ca)\.?$/iu;
+const isAbbreviation = (text: string): boolean => ABBREVIATION.test(text.replace(/^[("'\u{201C}\u{2018}[*_]+/u, ""));
+const endsSentence = (t: DiffToken): boolean => t.brk || (SENTENCE_END.test(t.text) && !isAbbreviation(t.text));
 
 /** A stretch `[from, to)` of a paragraph's tokens to print, with whether it was cut inside a sentence on either side. */
 interface Window { from: number; to: number; cutBefore: boolean; cutAfter: boolean }

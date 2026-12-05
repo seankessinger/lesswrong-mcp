@@ -271,6 +271,15 @@ const wordsIn = (s: string): number => s.split(/\s+/u).filter(Boolean).length;
 const filler = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `w${from + i}`).join(" ");
 
 describe("diffHunks: each change as the sentences it touches, up to 60 words", () => {
+  it("an abbreviation's period does not end the sentence, so the hunk starts at the sentence's real start", () => {
+    const hunk = (a: string, b: string): string[] => diffHunks(wordDiff(a, b), 60).map((h) => h.text);
+    expect(hunk("Mr. Smith went. Dr. Who came.", "Mr. Smith left. Dr. Who came.")).toEqual(["Mr. Smith [-went.-] {+left.+}"]);
+    expect(hunk("Before. One (e.g. this) changes now.", "Before. One (e.g. this) changed now."))
+      .toEqual(["One (e.g. this) [-changes-] {+changed+} now."]);
+    expect(hunk("Before. The U.S. and J. Doe agree here.", "Before. The U.S. and J. Doe agreed here."))
+      .toEqual(["The U.S. and J. Doe [-agree-] {+agreed+} here."]);
+  });
+
   it("a two-word edit in a long paragraph is one hunk: the whole changed sentence, both marks, no other sentence", () => {
     const sentences = Array.from({ length: 30 }, (_, i) => `Sentence ${i} says ${filler(8, i * 10)}.`);
     const edited = sentences.map((s, i) => (i === 14 ? s.replace("w140 w141", "harbor ladder") : s));
