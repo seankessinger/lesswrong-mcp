@@ -176,7 +176,7 @@ function cutAware(spec: PageSpec, maxTokens: number, cut: boolean): PageSpec {
 /** A list page that began inside an item whose text no longer leads up to the stored offset: that item is shown whole. */
 export const CUT_ITEM_CHANGED = "The item the previous page ended inside has changed or moved since; this page shows its first item from the start.";
 /** How many characters before a cut a cursor keeps, to tell on the next page that its first item is the one that was cut. */
-const CUT_TAIL = 40;
+export const CUT_TAIL = 40;
 
 /** The text of an item just before the offset `from` where the page cut it (kept with the cursor as `tail`). */
 export function cutTail(text: string, from: number): string {

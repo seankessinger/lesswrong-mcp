@@ -172,7 +172,7 @@ export function badCursor(kind: "malformed" | "foreign" | "unknown", tool: ToolN
   const message = kind === "malformed"
     ? `This is not a cursor as given. Copy it exactly from the page ("c_" plus 22 characters), or call ${tool} again without it.`
     : kind === "foreign"
-      ? `This cursor was issued by ${issuer}. Call ${issuer} with it.`
-      : `This cursor is unknown or expired. Call ${tool} again without it, using the arguments on that page's Request: line (or the printed hand-off call); if that page is gone, start from the first page.`;
+      ? `This cursor was issued by ${issuer}. Call ${issuer} with it, using the printed call if the page gave one.`
+      : `This cursor is unknown or expired. Call ${tool} again without it, using the arguments on the Request: line of the page that gave you the cursor (or the printed hand-off call); if that page is gone, start from the first page.`;
   return new ToolError("bad_cursor", message);
 }

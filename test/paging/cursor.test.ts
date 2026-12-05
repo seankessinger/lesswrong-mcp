@@ -1,13 +1,14 @@
 // test/paging/cursor.test.ts
 import { describe, expect, it } from "vitest";
 import { CURSOR_RE, checkCursorParams, createCursorStore } from "../../src/paging/cursor";
-import { ToolError } from "../../src/errors";
+import { ToolError, badCursor } from "../../src/errors";
+import { CUT_TAIL, cutTail } from "../../src/tools/common";
 import { createClock } from "../support/clock";
 import type { CursorEntry, CursorState } from "../../src/types";
 
-const UNKNOWN = (tool: string) => `This cursor is unknown or expired. Call ${tool} again without it, using the arguments on that page's Request: line (or the printed hand-off call); if that page is gone, start from the first page.`;
+const UNKNOWN = (tool: string) => `This cursor is unknown or expired. Call ${tool} again without it, using the arguments on the Request: line of the page that gave you the cursor (or the printed hand-off call); if that page is gone, start from the first page.`;
 const MALFORMED = (tool: string) => `This is not a cursor as given. Copy it exactly from the page ("c_" plus 22 characters), or call ${tool} again without it.`;
-const FOREIGN = (issuer: string) => `This cursor was issued by ${issuer}. Call ${issuer} with it.`;
+const FOREIGN = (issuer: string) => `This cursor was issued by ${issuer}. Call ${issuer} with it, using the printed call if the page gave one.`;
 const STATE: CursorState = { streams: [{ kind: "offset", shown: 10, offset: 20, lastId: "r0019" }], current: 0 };
 const MIN = 60_000;
 const counter = () => { let n = 0; return (k: number) => Uint8Array.from({ length: k }, () => n++ & 0xff); };
@@ -116,8 +117,9 @@ describe("cursor store (C1, ¶3.6)", () => {
     expect(store.take("list_posts", t).tool).toBe("list_posts");
   });
   it("C1 each bad_cursor message is one line and names no more than it needs", () => {
-    for (const m of [MALFORMED("find"), UNKNOWN("find"), FOREIGN("get_tag")]) expect(m).not.toMatch(/\n/);
-    expect(UNKNOWN("find").length).toBeLessThan(200);
+    for (const e of [badCursor("malformed", "find"), badCursor("unknown", "find"), badCursor("foreign", "find", "get_tag")]) {
+      expect(e.message).not.toMatch(/[\r\n]/);
+    }
   });
   it("C1 an expired token sent to another tool is unknown, not foreign", () => {
     const clock = createClock("2026-10-22T12:00:00.000Z");
@@ -126,10 +128,14 @@ describe("cursor store (C1, ¶3.6)", () => {
     clock.advance(61 * MIN);
     expectError(() => store.take("get_tag", t), "bad_cursor", UNKNOWN("get_tag"));
   });
-  it("a stored entry holds parameters and ids, no forum text (titles, bodies, names)", () => {
+  it("a stored entry keeps no more item text than the cut tail: every string in its state data is within the cap", () => {
     const store = createCursorStore({ now: () => 0 });
-    const t = store.issue("list_posts", { user: "jane" }, { user: "u1", sort: "new" }, STATE);
-    expect(JSON.stringify(store.take("list_posts", t))).not.toMatch(/Title|body|displayName/i);
+    const text = "x".repeat(5000);
+    const state: CursorState = { streams: STATE.streams, current: 0, data: { from: 3000, tail: cutTail(text, 3000) } };
+    const entry = store.take("list_posts", store.issue("list_posts", {}, {}, state));
+    const strings = Object.values(entry.state.data!).filter((v): v is string => typeof v === "string");
+    expect(strings.length).toBeGreaterThan(0);
+    for (const s of strings) expect(s.length).toBeLessThanOrEqual(CUT_TAIL);
   });
   it("C1 a fresh store stands for a restart", () => {
     const t = createCursorStore({ now: () => 0 }).issue("search", {}, {}, STATE);

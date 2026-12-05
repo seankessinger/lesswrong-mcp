@@ -32,7 +32,7 @@ describe("tools/common", () => {
     expect(openContinuation("list_posts", c, s)?.effective).toEqual({ tag: "sYm3HiWcfZvrGu3ui", sort: "top" });
     expect(openContinuation("list_posts", undefined, s)).toBeUndefined();
     try { openContinuation("search", c, s); throw new Error("no error"); } catch (e) {
-      expect(errorText(e as never)).toBe("Error (bad_cursor): This cursor was issued by list_posts. Call list_posts with it.");
+      expect(errorText(e as never)).toBe("Error (bad_cursor): This cursor was issued by list_posts. Call list_posts with it, using the printed call if the page gave one.");
     }
   });
   it("checkContinuation compares only the parameters the call gave", () => {
