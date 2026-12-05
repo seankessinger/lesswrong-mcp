@@ -357,6 +357,13 @@ describe("get_tag: lenses, summaries, wiki-only and Arbital pages", () => {
     const out = await createHarness({ families: FAMILIES, extra: [none] }).call("get_tag", { tag: "interpretability-ml-and-ai" });
     expect(out.text).toContain("Page type: tag");
     expect(out.text).not.toContain("Wiki-only page");
+    expect(out.text).toContain(CAVEAT["C-TAGGED"]);
+  });
+
+  it("a filter that leaves nothing still says what tagged means", async () => {
+    const h = createHarness({ families: FAMILIES, extra: [bayesPosts({ results: [], totalCount: 0 })] });
+    const out = await h.call("get_tag", { tag: "bayes-rule", af_only: true });
+    expect(out.text).toContain(CAVEAT["C-TAGGED"]);
   });
 
   it("posts that exist but can't be shown are not a page with no tagged posts", async () => {

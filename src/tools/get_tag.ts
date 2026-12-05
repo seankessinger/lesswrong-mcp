@@ -255,6 +255,8 @@ interface PostsBlock {
   lines: (excerpts: boolean, cap?: number, dry?: boolean) => string[];
   shown: number;
   dropped: number;
+  /** The list is empty and the page says the forum lists no posts tagged with it (a wiki-only page): nothing is "tagged" to explain. */
+  noForumPosts: boolean;
   /** The forum's count of the listed set, from a full raw page. */
   forumCount?: number;
 }
@@ -339,6 +341,7 @@ function postsBlock(x: HandOffInput, data: unknown, svc: Services, seed: NameReg
   };
   return {
     lines, shown: shown.length, dropped: raw.length - passing.length,
+    noForumPosts: isRecord(data) && shown.length === 0 && page.wikiOnly === true && totalCount === 0 && !ask.afOnly,
     ...(totalCount !== undefined && totalCount >= rawCount && { forumCount: totalCount }),
   };
 }
@@ -607,7 +610,7 @@ async function request2(input: PageInput, ctx: CallContext, svc: Services): Prom
     const seed = seenAll(requestNames(opened.resolved), printed);
     posts = postsBlock({ page, ask, callerTag: input.callerTag, limitGiven: input.limitGiven }, p.data, svc, seed);
     if (posts.forumCount !== undefined) counts.forumCount = posts.forumCount;
-    notes.push(...(posts.shown > 0 ? [CAVEAT["C-TAGGED"]] : []), CAVEAT["C-EVENTS"]);
+    notes.push(...(posts.noForumPosts ? [] : [CAVEAT["C-TAGGED"]]), CAVEAT["C-EVENTS"]);
   }
   const postsLines = (excerpts: boolean, cap?: number, dry?: boolean): string[] => posts?.lines(excerpts, cap, dry) ?? [];
   const dropped = (posts?.dropped ?? 0) + arbitalDropped;

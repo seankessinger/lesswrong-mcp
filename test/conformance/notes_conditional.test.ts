@@ -29,9 +29,6 @@ const NOT_FRONTPAGED = /\bnot frontpaged\b/;
 
 /** Expected failures, each fixed by a later task; anything else failing is a defect and is not listed here. */
 const EXPECTED: Record<string, string> = {
-  // Task 4 (C-TAGGED on an empty get_tag post list: get_tag adds it only when posts are shown).
-  "get_tag core grouping 1 C-TAGGED": "Task 4",
-  "get_tag admin-only page 1 C-TAGGED": "Task 4",
 };
 
 const memo = new Map<string, Promise<Page[]>>();

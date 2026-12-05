@@ -2277,7 +2277,7 @@ exports[`golden outputs > golden get_tag admin-only page 1`] = `
   "isError": false,
   "text": "get_tag — "Admin Page"
 Request: tag → "Admin Page" (tag_slug admin-only-page, tag_id AdminOnlyPage0001) · admin-only (left off posts and out of search) · sort top (default) · limit 10 (default)
-Notes: Events and meetups aren't listed here; they open by id and can appear in search.
+Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. Events and meetups aren't listed here; they open by id and can appear in search.
 Wiki page "Admin Page" · tag_slug admin-only-page · tag_id AdminOnlyPage0001 · https://www.lesswrong.com/w/admin-only-page
 Page type: tag · admin-only (left off posts and out of search) · likes 0 · 0 discussion comments · last updated 2025-01-01, as the site dates it (wiki text now v1.0.0)
 Lenses: none
@@ -2301,7 +2301,7 @@ exports[`golden outputs > golden get_tag core grouping 1`] = `
   "isError": false,
   "text": "get_tag — "AI"
 Request: tag → "AI" (tag_slug ai, tag_id sYm3HiWcfZvrGu3ui) · sort top (default) · limit 10 (default)
-Notes: Events and meetups aren't listed here; they open by id and can appear in search.
+Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. Events and meetups aren't listed here; they open by id and can appear in search.
 Wiki page "AI" · tag_slug ai · tag_id sYm3HiWcfZvrGu3ui · https://www.lesswrong.com/w/ai
 Page type: core tag · likes 0 · 0 discussion comments · last updated 2025-05-05, as the site dates it (wiki text now v2.38.0)
 Lenses: none
