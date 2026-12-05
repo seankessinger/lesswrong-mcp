@@ -3572,7 +3572,7 @@ Request: sort new (default) · limit 1
 Position: posts 1–1
 Notes: ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
-• "A study by many hands" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +7 · post_id tcTenAuthorsPost1 · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 3" (tag_slug tc-topic-3)
+• "A study by many hands" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +7 · post_id tcTenAuthorsPost1 · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 3" (tag_slug tc-topic-3) +4 more
   > An invented excerpt.
 More available: call list_posts with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: posts 2–2).",
 }
@@ -3586,23 +3586,23 @@ Request: sort new (default) · limit 10
 Position: posts 1–10
 Notes: ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
-• "Invented essay number 1 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000001 · 2024-05-20 · karma 40 (20 votes) · ~5 comments · AF karma 12 · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 4" (tag_slug tc-topic-4)
+• "Invented essay number 1 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000001 · 2024-05-20 · karma 40 (20 votes) · ~5 comments · AF karma 12 · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 4" (tag_slug tc-topic-4) +1 more
   > An invented excerpt for essay 1: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
 • "Invented essay number 2 on lantern repair" — "Writer Two" (user_slug tc-writer-2) · post_id tcTenPosts0000002 · 2024-05-19 · karma 47 (23 votes) · ~7 comments · LW only · tags "Tc Topic 2", "Tc Topic 3" (tag_slug tc-topic-3), "Tc Topic 5" (tag_slug tc-topic-5)
   > An invented excerpt for essay 2: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 3 on lantern repair" — "Writer Three" (user_slug tc-writer-3), "Writer Four" (user_slug tc-writer-4) · post_id tcTenPosts0000003 · 2024-05-18 · karma 54 (26 votes) · ~9 comments · LW only · tags "Tc Topic 3", "Tc Topic 4", "Tc Topic 6" (tag_slug tc-topic-6)
+• "Invented essay number 3 on lantern repair" — "Writer Three" (user_slug tc-writer-3), "Writer Four" (user_slug tc-writer-4) · post_id tcTenPosts0000003 · 2024-05-18 · karma 54 (26 votes) · ~9 comments · LW only · tags "Tc Topic 3", "Tc Topic 4", "Tc Topic 6" (tag_slug tc-topic-6) +1 more
   > An invented excerpt for essay 3: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
 • "Invented essay number 4 on lantern repair" — "Writer Four" (user_slug tc-writer-4) · post_id tcTenPosts0000004 · 2024-05-17 · karma 61 (29 votes) · ~11 comments · AF karma 15 · tags "Tc Topic 4", "Tc Topic 5", "Tc Topic 1"
   > An invented excerpt for essay 4: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 5 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000005 · 2024-05-16 · karma 68 (32 votes) · ~13 comments · LW only · tags "Tc Topic 5", "Tc Topic 6", "Tc Topic 2"
+• "Invented essay number 5 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000005 · 2024-05-16 · karma 68 (32 votes) · ~13 comments · LW only · tags "Tc Topic 5", "Tc Topic 6", "Tc Topic 2" +1 more
   > An invented excerpt for essay 5: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
 • "Invented essay number 6 on lantern repair" — "Writer Two" (user_slug tc-writer-2) · post_id tcTenPosts0000006 · 2024-05-15 · karma 75 (35 votes) · ~15 comments · LW only · tags "Tc Topic 6", "Tc Topic 1", "Tc Topic 3"
   > An invented excerpt for essay 6: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 7 on lantern repair" — "Writer Three" (user_slug tc-writer-3) · post_id tcTenPosts0000007 · 2024-05-14 · karma 82 (38 votes) · ~17 comments · AF karma 18 · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 4"
+• "Invented essay number 7 on lantern repair" — "Writer Three" (user_slug tc-writer-3) · post_id tcTenPosts0000007 · 2024-05-14 · karma 82 (38 votes) · ~17 comments · AF karma 18 · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 4" +1 more
   > An invented excerpt for essay 7: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
 • "Invented essay number 8 on lantern repair" — "Writer Four" (user_slug tc-writer-4), "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000008 · 2024-05-13 · karma 89 (41 votes) · ~19 comments · LW only · tags "Tc Topic 2", "Tc Topic 3", "Tc Topic 5"
   > An invented excerpt for essay 8: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 9 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000009 · 2024-05-12 · karma 96 (44 votes) · ~21 comments · LW only · tags "Tc Topic 3", "Tc Topic 4", "Tc Topic 6"
+• "Invented essay number 9 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000009 · 2024-05-12 · karma 96 (44 votes) · ~21 comments · LW only · tags "Tc Topic 3", "Tc Topic 4", "Tc Topic 6" +1 more
   > An invented excerpt for essay 9: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
 • "Invented essay number 10 on lantern repair" — "Writer Two" (user_slug tc-writer-2) · post_id tcTenPosts0000010 · 2024-05-11 · karma 103 (47 votes) · ~23 comments · AF karma 21 · tags "Tc Topic 4", "Tc Topic 5", "Tc Topic 1"
   > An invented excerpt for essay 10: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.

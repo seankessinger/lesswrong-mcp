@@ -210,10 +210,15 @@ function pairs(record: Readonly<Record<string, unknown>>): string {
     .join(", ");
 }
 
+/** A call to paste back: `<tool> {<args>}`. */
+export function callText(tool: ToolName, args: Readonly<Record<string, unknown>>): string {
+  return `${tool} {${pairs(args)}}`;
+}
+
 /** A complete call to paste back: `<tool> {<args>, cursor: "<cursor>"}`, the cursor last. */
 export function handOffCall(tool: ToolName, args: Readonly<Record<string, unknown>>, cursor: string): string {
   const { cursor: _ignored, ...rest } = args;
-  return `${tool} {${pairs({ ...rest, cursor })}}`;
+  return callText(tool, { ...rest, cursor });
 }
 
 /** `<unit> <from>–<to>`, then ` of <total>` when the total is known. */

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { findSearchSpecs, largerLimitReadsMore } from "../../src/tools/find";
+import { findSearchSpecs, largerLimitReadsMore, minimalCandLine } from "../../src/tools/find";
+import { NameRegistry } from "../../src/render/names";
 import { findHydrateOps } from "../../src/forum/templates/find";
 import { documentFor } from "../../src/forum/templates/op";
 import { buildSearch, estimateBytes } from "../../src/forum/search";
@@ -7,7 +8,7 @@ import { cachedResolution } from "../../src/ids/resolve";
 import { createCallContext } from "../../src/call/context";
 import { createHarness, expectClean } from "../support/harness";
 import {
-  ANON_AUTHOR, ROB_BENSINGER, SAMPLE_PERSON, forestEntries, gqlEntry, manyTagHitsFor, paulCommentsOnAgiRuin, rawCommentTree, rawPostCard, rawSeqCard, rawTagCard, rawTagFull, rawUserCard,
+  ANON_AUTHOR, ROB_BENSINGER, rawUserRef, SAMPLE_PERSON, forestEntries, gqlEntry, manyTagHitsFor, paulCommentsOnAgiRuin, rawCommentTree, rawPostCard, rawSeqCard, rawTagCard, rawTagFull, rawUserCard,
   robCommentsOnAgiRuin, samplePersonEntry, samplePersonOnAgiRuin, searchEntry,
 } from "../support/builders";
 import { gqlTexts, printedCursor } from "../support/requests";
@@ -1096,5 +1097,14 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     const excerpts = out.split("\n").filter((l) => /^\s+> /.test(l)).map((l) => l.replace(/^\s+> /, ""));
     expect(excerpts).toHaveLength(10);
     for (const e of excerpts) expect([...e].length).toBeLessThanOrEqual(100);
+  });
+
+  it("a minimal line of a post with 3 authors names the first and counts the other 2", () => {
+    const co = (n: number) => rawUserRef({ _id: `tcCoauthor${String(n).padStart(7, "0")}`, slug: `co-${n}`, displayName: `Co ${n}` });
+    const doc = rawPostCard({ _id: "tcMinimalPost0001", title: "Three hands", af: false, postedAt: "2024-05-06T00:00:00.000Z", coauthors: [co(1), co(2)] });
+    const { text } = minimalCandLine({ kind: "post", doc }, NameRegistry.empty());
+    expect(text).toMatch(/^"Three hands" · post_id tcMinimalPost0001 · "[^"]+" \(user_slug [^)]+\) \+2 · 2024-05-06 · LW only$/);
+    const solo = minimalCandLine({ kind: "post", doc: { ...doc, coauthors: [] } }, NameRegistry.empty()).text;
+    expect(solo).not.toContain("+");
   });
 });

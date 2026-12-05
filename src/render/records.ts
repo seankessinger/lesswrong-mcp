@@ -192,7 +192,7 @@ export function postLine(r: PostRecord, opts: PostLineOpts = {}): string {
   return lines.join("\n");
 }
 
-/** A compact post line shows at most this many authors (then `+N`) and tags. */
+/** A compact post line shows at most this many authors (then `+N`) and tags (then `+N more`). */
 const COMPACT_AUTHORS = 3;
 const COMPACT_TAGS = 3;
 /** Status flags the compact line leaves out: the front-page state is noise in a list. */
@@ -251,7 +251,7 @@ export function personShown(p: Person, names: NameRegistry): Shown {
 
 /**
  * The post as one line for lists of many posts (spec §1): title, up to 3 authors and `+N`, post_id, date, karma with votes,
- * `~N comments`, AF field, status flags except front-page state and `pinned on front page`, the top 3 tags; then the optional
+ * `~N comments`, AF field, status flags except front-page state and `pinned on front page`, the top 3 tags and `+N more`; then the optional
  * excerpt and snippet lines. The title (with post_id) and people print in full every time and count for collisions; tags in full once per page (`names`), short after; the returned
  * registry carries them on.
  */
@@ -299,7 +299,9 @@ export function compactPostLine(r: PostRecord, names: NameRegistry, opts: Compac
       reg = m.names;
       shown.push(m.text);
     }
-    facts.push(`tags ${shown.join(", ")}`);
+    // The tags not shown are counted as the full record counts them (`tagsText`): `+N more`, never a bare `+N` after a relevance number.
+    const rest = r.tags.length - top.length;
+    facts.push(`tags ${shown.join(", ")}${rest > 0 ? ` +${fmtInt(rest)} more` : ""}`);
   }
 
   const lines = [facts.join(SEP)];

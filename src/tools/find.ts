@@ -1197,7 +1197,7 @@ function oneLineOf(s: Extract<Shown, { kind: "echo" | "collection" | "book" }>):
 }
 
 /**
- * A candidate as one minimal line (spec §2): `"<title>" · post_id … · <first author> · <date> · AF|LW only` for a post, `"<name>" · user_slug … ·
+ * A candidate as one minimal line (spec §2): `"<title>" · post_id … · <first author> [+N] · <date> · AF|LW only` for a post (`+N` the other authors), `"<name>" · user_slug … ·
  * karma N` for a person, `"<name>" · tag_slug …` for a tag or wiki page, `"<title>" · sequence_id … · AF|LW only` for a sequence; a collection,
  * book or echo prints its one line. The first author always prints in full (spec §4), registered in `names` for collisions.
  */
@@ -1206,7 +1206,9 @@ export function minimalCandLine(s: Shown, names: NameRegistry): Printed {
     case "post": {
       const r = toPostRecord(s.doc);
       const author = r.authors[0] === undefined ? undefined : personShown(r.authors[0], names);
-      const fields = [inQuotes(oneLine(r.title, CONFIG.render.caps.title)), `post_id ${r.id}`, ...(author === undefined ? [] : [author.text]), day(r.postedAt), afWord(r.af)];
+      const others = r.authors.length - 1;
+      const byline = author === undefined ? [] : [`${author.text}${others > 0 ? ` +${fmtInt(others)}` : ""}`];
+      const fields = [inQuotes(oneLine(r.title, CONFIG.render.caps.title)), `post_id ${r.id}`, ...byline, day(r.postedAt), afWord(r.af)];
       return { text: fields.join(SEP), names: author?.names ?? names };
     }
     case "user": {

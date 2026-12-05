@@ -246,6 +246,10 @@ describe("get_tag: example 6", () => {
     for (let i = 0; i < 10; i++) expect(small.text).toContain(`post_id ExcerptPost${String(i).padStart(6, "0")}`);
     expect(small.text).not.toContain("> Excerpt 0");
     expect(large.text).toContain("> Excerpt 0 word");
+    // The page says so once, with the call that prints them (the hand-off's own arguments, no cursor); a page that kept them says nothing.
+    const said = 'Excerpts left out for room: a larger max_tokens, or list_posts {tag: "interpretability-ml-and-ai", sort: "top"}, prints them.';
+    expect(small.text.split("\n").filter((l) => l.startsWith("Excerpts left out"))).toEqual([said]);
+    expect(large.text).not.toContain("Excerpts left out");
   });
 
   it("P12 #135 visible subtags are listed, an admin-only one flagged: the site's page shows its sub-tags unfiltered; a deleted one is not", async () => {
@@ -775,6 +779,10 @@ describe("get_tag: a head too long for a small max_tokens", () => {
     expect(shown).toEqual(rows.slice(0, shown.length).map((r) => r._id));
     expect(out).toMatch(/More posts: list_posts \{tag: "interpretability-ml-and-ai", sort: "top", limit: 20, cursor: "c_/);
     expect(handOffCursor(out, "list_posts")).toBeDefined();
+    // The capped posts dropped their excerpts too: one line says so, not two.
+    expect(out.split("\n").filter((l) => l.startsWith("Excerpts left out"))).toEqual([
+      'Excerpts left out for room: a larger max_tokens, or list_posts {tag: "interpretability-ml-and-ai", sort: "top", limit: 20}, prints them.',
+    ]);
   });
 });
 

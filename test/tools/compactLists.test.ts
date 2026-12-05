@@ -95,8 +95,8 @@ describe("compact post records in the list tools", () => {
     ];
     const h = createHarness({ families: ["posts", "lists", "users", "tags"], extra });
     const out = (await h.call("list_posts", { tag: "interpretability-ml-and-ai" })).text;
-    expect(out).toContain(`tags "Alpha" (tag_slug alpha), "Beta" (tag_slug beta), "Interpretability (ML & AI)" 2 (tag_slug interpretability-ml-and-ai)\n`);
-    expect(out).toContain(`tags "Alpha", "Beta", "Interpretability (ML & AI)" 2 (tag_slug interpretability-ml-and-ai)\n`);
+    expect(out).toContain(`tags "Alpha" (tag_slug alpha), "Beta" (tag_slug beta), "Interpretability (ML & AI)" 2 (tag_slug interpretability-ml-and-ai) +1 more\n`);
+    expect(out).toContain(`tags "Alpha", "Beta", "Interpretability (ML & AI)" 2 (tag_slug interpretability-ml-and-ai) +1 more\n`);
     expect(out).not.toContain("Gamma");
     expect(checkNamesOnce(out)).toEqual([]);
   });

@@ -7,9 +7,10 @@
 // `tag(_id)` each) and, for a core tag whose grouping is not cached, the grouping. Once the page is confirmed, a part
 // that fails is a `Partial:` line; a deadline stop shows request 1's page and continues as page 1 again.
 // Page 1 reserves the header, the posts and the grouping preview first (the posts always appear on page 1) and gives the
-// summaries and the text the rest; the text continues with a `slice` cursor that re-reads the page by request 1 alone. The
-// posts continue through a minted `list_posts` cursor (an `offset` state for `top`/`tag_relevance`, a `keyset` state for
-// `new`/`old`), the grouping through a minted `list_tags` cursor (a `list` state at index 10).
+// summaries and the text the rest (posts' excerpts dropped for room are said once, with the list_posts call that prints
+// them); the text continues with a `slice` cursor that re-reads the page by request 1 alone. The posts continue through a
+// minted `list_posts` cursor (an `offset` state for `top`/`tag_relevance`, a `keyset` state for `new`/`old`), the grouping
+// through a minted `list_tags` cursor (a `list` state at index 10).
 import { z } from "zod";
 import { CONFIG } from "../config";
 import { recheck } from "../domain/filters";
@@ -38,7 +39,7 @@ import type {
   VisibleTagRef,
 } from "../types";
 import {
-  checkContinuation, givenArgs, handOffCall, isRecord, mint, openContinuation, reply, requestNames, resumedFrom, rowsOf, setting,
+  callText, checkContinuation, givenArgs, handOffCall, isRecord, mint, openContinuation, reply, requestNames, resumedFrom, rowsOf, setting,
 } from "./common";
 import { listPostsEffective, tool as listPostsTool, type ListPostsParams } from "./list_posts";
 import { listTagsEffective, tool as listTagsTool, type ListTagsParams } from "./list_tags";
@@ -266,6 +267,12 @@ const DRY_CURSOR = `c_${"A".repeat(22)}`;
 
 interface HandOffInput { page: RawTagFull; ask: Ask; callerTag: string; limitGiven: boolean }
 
+/** The `list_posts` arguments that list this page's posts as get_tag lists them: the hand-off's, and the excerpts line's. */
+function postsArgs(x: HandOffInput): Record<string, unknown> {
+  const { ask } = x;
+  return { tag: x.callerTag, sort: ask.sort, ...(ask.afOnly && { af_only: true }), ...(x.limitGiven && { limit: ask.limit }) };
+}
+
 /**
  * The `list_posts` hand-off, whose cursor starts right after the last post shown: an `offset` state at the
  * raw offset of the next row for `top`/`tag_relevance`, a `keyset` state at the last post's `postedAt` (with the ids shown at
@@ -277,9 +284,7 @@ function postsHandOff(
   x: HandOffInput, shown: readonly { row: RawPostCard; index: number }[], rawCount: number, svc: Services, fromStart = false, dry = false,
 ): string {
   const { ask } = x;
-  const args: Record<string, unknown> = {
-    tag: x.callerTag, sort: ask.sort, ...(ask.afOnly && { af_only: true }), ...(x.limitGiven && { limit: ask.limit }),
-  };
+  const args = postsArgs(x);
   const last = shown.at(-1);
   let state: StreamState;
   if (ask.sort === "new" || ask.sort === "old") {
@@ -332,13 +337,17 @@ function postsBlock(x: HandOffInput, data: unknown, svc: Services, seed: NameReg
     // Compact records in the head, which every page 1 prints whole: tag names once from the Request line's tag on, people always in full (spec §4), the
     // page's own tag with its relevance.
     let names = seed;
-    const posts = shown.slice(0, cap).map(({ row }) => {
+    const listed = shown.slice(0, cap);
+    const posts = listed.map(({ row }) => {
       const line = compactPostLine(toPostRecord(row, { excerpt: excerpts }), names, { excerpt: excerpts, filterTagSlug: page.slug });
       names = line.names;
       return line.text;
     });
+    // Excerpts dropped for room (the 40 % rule or the cap) are said once, with the call that prints them; none dropped, no line.
+    const leftOut = !excerpts && listed.some(({ row }) => toPostRecord(row, { excerpt: true }).excerpt !== undefined)
+      ? [`Excerpts left out for room: a larger max_tokens, or ${callText("list_posts", postsArgs(x))}, prints them.`] : [];
     const handOff = handOffAt(cap, dry);
-    return [...(posts.length > 0 ? [postLinksLine()] : []), POSTS_HEADING[ask.sort], ...posts, ...(handOff === undefined ? [] : [handOff])];
+    return [...(posts.length > 0 ? [postLinksLine()] : []), POSTS_HEADING[ask.sort], ...posts, ...leftOut, ...(handOff === undefined ? [] : [handOff])];
   };
   return {
     lines, shown: shown.length, dropped: raw.length - passing.length,
@@ -653,7 +662,7 @@ async function tagPage(input: PageInput, maxTokens: number, ctx: CallContext, sv
       ...text.head,
     ]
     : [titleLine(opened), ...(edited || slice.shrank ? [editedNote(opened, edited, slice.shrank, (slice.start?.block ?? 0) < text.items.length)] : []), ...(ask.match !== undefined ? text.head : [])];
-  // The summaries and the text get at least 40 % of the budget; a head that leaves less drops the posts' excerpts.
+  // The summaries and the text get at least 40 % of the budget; a head that leaves less drops the posts' excerpts (and says so once).
   const limitTokens = Math.floor(CONFIG.render.fill * maxTokens);
   const headRoom = (lines: readonly string[], share: number): boolean =>
     limitTokens - estimateTokens([...request, ...notes, ...lines].join("\n")) >= share * limitTokens;

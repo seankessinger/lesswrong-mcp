@@ -453,7 +453,7 @@ describe("compactPostLine", () => {
       tg("Rationality", "rationality", 4, 4), tg("Agency", "agency", 5, 3), tg("Corrigibility", "corrigibility", 6, 2), tg("Deception", "deception", 7, 1)],
     excerpt: "Shard theory is a research program.",
   };
-  const EXPECTED = `• "Shard Theory in Nine Theses" — "Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler), "Alex Turner" (user_slug turntrout) · post_id xJ4bWnB3k2mQpLr7T · 2023-03-01 · karma 138 (64 votes) · ~27 comments · AF karma 42 · tags "Shard Theory" (tag_slug shard-theory), "AI" (tag_slug ai), "Inner Alignment" (tag_slug inner-alignment)`;
+  const EXPECTED = `• "Shard Theory in Nine Theses" — "Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler), "Alex Turner" (user_slug turntrout) · post_id xJ4bWnB3k2mQpLr7T · 2023-03-01 · karma 138 (64 votes) · ~27 comments · AF karma 42 · tags "Shard Theory" (tag_slug shard-theory), "AI" (tag_slug ai), "Inner Alignment" (tag_slug inner-alignment) +4 more`;
 
   it("prints the exact compact line for an empty registry", () => {
     const { text } = compactPostLine(SHARD, NameRegistry.empty());
@@ -464,7 +464,7 @@ describe("compactPostLine", () => {
   it("prints tag names alone the second time, people in full, and passes name-once on two consecutive lines", () => {
     const a = compactPostLine(SHARD, NameRegistry.empty());
     const b = compactPostLine({ ...SHARD, id: "second0000000001" }, a.names, { excerpt: true });
-    expect(b.text.split("\n")[0]).toBe(`• "Shard Theory in Nine Theses" — "Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler), "Alex Turner" (user_slug turntrout) · post_id second0000000001 · 2023-03-01 · karma 138 (64 votes) · ~27 comments · AF karma 42 · tags "Shard Theory", "AI", "Inner Alignment"`);
+    expect(b.text.split("\n")[0]).toBe(`• "Shard Theory in Nine Theses" — "Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler), "Alex Turner" (user_slug turntrout) · post_id second0000000001 · 2023-03-01 · karma 138 (64 votes) · ~27 comments · AF karma 42 · tags "Shard Theory", "AI", "Inner Alignment" +4 more`);
     expect(b.text.split("\n")[1]).toBe("  > Shard theory is a research program.");
     expect(checkNamesOnce(`${a.text}\n${b.text}`)).toEqual([]);
   });
@@ -524,6 +524,25 @@ describe("compactPostLine", () => {
     const low = compactPostLine(SHARD, NameRegistry.empty(), { filterTagSlug: "agency" }).text;
     expect(low).toContain(`"Shard Theory" (tag_slug shard-theory), "AI" (tag_slug ai), "Agency" 3 (tag_slug agency)`);
     expect(low).not.toContain("Inner Alignment");
+  });
+
+  it("counts the tags it leaves out as `+N more`, the filtered tag pinned into slot 3 too, and none on a post with 3 tags", () => {
+    // A filtered tag pinned into slot 3 on a 7-tag post: 4 tags are not shown (Inner Alignment among them), never 3.
+    const pinned = compactPostLine(SHARD, NameRegistry.empty(), { filterTagSlug: "agency" });
+    expect(pinned.text.endsWith(`"Agency" 3 (tag_slug agency) +4 more`)).toBe(true);
+    // The short (name-once) form keeps the count, after the filtered tag's relevance.
+    const short = compactPostLine(SHARD, pinned.names, { filterTagSlug: "agency" }).text;
+    expect(short.endsWith(`tags "Shard Theory", "AI", "Agency" 3 +4 more`)).toBe(true);
+    const three = compactPostLine({ ...SHARD, tags: SHARD.tags.slice(0, 3) }, NameRegistry.empty()).text;
+    expect(three.endsWith(`"Inner Alignment" (tag_slug inner-alignment)`)).toBe(true);
+    expect(three).not.toContain("more");
+    expect(checkNamesOnce(`${pinned.text}\n${short}`)).toEqual([]);
+  });
+
+  it("counts the coauthors it leaves out when the filtered person is the primary author of 6", () => {
+    const six = [JACOB, ...Array.from({ length: 5 }, (_, i): Person => ({ kind: "user", id: seedId(60 + i), slug: `co-${i}`, name: `Co ${i}` }))];
+    const line = compactPostLine({ ...SHARD, authors: six }, NameRegistry.empty(), { filterUserId: JACOB.id }).text;
+    expect(line).toContain(`— primary; coauthors "Co 0" (user_slug co-0), "Co 1" (user_slug co-1) +3 · post_id`);
   });
 
   it("drops the author field for the only author and marks a coauthor under a user filter", () => {
