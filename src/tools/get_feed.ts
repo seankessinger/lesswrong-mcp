@@ -909,7 +909,7 @@ function featuredPage(data: unknown, plan: Plan, svc: Services): Featured {
   // A wiki page has no AF status, so `af_only` keeps it and the echo says so.
   const echo = plan.afOnly && record.af === undefined ? ["af_only does not apply to wiki pages"] : [];
   // The record's version is its kind of document and the time it was last promoted: another item, or the same one promoted again, is another text.
-  return { head: [spotlightLine(s)], text: record.text, notes: [CAVEAT["C-COUNTER"]], echo, version: `${s.documentType}@${s.lastPromotedAt}` };
+  return { head: [spotlightLine(s)], text: record.text, notes: [], echo, version: `${s.documentType}@${s.lastPromotedAt}` };
 }
 
 /**

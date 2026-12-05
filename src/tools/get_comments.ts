@@ -1359,7 +1359,7 @@ function alonePage(t: Target, page: PageArgs, start: Start | undefined, maxToken
   const item: PageItem = from > 0 ? { text: block, from, header: block.split("\n", 1)[0]! } : { text: block };
   const spec: PageSpec = {
     tool: TOOL, subject: `comment_id ${c.id}${why.flag === undefined ? "" : ` ${why.flag}`}`, request: requestEcho(t, ask, echo),
-    notes: c.af ? [CAVEAT["C-KARMA"]] : [], head, items: kept ? [item] : [],
+    notes: [], head, items: kept ? [item] : [],
   };
   const footerFor = (k: Consumed): Footer => k.sliceTo === undefined ? { kind: "end" } : {
     kind: "more", tool: TOOL, next: `the rest of comment_id ${c.id}`,

@@ -171,8 +171,7 @@ const QUOTED_SPAN = /"(?:[^"\\\n]|\\.)*"/g;
 
 /**
  * The notes that explain a figure the page shows: C-COUNTER for a `~N` site counter, C-KARMA for `AF karma`, C-FRONTPAGE
- * for the `not frontpaged` flag. One rule for
- * every tool: a trial render finds the figures on the page as it would print, in the forms this server prints them, outside
+ * for the `not frontpaged` flag. One rule for every tool: a trial render finds the figures on the page as it would print, in the forms this server prints them, outside
  * forum text (fenced text, quoted lines and double-quoted spans are not read), and the page is then rendered with their notes.
  */
 function figureNotes(spec: PageSpec, maxTokens: number, nonce: string): string[] {

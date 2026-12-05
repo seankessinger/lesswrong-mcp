@@ -282,6 +282,22 @@ describe("get_comments: comment target, user and match", () => {
     expectClean(h);
   });
 
+  it("C-KARMA: a debate turn shown alone (head has no AF karma) carries no karma note", async () => {
+    const turn = JSON.parse(JSON.stringify(loadFamilies(...FAMS).find((e) => "root" in e.match && e.match.root === "comment" && (e.match as { id?: string }).id === "debateTurnCmnt001")!));
+    Object.assign(turn.result.result, { af: true, afBaseScore: 5 });
+    turn.result.result.post.debate = false;
+    const out = (await H([turn]).call("get_comments", { comment: "debateTurnCmnt001" })).text;
+    expect(out).not.toMatch(/AF karma \d/);
+    expect(out).not.toContain("karma is LessWrong's");
+  });
+  it("C-KARMA: a lone AF comment shown alone with AF karma N carries the karma note", async () => {
+    const c = JSON.parse(JSON.stringify(loadFamilies(...FAMS).find((e) => "root" in e.match && e.match.root === "comment" && (e.match as { id?: string }).id === "injectionCmnt0001")!));
+    Object.assign(c.result.result, { af: true, afBaseScore: 5 });
+    const out = (await H([c, ...smallAgiRuinForest()]).call("get_comments", { comment: "injectionCmnt0001" })).text;
+    expect(out).toMatch(/AF karma 5/);
+    expect(out).toContain("karma is LessWrong's");
+  });
+
   it("#116 a turn cached with every COMMENT_LIST field but its post's debate flag is read again, so the pointer still holds", async () => {
     const h = H([]);
     const entry = loadFamilies(...FAMS).find((e) => "root" in e.match && e.match.root === "comment" && (e.match as { id?: string }).id === "debateTurnCmnt001")!;
