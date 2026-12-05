@@ -313,11 +313,13 @@ function glossaryBlock(doc: RawPostFull, from: number): ContextBlock | undefined
 const SECTION_OUTLINE_CAP_TOKENS = 150;
 /** Authors a slim header names, as the compact record does. */
 const SLIM_AUTHORS = 3;
+/** The status flags a slim header prints when set, in the full header's words: the ones that change how the text reads. */
+const SLIM_FLAGS: ReadonlySet<string> = new Set([FLAG.QUESTION, FLAG.EVENT, FLAG.UNLISTED]);
 
 /**
  * The first line of the slim header of a `section` or `match` call (spec §3): version, the section's place in the outline (a
  * section call only), the post's short `/posts/<id>` link, published date and AF status (so a quote can be cited from this reply
- * alone), up to 3 labelled authors and `+N` (the Request line's post echo names one author only), and the way to the full header.
+ * alone), the question, event and unlisted flags when set, up to 3 labelled authors and `+N` (the Request line's post echo names one author only), and the way to the full header.
  */
 function slimHeader(
   doc: RawPostFull, rec: PostRecord, id: PublicPostId, version: string | undefined, section: { n: number; of: number } | undefined,
@@ -325,8 +327,9 @@ function slimHeader(
   const shown = rec.authors.slice(0, SLIM_AUTHORS).map(personText).join(", ");
   const rest = rec.authors.length - SLIM_AUTHORS;
   const by = shown === "" ? undefined : `by ${shown}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
+  const flags = statusTexts(rec.status).filter((t) => SLIM_FLAGS.has(t));
   const parts = [`v${oneLine(version, VERSION_CAP)}`, ...(section === undefined ? [] : [`section ${fmtInt(section.n)} of ${fmtInt(section.of)}`]),
-    postIdUrl(rec.id, rec.af), `Published ${day(doc.postedAt)}`, afWord(rec.af), ...(by === undefined ? [] : [by]), `full header: get_post {post: "${id}", include_body: false}`];
+    postIdUrl(rec.id, rec.af), `Published ${day(doc.postedAt)}`, afWord(rec.af), ...flags, ...(by === undefined ? [] : [by]), `full header: get_post {post: "${id}", include_body: false}`];
   return parts.join(SEP);
 }
 

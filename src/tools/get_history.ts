@@ -684,8 +684,9 @@ function diffShown(a: RevisionRecord, b: RevisionRecord, texts: ReadonlyMap<stri
   const newer = processBody({ markdown: texts.get(other.id)!, version: other.version });
   const d = wordDiff(cleanText(texts.get(base.id)!, base.version), blockText(newer.md), newer.labels.length > 0 ? newer : undefined);
   const paragraphs = `${fmtInt(d.changed)} paragraph${d.changed === 1 ? "" : "s"} changed`;
-  // Computed here, and labelled so: the page's note says its change counts are the forum's own.
-  const summary = `+${fmtInt(d.added)} / −${fmtInt(d.removed)} words against ${versionText(base.version)}, ${paragraphs} (computed here)`;
+  // Computed here, and labelled so: the page's note says its change counts are the forum's own. The hunks' places number the
+  // newer version's paragraphs (`wordDiff` places each change in its second text), said once here rather than on every hunk.
+  const summary = `+${fmtInt(d.added)} / −${fmtInt(d.removed)} words against ${versionText(base.version)}, ${paragraphs} (computed here; paragraph numbers are ${versionText(other.version)}'s)`;
   const label = `diff ${versionText(base.version)} → ${versionText(other.version)}`;
   const items = diffHunks(d, HUNK_WORDS).map((h) => ({ text: h.text, fence: `${label}, ${placeText(h)}` }));
   return { rows, head: [...rows.map(revisionLine), summary], items, whole: true };

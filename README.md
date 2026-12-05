@@ -58,7 +58,7 @@ The shared conventions after the last tool apply to all of them.
 
 ### find
 
-Turns titles, names and topics into the exact identifiers the other tools take, up to five at once, and can match a person among one post's commenters. A best match is marked only when one candidate is clearly right. It prints in full, then up to three runners-up as one-line records, then the rest as minimal lines (title, `post_id`, author, date). A match reason that three or more runners-up share is said once, on the item's header, as `unmarked rows: "<reason>"`. Common abbreviations are also searched in their long forms (see the table under "Things the forums do that you should know").
+Turns titles, names and topics into the exact identifiers the other tools take, up to five at once, and can match a person among one post's commenters. A best match is marked only when one candidate is clearly right. It prints in full, then up to three runners-up as one-line records, then the rest as minimal lines (title, `post_id`, author, date). A match reason that three or more runners-up share is said once, on the item's header, as `other rows: "<reason>"`. Common abbreviations are also searched in their long forms (see the table under "Things the forums do that you should know").
 
 ### search
 

@@ -97,7 +97,7 @@ describe("¶3.9 error categories and wording", () => {
       "Error (bad_cursor): This cursor was issued by list_posts. Call list_posts with it, using the printed call if the page gave one.",
     );
     expect(full(badCursor("unknown", "find"))).toBe(
-      "Error (bad_cursor): This cursor is unknown or expired. Call find again without it, using the arguments on the Request: line of the page that gave you the cursor (or the printed hand-off call); if that page is gone, start from the first page.",
+      "Error (bad_cursor): This cursor is unknown or expired. Call find again without it, with the arguments on the Request: line of the page that gave you the cursor (or the printed hand-off call); that starts again from the first page.",
     );
   });
 

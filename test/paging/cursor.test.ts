@@ -6,7 +6,7 @@ import { CUT_TAIL, cutTail } from "../../src/tools/common";
 import { createClock } from "../support/clock";
 import type { CursorEntry, CursorState } from "../../src/types";
 
-const UNKNOWN = (tool: string) => `This cursor is unknown or expired. Call ${tool} again without it, using the arguments on the Request: line of the page that gave you the cursor (or the printed hand-off call); if that page is gone, start from the first page.`;
+const UNKNOWN = (tool: string) => `This cursor is unknown or expired. Call ${tool} again without it, with the arguments on the Request: line of the page that gave you the cursor (or the printed hand-off call); that starts again from the first page.`;
 const MALFORMED = (tool: string) => `This is not a cursor as given. Copy it exactly from the page ("c_" plus 22 characters), or call ${tool} again without it.`;
 const FOREIGN = (issuer: string) => `This cursor was issued by ${issuer}. Call ${issuer} with it, using the printed call if the page gave one.`;
 const STATE: CursorState = { streams: [{ kind: "offset", shown: 10, offset: 20, lastId: "r0019" }], current: 0 };

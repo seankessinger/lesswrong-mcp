@@ -589,7 +589,7 @@ describe("get_history: texts and diffs", () => {
     const out = await h.call("get_history", { post: LEAN, revision: "original", compare_to: "current" });
     expect(h.forum.requests).toHaveLength(3);
     expect(gqlTexts(h.forum)[2]).toMatch(/r1: revision\(selector: \{_id: "LeanRev000000000[27]"\}\).*r2: revision\(selector: \{_id: "LeanRev000000000[27]"\}\)/s);
-    expect(out.text).toMatch(/\+\d+ \/ −\d+ words against v1\.1\.0, \d+ paragraphs? changed \(computed here\)\n/);
+    expect(out.text).toMatch(/\+\d+ \/ −\d+ words against v1\.1\.0, \d+ paragraphs? changed \(computed here; paragraph numbers are v1\.12\.0's\)\n/);
     expect(out.text).toContain("{+trusted+}");
     expect(out.text).not.toContain("RevisionsDiff");
   });

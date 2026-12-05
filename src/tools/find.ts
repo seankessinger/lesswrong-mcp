@@ -1288,7 +1288,7 @@ function render(input: PageInput, maxTokens: number, svc: Services): ToolOutput 
   // Each item's shared reason (`sharedReasons`), over all its candidates, so that every page of the item states the same one.
   const shared = sharedReasons(rows);
   // The reason is quoted: a label can hold its own `;` (`search; title contains the query`), which unquoted reads as two facts.
-  const unmarked = (n: number): string => (shared.has(n) ? `${SEP}unmarked rows: ${inQuotes(shared.get(n)!)}` : "");
+  const unmarked = (n: number): string => (shared.has(n) ? `${SEP}other rows: ${inQuotes(shared.get(n)!)}` : "");
   const header = (n: number): string => {
     const it = items[n - 1]!;
     const post = heads[n - 1]?.post;

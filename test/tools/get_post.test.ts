@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { getPostRequest2Ops } from "../../src/forum/templates/get_post";
 import { createCallContext } from "../../src/call/context";
-import { CAVEAT, CONTINUED } from "../../src/render/messages";
+import { CAVEAT, CONTINUED, FLAG } from "../../src/render/messages";
 import type { ProcessedBody } from "../../src/domain/markdown";
 import { longHeaderPost } from "../support/tokenFixtures";
 import { estimateTokens } from "../../src/render/budget";
@@ -241,6 +241,30 @@ describe("get_post", () => {
     expect(out.text).toMatch(/karma [\d,]+ \([^)]*\) · AF \(~/);
     expect(out.text).not.toMatch(/AF karma \d/);
     expect(out.text).toContain(CAVEAT["C-KARMA"]);
+  });
+  it("a slim header prints the unlisted, event and question flags when set, in the full header's words, and nothing when unset", async () => {
+    const markdown = "# Invented part one\n\nPlain invented words.\n\n# Invented part two\n\nMore plain invented words.";
+    const post = (id: string, flags: Record<string, boolean>) => gqlEntry({ root: "post", id }, { result: rawPostFull({
+      _id: id, title: "Invented flags", slug: "invented-flags", af: false, postedAt: "2024-01-01T00:00:00.000Z",
+      contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown }, ...flags,
+    }) }, "§6.4");
+    const ids = { plain: "slimFlagPlain0001", unlisted: "slimFlagUnlist001", event: "slimFlagEvent0001", question: "slimFlagQuest0001" };
+    const h = createHarness({ families: FAMS, extra: [
+      post(ids.plain, {}), post(ids.unlisted, { unlisted: true }), post(ids.event, { isEvent: true }), post(ids.question, { question: true }),
+    ] });
+    const slim = async (id: string): Promise<string> => {
+      const lines = (await h.call("get_post", { post: id, section: 2 })).text.split("\n");
+      return lines[lines.findIndex((l) => l.startsWith("Request:")) + 1]!;
+    };
+    const by = '· by "Sample Author" (user_slug sample-author) · full header';
+    expect(await slim(ids.plain)).toBe(`v1.0.0 · section 2 of 2 · https://www.lesswrong.com/posts/${ids.plain} · Published 2024-01-01 · LW only ${by}: get_post {post: "${ids.plain}", include_body: false}`);
+    expect(await slim(ids.unlisted)).toContain(`· LW only · ${FLAG.UNLISTED} ${by}`);
+    expect(await slim(ids.event)).toContain(`· LW only · ${FLAG.EVENT} ${by}`);
+    expect(await slim(ids.question)).toContain(`· LW only · ${FLAG.QUESTION} ${by}`);
+    // The same words the full header prints.
+    for (const [id, word] of [[ids.unlisted, FLAG.UNLISTED], [ids.event, FLAG.EVENT], [ids.question, FLAG.QUESTION]] as const) {
+      expect((await h.call("get_post", { post: id, include_body: false })).text).toMatch(new RegExp(`^Published .* · ${word}( ·|$)`, "m"));
+    }
   });
   it("C-KARMA: an LW-only post carries no karma note", async () => {
     const extra = gqlEntry({ root: "post", id: "lwOnlyPostNote001" }, { result: rawPostFull({

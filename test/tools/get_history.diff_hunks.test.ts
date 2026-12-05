@@ -25,7 +25,7 @@ describe("get_history compare_to: hunks", () => {
     const after = Array.from({ length: 60 }, (_, i) => sentence(i, i === 31 ? "changed" : "plain")).join(" ");
     const h = createHarness({ families: FAMILIES, extra: twoVersionPost(`Opening line.\n\n${before}`, `Opening line.\n\n${after}`) });
     const out = (await h.call("get_history", DIFF)).text;
-    expect(out).toContain("+1 / −1 words against v1.0.0, 1 paragraph changed (computed here)\n");
+    expect(out).toContain("+1 / −1 words against v1.0.0, 1 paragraph changed (computed here; paragraph numbers are v1.1.0's)\n");
     expect(fences(out)).toEqual([{ label: "diff v1.0.0 → v1.1.0, paragraph 2", body: "Sentence 31 reads as [-plain-] {+changed+} words do." }]);
     expectClean(h);
   });
@@ -54,10 +54,16 @@ describe("get_history compare_to: hunks", () => {
       { label: "diff v1.0.0 → v1.1.0, section 2 · paragraph 8", body: "{+Added at the end.+}" },
     ]);
     for (const f of fences(out)) expect(f.body).not.toMatch(/(section \d+ · )?(after )?paragraph \d+/u);
-    expect(out).toContain("+5 / −3 words against v1.0.0, 3 paragraphs changed (computed here)\n");
+    expect(out).toContain("+5 / −3 words against v1.0.0, 3 paragraphs changed (computed here; paragraph numbers are v1.1.0's)\n");
     // A match on the newer version finds the hunk's paragraph under the same number.
     const match = (await h.call("get_history", { post: POST, revision: "current", match: "New words" })).text;
     expect(match).toContain("section 1 · paragraph 4\n> New words here.");
+    // Given the other way round (the newer version as revision), the base is still the older one and the numbers still the newer one's.
+    const reversed = (await h.call("get_history", { post: POST, revision: "current", compare_to: "original" })).text;
+    expect(reversed).toContain("+5 / −3 words against v1.0.0, 3 paragraphs changed (computed here; paragraph numbers are v1.1.0's)\n");
+    expect(fences(reversed).map((f) => f.label)).toEqual(fences(out).map((f) => f.label));
+    // The numbering is said once per reply, on the summary line, not per hunk.
+    expect(count(out, "paragraph numbers are")).toBe(1);
   });
 
   it("a removed first paragraph is before paragraph 1", async () => {
@@ -82,7 +88,7 @@ describe("get_history compare_to: hunks", () => {
       // Every page shows the same two versions and the same summary.
       expect(page).toContain("• revision_id tcEditRev00000001 · v1.0.0");
       expect(page).toContain("• revision_id tcEditRev00000002 · v1.1.0");
-      expect(page).toContain("+80 / −80 words against v1.0.0, 80 paragraphs changed (computed here)");
+      expect(page).toContain("+80 / −80 words against v1.0.0, 80 paragraphs changed (computed here; paragraph numbers are v1.1.0's)");
       for (const f of fences(page)) {
         // A sliced hunk's two parts share its label; they join into the hunk.
         const last = seen.at(-1);
@@ -117,7 +123,7 @@ describe("get_history compare_to: hunks", () => {
       const cursor = printedCursor(page);
       if (cursor === undefined) break;
       page = (await h.call("get_history", { cursor })).text;
-      expect(page).toContain("+3,001 / −1 words against v1.0.0, 2 paragraphs changed (computed here)");
+      expect(page).toContain("+3,001 / −1 words against v1.0.0, 2 paragraphs changed (computed here; paragraph numbers are v1.1.0's)");
       last = fences(page);
       if (last[0]!.label === label) parts.push(last[0]!.body);
     }

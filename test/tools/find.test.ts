@@ -485,7 +485,7 @@ describe("find", () => {
     expect(h.forum.requests.length).toBe(sent + 1);
     const reread = JSON.parse(h.forum.requests.at(-1)!.body).query as string;
     expect(reread).toContain('t1: tag(selector: {_id: "manyTag0000000009"})');
-    expect(next).toContain('Item 1 · tag "alignment" (continued) · unmarked rows: "search"\n  9. "alignment topic 9"');
+    expect(next).toContain('Item 1 · tag "alignment" (continued) · other rows: "search"\n  9. "alignment topic 9"');
     // ¶4.1 step 1: a bare 17-character string that is neither id nor slug was searched as a title too; nothing matched, so
     // the item prints its note and the empty template, and the continuation resolves nothing again.
     expect(reread).not.toContain("r2p:");
@@ -1107,7 +1107,7 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     const h = createHarness({ families: FAMS, extra: entries });
     const out = (await h.call("find", { items: titles.map((query) => ({ kind: "post", query })) })).text;
     for (let n = 1; n <= 5; n++) {
-      expect(out).toContain(`Item ${n} · post "Lantern notes volume ${n}" · unmarked rows: "${CONTAINS}"\n  1. ★ best match (exact title) — `);
+      expect(out).toContain(`Item ${n} · post "Lantern notes volume ${n}" · other rows: "${CONTAINS}"\n  1. ★ best match (exact title) — `);
       const rows = candidates(out, n);
       // A row's reason is its last parenthesis; a compact row's last tag ends in its own `(tag_slug …)`, which is no reason.
       for (const row of rows.slice(1)) expect(row, row).not.toMatch(/\((?!tag_slug )[^)]*\)$/);
@@ -1123,7 +1123,7 @@ describe("find: the best match in full, three runners-up compact, the rest minim
       { query: "Lantern notes volume 2", ids: [id(2, 0), id(2, 1), id(2, 2), id(3, 1), id(3, 2)] },
     ]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "Lantern notes volume 1" }, { kind: "post", query: "Lantern notes volume 2" }] })).text;
-    expect(out).toContain(`Item 1 · post "Lantern notes volume 1" · unmarked rows: "${CONTAINS}"\n`);
+    expect(out).toContain(`Item 1 · post "Lantern notes volume 1" · other rows: "${CONTAINS}"\n`);
     expect(out).toContain('Item 2 · post "Lantern notes volume 2"\n');
     expect(out).not.toMatch(/Item 2 · [^\n]*unmarked/);
     const two = candidates(out, 2);
@@ -1134,7 +1134,7 @@ describe("find: the best match in full, three runners-up compact, the rest minim
   it("two reasons shared equally by 3 or more runners-up: the one listed first is stated on the header", async () => {
     const h = mixed([{ query: "Lantern notes volume 1", ids: [id(1, 0), id(2, 1), id(1, 1), id(1, 2), id(2, 2), id(1, 3), id(2, 3)] }]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "Lantern notes volume 1" }] })).text;
-    expect(out).toContain('Item 1 · post "Lantern notes volume 1" · unmarked rows: "search"\n');
+    expect(out).toContain('Item 1 · post "Lantern notes volume 1" · other rows: "search"\n');
     const reasons = candidates(out, 1).slice(1).map((b) => /\((?!tag_slug )([^()]*)\)$/.exec(b)?.[1]);
     expect(reasons.filter((r) => r === CONTAINS)).toHaveLength(3);
     expect(reasons.filter((r) => r === undefined)).toHaveLength(3);
@@ -1143,9 +1143,9 @@ describe("find: the best match in full, three runners-up compact, the rest minim
   it("a continuation states the item's shared reason on its continued header", async () => {
     const h = createHarness({ families: FAMS, extra: manyTagHitsFor("alignment", 10) });
     const first = (await h.call("find", { items: [{ kind: "tag", query: "alignment" }], max_tokens: 2000 })).text;
-    expect(first).toContain('Item 1 · tag "alignment" · unmarked rows: "search"\n');
+    expect(first).toContain('Item 1 · tag "alignment" · other rows: "search"\n');
     const next = (await h.call("find", { cursor: printedCursor(first) })).text;
-    expect(next).toContain('Item 1 · tag "alignment" (continued) · unmarked rows: "search"\n');
+    expect(next).toContain('Item 1 · tag "alignment" (continued) · other rows: "search"\n');
     expect(next).not.toContain("(search)");
   });
 
