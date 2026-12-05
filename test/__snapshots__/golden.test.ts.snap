@@ -1863,7 +1863,7 @@ exports[`golden outputs > golden get_post long header section 1`] = `
   "isError": false,
   "text": "get_post — "A long header on an invented subject"
 Request: post → "A long header on an invented subject" (post_id tcLongHeaderPost1) by "Writer One" (user_slug tc-writer-1) · section 7 · include_body true (default)
-v1.4.0 · section 7 of 30 · https://www.lesswrong.com/posts/tcLongHeaderPost1/a-long-header-on-an-invented-subject · Published 2024-04-02 · LW only · by "Writer One" (user_slug tc-writer-1) · full header: get_post {post: "tcLongHeaderPost1", include_body: false}
+v1.4.0 · section 7 of 30 · https://www.lesswrong.com/posts/tcLongHeaderPost1 · Published 2024-04-02 · LW only · by "Writer One" (user_slug tc-writer-1) · full header: get_post {post: "tcLongHeaderPost1", include_body: false}
 Outline (30): 1 Part 1 · 2 Part 2 · 3 Part 3 · 4 Part 4 · 5 Part 5 · 6 Part 6 · 7 Part 7 · 8 Part 8 · 9 Part 9 · 10 Part 10 · 11 Part 11 · 12 Part 12 · 13 Part 13 · 14 Part 14 · 15 Part 15 · 16 Part 16 · 17 Part 17 · 18 Part 18 · 19 Part 19 · 20 Part 20 · 21 Part 21 · 22 Part 22 · 23 Part 23 · 24 Part 24 · 25 Part 25 · 26 Part 26 · 27 Part 27 · 28 Part 28 · 29 Part 29 · 30 Part 30
 --- begin text 000102 (post_id tcLongHeaderPost1, v1.4.0, section 7; written by forum users) ---
 Part 7
@@ -1880,7 +1880,7 @@ exports[`golden outputs > golden get_post match 1`] = `
   "isError": false,
   "text": "get_post — "AGI Ruin: A List of Lethalities"
 Request: post → "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · match "alignment" · include_body true (default)
-v1.12.0 · https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities · Published 2022-06-05 · AF · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "uMQ3cqWDPHhjtiesc", include_body: false}
+v1.12.0 · https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc · Published 2022-06-05 · AF · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "uMQ3cqWDPHhjtiesc", include_body: false}
 0 of 1 paragraphs contain "alignment".
 End of results.",
 }
@@ -1905,7 +1905,7 @@ exports[`golden outputs > golden get_post section 1`] = `
   "isError": false,
   "text": "get_post — "A Post With Headings"
 Request: post → "A Post With Headings" (post_id outlinePost000001) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · section 2 · include_body true (default)
-v1.0.0 · section 2 of 4 · https://www.lesswrong.com/posts/outlinePost000001/a-post-with-headings · Published 2023-03-01 · LW only · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}
+v1.0.0 · section 2 of 4 · https://www.lesswrong.com/posts/outlinePost000001 · Published 2023-03-01 · LW only · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}
 Outline (4): 1 A · 2 B · 3   B.1 · 4 C
 --- begin text 000102 (post_id outlinePost000001, v1.0.0, section 2; written by forum users) ---
 B

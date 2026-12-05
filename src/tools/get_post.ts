@@ -17,7 +17,7 @@ import { CONFIG } from "../config";
 import { matchInText, pageText, processBody, sliceSection, type ProcessedBody } from "../domain/markdown";
 import { toPostRecord } from "../domain/posts";
 import { parseReactions, reactSummary, visibleReacts } from "../domain/reactions";
-import { absoluteLinks } from "../domain/urls";
+import { absoluteLinks, postIdUrl } from "../domain/urls";
 import { adjacentSequence, neighbours, readingOrder } from "../domain/sequences";
 import { authorOf, commentPublic, glossaryTermPublic, isPlaceholder, maskPostRef, sequencePublic } from "../domain/visibility";
 import { badInput, loginOnly, notFound } from "../errors";
@@ -326,7 +326,7 @@ function slimHeader(
   const rest = rec.authors.length - SLIM_AUTHORS;
   const by = shown === "" ? undefined : `by ${shown}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
   const parts = [`v${oneLine(version, VERSION_CAP)}`, ...(section === undefined ? [] : [`section ${fmtInt(section.n)} of ${fmtInt(section.of)}`]),
-    rec.url, `Published ${day(doc.postedAt)}`, afWord(rec.af), ...(by === undefined ? [] : [by]), `full header: get_post {post: "${id}", include_body: false}`];
+    postIdUrl(rec.id, rec.af), `Published ${day(doc.postedAt)}`, afWord(rec.af), ...(by === undefined ? [] : [by]), `full header: get_post {post: "${id}", include_body: false}`];
   return parts.join(SEP);
 }
 

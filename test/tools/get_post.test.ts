@@ -212,25 +212,25 @@ describe("get_post", () => {
     const at = lines.findIndex((l) => l.startsWith("Request:"));
     expect(lines[at + 1]).not.toMatch(/^Notes:/);
     expect(lines.slice(at + 1, at + 3)).toEqual([
-      'v1.0.0 · section 2 of 4 · https://www.lesswrong.com/posts/outlinePost000001/a-post-with-headings · Published 2023-03-01 · LW only · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}',
+      'v1.0.0 · section 2 of 4 · https://www.lesswrong.com/posts/outlinePost000001 · Published 2023-03-01 · LW only · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}',
       "Outline (4): 1 A · 2 B · 3   B.1 · 4 C",
     ]);
     expect(lines[at + 3]).toMatch(/^--- begin text/);
     const m = (await h.call("get_post", { post: "outlinePost000001", match: "text b" })).text;
-    expect(m).toContain('\nv1.0.0 · https://www.lesswrong.com/posts/outlinePost000001/a-post-with-headings · Published 2023-03-01 · LW only · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}\n');
+    expect(m).toContain('\nv1.0.0 · https://www.lesswrong.com/posts/outlinePost000001 · Published 2023-03-01 · LW only · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}\n');
     expect(m).not.toContain("Outline (");
     expect(m).not.toContain("Comments: ~");
   });
-  it("a slim header can be cited alone: the post's URL, published date and AF status, as the full header prints them", async () => {
+  it("a slim header can be cited alone: the post's short URL, published date and AF status, as the full header prints them", async () => {
     const h = createHarness({ families: FAMS });
     // An AF post: its URL is on alignmentforum.org, and the AF status is the bare flag (the full header's AF karma block stays there).
     const m = (await h.call("get_post", { post: "uMQ3cqWDPHhjtiesc", match: "alignment" })).text.split("\n");
-    expect(m[2]).toBe('v1.12.0 · https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities · Published 2022-06-05 · AF · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "uMQ3cqWDPHhjtiesc", include_body: false}');
+    expect(m[2]).toBe('v1.12.0 · https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc · Published 2022-06-05 · AF · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "uMQ3cqWDPHhjtiesc", include_body: false}');
     const full = (await h.call("get_post", { post: "uMQ3cqWDPHhjtiesc", include_body: false })).text;
     expect(full).toContain("· https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities\nPublished 2022-06-05 ·");
     // A non-AF post, section call.
     const s = (await h.call("get_post", { post: "outlinePost000001", section: 2 })).text.split("\n");
-    expect(s[2]).toMatch(/^v1\.0\.0 · section 2 of 4 · https:\/\/www\.lesswrong\.com\/posts\/outlinePost000001\/a-post-with-headings · Published 2023-03-01 · LW only · by /);
+    expect(s[2]).toMatch(/^v1\.0\.0 · section 2 of 4 · https:\/\/www\.lesswrong\.com\/posts\/outlinePost000001 · Published 2023-03-01 · LW only · by /);
   });
   it("C-KARMA: an AF post with no AF score shows `karma N (V votes) · AF (~M AF comments)` and carries the karma note", async () => {
     const extra = gqlEntry({ root: "post", id: "afNoScorePost0001" }, { result: rawPostFull({
@@ -278,7 +278,7 @@ describe("get_post", () => {
     const from = lines.findIndex((l) => l.startsWith("Request:")) + 1;
     const to = lines.findIndex((l) => l.startsWith("--- begin text"));
     const header = lines.slice(from, to);
-    // 200 before 1.1.0's review; the first line now also carries the URL, published date and AF status (about 56 tokens here).
+    // 200 before 1.1.0's review; the first line now also carries the URL, published date and AF status (225 tokens here).
     expect(estimateTokens(header.join("\n"))).toBeLessThanOrEqual(250);
     const outline = header.find((l) => l.startsWith("Outline ("))!;
     expect(estimateTokens(outline)).toBeLessThanOrEqual(150);
