@@ -132,7 +132,7 @@ that depend on budget cuts will move.
 - Tag and wiki-page candidates in find: the description excerpt is cut at 100 characters instead of 280.
 
 People, tags and sequences candidates keep their current cards (already one or two lines) except that name-once applies
-to tags and sequences (people always print in full, §4).
+to tags (people and titles always print in full, §4).
 
 Estimated saving: five post titles about 12,750 → about 3,500.
 
@@ -155,17 +155,19 @@ Confirmed: `include_body: false` prints the full header and the outline (get_pos
 
 ### 4. Name once per reply
 
-People always print in full (Sean's decision after the 1.1.0 review, for predictable behaviour): every mention of a
-person (an author, a commenter, a coauthor, a debate turn's author, a list-form parent's author, a sequence's author, a
-person in an outline line or a find candidate) prints the name with its `user_slug` (or `user_id`) label, the same form as
-the first mention, on every page and in every item. Name-once is for tags, posts (titles) and sequences only. This closes
-the review's finding that a look-alike display name (a Cyrillic letter, a zero-width space) printed between a person's
-full form and their short form captured the short form; no skeleton or confusables rule is needed for people. Masked
-people and hidden items print exactly as before.
+People and titles always print in full (Sean's decision after the 1.1.0 review, for predictable behaviour): every mention
+of a person (an author, a commenter, a coauthor, a debate turn's author, a list-form parent's author, a sequence's author,
+a person in an outline line or a find candidate) prints the name with its `user_slug` (or `user_id`) label, and every
+mention of a post or sequence title (also written by forum users, so open to the same look-alikes) keeps its `post_id`
+(`sequence_id`) label, the same form as the first mention, on every page and in every item. Name-once is for tags only.
+This closes the review's finding that a look-alike display name (a Cyrillic letter, a zero-width space) printed between a
+person's full form and their short form captured the short form; no skeleton or confusables rule is needed for people or
+titles. Masked people and hidden items print exactly as before.
 
-A per-page registry decides whether a tag, post or sequence prints in full (name plus labelled id) or by name only;
-`canShorten` is false for every person. People the page prints are still registered, so a tag never goes short beside a
-person of the same name. Rules (also the safety argument):
+A per-page registry decides whether a tag prints in full (name plus labelled id) or by name only; `canShorten` is false
+for every person, post and sequence. The people and titles the page prints (compact and full post records, sequence
+lines, the Request line's echo) are still registered, so a tag never goes short beside a person, post or sequence of the
+same name. Rules (also the safety argument):
 
 - Keyed by entity id. A short form is allowed only while no other id in the same reply has printed the same display
   name (compared case-folded, spaces collapsed); once two ids share a name, every later mention of either prints in full.
@@ -191,12 +193,13 @@ person of the same name. Rules (also the safety argument):
   `figureNotes` trial render are called more than once.
 - Short forms are still `inQuotes(oneLine(name, cap))`.
 - Tests: ids in the new reply ⊆ ids in the full-form reply (no new ids); and, for every page of every golden case and
-  for slices cut at every offset, every person slot carries its label and each short tag name is preceded on the same
-  page by its labelled full form (no missing ids).
+  for slices cut at every offset, every person slot and every title slot (a record's title, a comment's `on "…"` place)
+  carries its label and each short tag name is preceded on the same page by its labelled full form (no missing ids).
 
 Targets: get_sequence (36 % restated names), get_post (post id six times, title three), and the tags of compact post
 records. (Comment headers in get_comments and list_comments, and repeated authors in lists, were targets before people
-were made always-full; they keep their labels.)
+were made always-full; they keep their labels. Titles were never printed short by the 1.1.0 code, so making them always
+full changed no reply.)
 
 ### 5. Drop lines that restate the same reply
 

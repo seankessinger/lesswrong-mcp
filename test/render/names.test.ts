@@ -5,7 +5,7 @@ import { NameRegistry, namedItems, nameKey, seenAll, shortable, type Named } fro
 import { checkNamesOnce } from "../support/namesOnce";
 
 const u = (id: string, name: string): Named => ({ kind: "user", id, name });
-/** Name-once applies to tags, titles and sequences; the registry tests use tags. */
+/** Name-once applies to tags only; the registry tests use tags. */
 const t = (id: string, name: string): Named => ({ kind: "tag", id, name });
 
 describe("NameRegistry", () => {
@@ -17,6 +17,16 @@ describe("NameRegistry", () => {
     expect(NameRegistry.empty().introduce(tag).canShorten(tag)).toBe(true);
     expect(NameRegistry.empty().introduce(tag).introduce(a).canShorten(tag)).toBe(false);
     expect(NameRegistry.empty().introduce(tag).seen(a).canShorten(tag)).toBe(false);
+  });
+
+  it("never shortens a post or sequence title, introduced or not; a title still counts for collisions", () => {
+    for (const kind of ["post", "sequence"] as const) {
+      const title: Named = { kind, id: `${kind}1`, name: "Alignment" };
+      expect(NameRegistry.empty().introduce(title).canShorten(title)).toBe(false);
+      const tag = t("tag1", "Alignment");
+      expect(NameRegistry.empty().introduce(tag).seen(title).canShorten(tag)).toBe(false);
+      expect(NameRegistry.empty().introduce(tag).introduce(title).canShorten(tag)).toBe(false);
+    }
   });
 
   it("shortens only after introduction, and does not mutate", () => {
@@ -90,11 +100,11 @@ describe("checkNamesOnce", () => {
     expect(checkNamesOnce(good)).toEqual([]);
   });
   it("flags a person without a label and a short tag with no earlier full form", () => {
-    expect(checkNamesOnce('• "T" — "Ann Lee" (user_slug ann)\n  tags (relevance): "Ann Lee" (tag_slug x)')).toEqual([]);
-    const bad = '• "T" — "Ann Lee" (user_slug ann_lee)\n  x\n• "U" — "Bob"\n  y\nRequest: user → "Ann Lee" (user_slug ann_lee)';
+    expect(checkNamesOnce('• "T" — "Ann Lee" (user_slug ann) · post_id X\n  tags (relevance): "Ann Lee" (tag_slug x)')).toEqual([]);
+    const bad = '• "T" — "Ann Lee" (user_slug ann_lee) · post_id X\n  x\n• "U" — "Bob" · post_id Y\n  y\nRequest: user → "Ann Lee" (user_slug ann_lee)';
     expect(checkNamesOnce(bad)).toEqual(['person "Bob" printed without its label']);
     // short before its full form
-    expect(checkNamesOnce('• "T" — "Ann Lee"\nRequest: user → "Ann Lee" (user_slug ann_lee)')).toHaveLength(1);
+    expect(checkNamesOnce('• "T" — "Ann Lee" · post_id X\nRequest: user → "Ann Lee" (user_slug ann_lee)')).toHaveLength(1);
   });
   it("catches unlabelled people and never-introduced tags in compact records, comment headers, outlines, revisions and tag lists", () => {
     const cases = [
@@ -113,10 +123,10 @@ describe("checkNamesOnce", () => {
     expect(checkNamesOnce(cases[0]!).sort()).toEqual(['person "B" printed without its label', 'short name "Tg2" has no labelled full form before it']);
     for (const c of cases.slice(1)) expect(checkNamesOnce(c), c).toHaveLength(1);
   });
-  it("people always print in full: a repeated person printed short fails even after their full form; post titles are never names", () => {
+  it("people always print in full: a repeated person printed short fails even after their full form; a post title is no person slot", () => {
     const page = [
       '• "Ann Lee Is Wrong" — "Ann Lee" (user_slug ann) · post_id X',
-      '• "Ann Lee" — "Bob" (user_slug bob)',
+      '• "Ann Lee" — "Bob" (user_slug bob) · post_id Y',
       '▶ "Ann Lee" (user_slug ann) · 2024-01-01 12:00 · comment_id c1',
       '## T1 · root by "Bob" (user_slug bob) · comment_id c2',
       '  on "P" (post_id p) · reply to "Bob" (user_slug bob, comment_id c2, LW only)',
@@ -124,7 +134,17 @@ describe("checkNamesOnce", () => {
     expect(checkNamesOnce(page)).toEqual([]);
     expect(checkNamesOnce(`${page}\n▶ "Ann Lee" · 2024-01-02 12:00 · comment_id c3\n## T2 · root by "Bob" · comment_id c4`))
       .toEqual(['person "Ann Lee" printed without its label', 'person "Bob" printed without its label']);
-    expect(checkNamesOnce('1. "Just A Title" — no one\n  "Just A Title" again')).toEqual([]);
+    expect(checkNamesOnce('1. "Just A Title" — no one · post_id p1\n  "Just A Title" again')).toEqual([]);
+  });
+  it("titles always print with their id: a record line's title needs post_id or sequence_id on its line, and `on \"…\"` its label", () => {
+    expect(checkNamesOnce('• "Alignment" — "A" (user_slug a) · post_id p1 · tags "Alignment" (tag_slug alignment)')).toEqual([]);
+    expect(checkNamesOnce('• "Alignment" — "A" (user_slug a) · sequence_id s1')).toEqual([]);
+    expect(checkNamesOnce('1. "Alignment" — "A" (user_slug a)\n   post_id p1 · 2022-06-05')).toEqual([]);
+    expect(checkNamesOnce('  on "Alignment" (post_id p1) · reply to "A" (user_slug a, comment_id c1)')).toEqual([]);
+    expect(checkNamesOnce('• "Alignment" — "A" (user_slug a) · post_id p1\n• "Alignment" — "A" (user_slug a) · karma 3'))
+      .toEqual(['title "Alignment" printed without its id']);
+    expect(checkNamesOnce('  on "Alignment" (post_id p1)\n  on "Alignment" · reply to "A" (user_slug a, comment_id c1)'))
+      .toEqual(['title "Alignment" printed without its id']);
   });
 });
 

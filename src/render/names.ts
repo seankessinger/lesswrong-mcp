@@ -1,10 +1,10 @@
 // src/render/names.ts — per-page name registry (spec §4 "Name once per reply").
 // Pure and immutable: every `introduce` returns a new registry, because the renderer
-// calls some page functions more than once. People are never shortened: every mention of a person prints its full
-// labelled form (spec §4), so `canShorten` is false for kind "user"; people are still registered, for collisions only.
-// A tag, post or sequence name may print short (quoted name only)
-// only after a full labelled form of that same id was printed, only if it is plain
-// ASCII with no id-label word, and only while no other id (of any kind) has printed the same name.
+// calls some page functions more than once. People and titles are never shortened: every mention of a person, post or
+// sequence prints its full labelled form (spec §4), so `canShorten` is true only for kind "tag"; people, posts and sequences
+// are still registered, for collisions only. A tag name may print short (quoted name only) only after a full labelled form of
+// that same id was printed, only if it is plain ASCII with no id-label word, and only while no other id (of any kind) has
+// printed the same name.
 // Masked people and hidden items have no `Named`; callers print them unchanged.
 // A name printed in full outside a compact record (a head line, a fixed item, a resumed item 0) is `seen`: it counts for
 // collisions only, so another id of the same name never prints short beside it, and it is never itself shortened.
@@ -68,9 +68,9 @@ export class NameRegistry {
     return new NameRegistry(this.introduced, idsByName);
   }
 
-  /** Never for a person (spec §4: people always print in full). */
+  /** Only for a tag (spec §4: people and titles always print in full). */
   canShorten(n: Named): boolean {
-    if (n.kind === "user" || !this.introduced.has(entityKey(n)) || !shortable(n.name)) return false;
+    if (n.kind !== "tag" || !this.introduced.has(entityKey(n)) || !shortable(n.name)) return false;
     return (this.idsByName.get(nameKey(n.name))?.size ?? 0) === 1;
   }
 }

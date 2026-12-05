@@ -6,9 +6,10 @@
 // and lens names), titles at 300 (posts, sequences), post and tag excerpts at 280 (a tag card's at its caller's cap: find's 100), sequence excerpts at 200, bios at 150,
 // snippets at 300. Block text (a comment body) is only
 // ever printed as a `> ` quote. Nothing here prints an id the caller did not hand in as a visible reference.
-// Names (spec §4): people always print in full (name and labelled id), every time. Name-once is for tags and titles: the compact
-// post line and the `…Shown` forms of the tag card (its parent) and sequence line take a `NameRegistry`; a tag then prints in full
-// once and by name after. The people these forms print are registered too, for collisions only. Without a registry, every name
+// Names (spec §4): people and post and sequence titles always print in full (with their labelled id), every time. Name-once is
+// for tags only: the compact post line and the `…Shown` forms of the tag card (its parent) and sequence line take a
+// `NameRegistry`; a tag then prints in full once and by name after. The people and titles these forms print are registered
+// too, for collisions only. Without a registry, every name
 // prints in full. Masked people print their fixed wording and are never keyed.
 // Pure: no I/O, never throws.
 import { CONFIG } from "../config";
@@ -251,13 +252,13 @@ export function personShown(p: Person, names: NameRegistry): Shown {
 /**
  * The post as one line for lists of many posts (spec §1): title, up to 3 authors and `+N`, post_id, date, karma with votes,
  * `~N comments`, AF field, status flags except front-page state and `pinned on front page`, the top 3 tags; then the optional
- * excerpt and snippet lines. People print in full every time; tags in full once per page (`names`), short after; the returned
+ * excerpt and snippet lines. The title (with post_id) and people print in full every time and count for collisions; tags in full once per page (`names`), short after; the returned
  * registry carries them on.
  */
 export function compactPostLine(r: PostRecord, names: NameRegistry, opts: CompactOpts = {}): { text: string; names: NameRegistry } {
   const prefix = opts.prefix ?? "• ";
   const indent = " ".repeat(/^ */.exec(prefix)![0].length + 2);
-  let reg = names;
+  let reg = seenAll(names, postTitleNames(r));
   let head = `${prefix}${titleText(r.title)}`;
 
   const filtered = opts.filterUserId === undefined ? -1 : r.authors.findIndex((a) => a.kind === "user" && a.id === opts.filterUserId);
@@ -322,9 +323,14 @@ export function tagNames(t: { id: string; name: string }): Named[] {
   return [{ kind: "tag", id: t.id, name: oneLine(t.name, CONFIG.render.caps.name) }];
 }
 
-/** The people and tags a full post record (`postLine`) prints with their labels: every author, and the tags it lists. */
+/** The post's title as a record prints it (with its post_id): never shortened, it counts for collisions. */
+export function postTitleNames(r: { id: string; title: string }): Named[] {
+  return [{ kind: "post", id: r.id, name: oneLine(r.title, CONFIG.render.caps.title) }];
+}
+
+/** The title, people and tags a full post record (`postLine`) prints with their labels: the title, every author, and the tags it lists. */
 export function postLineNames(r: PostRecord): Named[] {
-  return [...r.authors.flatMap(personNames), ...r.tags.slice(0, TAGS_SHOWN).flatMap(({ tag }) => tagNames(tag))];
+  return [...postTitleNames(r), ...r.authors.flatMap(personNames), ...r.tags.slice(0, TAGS_SHOWN).flatMap(({ tag }) => tagNames(tag))];
 }
 
 /** The people and wiki page a list-form comment header names in full: its author, its place's page and its parent's author. */
@@ -627,9 +633,9 @@ export function sequenceLine(s: SequenceRecord): string {
   return sequenceLineShown(s, NameRegistry.empty()).text;
 }
 
-/** `sequenceLine` with a registry (`names`): the author always prints in full (spec §4) and is registered, for collisions. */
+/** `sequenceLine` with a registry (`names`): the title and author always print in full (spec §4) and are registered, for collisions. */
 export function sequenceLineShown(s: SequenceRecord, names: NameRegistry): Shown {
-  const author = personShown(s.author, names);
+  const author = personShown(s.author, names.seen({ kind: "sequence", id: s.id, name: oneLine(s.title, CONFIG.render.caps.title) }));
   const facts = [author.text, `sequence_id ${s.id}`, `~${counted(s.postsCount, "post")} ${SITE_COUNTER}`, `created ${day(s.createdAt)}`];
   if (s.collectionSlug) facts.push(`collection_slug ${oneLine(s.collectionSlug, CONFIG.render.caps.name)}`);
   facts.push(afWord(s.af));

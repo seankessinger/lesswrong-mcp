@@ -1,5 +1,5 @@
 // test/tools/compactLists.test.ts — the list tools print compact post records (spec §1) with names once per page (spec §4).
-// Over every golden case of these tools: each page passes `checkNamesOnce` (people always in full, tags in full before any short
+// Over every golden case of these tools: each page passes `checkNamesOnce` (people and titles always in full, tags in full before any short
 // mention); a page with a compact post record prints the `Post links:` line exactly once (none without); and the labelled ids of a
 // page are a subset of the ids the same call prints when its records are full (`renderFullRecords`): name-once only removes
 // labels, it never adds an id.
@@ -55,7 +55,7 @@ describe("compact post records in the list tools", () => {
   });
 
   for (const c of CASES) {
-    it(`${c.name}: every page names each person in full and each tag in full before any short mention, and prints Post links once when it lists posts`, async () => {
+    it(`${c.name}: every page names each person and title in full and each tag in full before any short mention, and prints Post links once when it lists posts`, async () => {
       for (const page of await pages(c)) {
         expect(newFailures(page), page).toEqual([]);
         const links = page.split("\n").filter((l) => l === LINKS).length;
