@@ -65,10 +65,12 @@ One fresh Sonnet subagent per tool list, four separate questions, today = 2026-1
 | C. Best-rated sequences about decision theory | search kind sequence (no top sort) | search {kind sequence, query} | search {kind sequence, query, limit 10}; knows top doesn't apply | same |
 | D. What's on the front page now? | get_feed frontpage | get_feed {feed frontpage} | get_feed {feed frontpage, limit 10} | same |
 
-Open: B. Restoring the seven core tag names costs about 15–20 tokens, and descriptions are at the 6,000-token test cap, so it needs either the cap raised a little or another cut. Left for the owner to decide.
+Resolved: B. The 7 core tag names are back in list_tags' description (commit 7966c5a), and the new check's Q8 confirms it.
 
 
 ## Argument rules moved into errors (first-call check)
+
+Method: 5 fresh Sonnet runs per tool list, each answering all 9 questions; old = f9a5829, new = 7966c5a.
 
 | Q | Tempts | Expected | old: breaks / 5 | new: breaks / 5 | Notes |
 | --- | --- | --- | --- | --- | --- |

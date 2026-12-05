@@ -281,6 +281,16 @@ describe("get_links: a wiki page", () => {
     // With a tag, any given sort is already bad_input (the case above), so a tag never reaches the echo.
     expect((await h.call("get_links", { tag: "ai", direction: "outgoing", sort: "new" })).isError).toBe(true);
   });
+
+  it("sort given with direction incoming or both is echoed as plain `sort new`, with no not-applied note (pins current behaviour)", async () => {
+    for (const direction of ["incoming", "both"] as const) {
+      const h = createHarness({ families: FAMILIES });
+      const out = await h.call("get_links", { post: HUB, direction, sort: "new" });
+      expect(out.isError).toBe(false);
+      expect(out.text).toContain("sort new");
+      expect(out.text).not.toContain("not applied");
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
