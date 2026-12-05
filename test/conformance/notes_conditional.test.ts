@@ -17,7 +17,10 @@ const FENCED = /^--- begin text ([0-9a-f]{6}) [^\n]*$[\s\S]*?(?:^--- end text \1
 const QUOTED_LINE = /^[ \t]*>.*$/gm;
 const QUOTED_SPAN = /"(?:[^"\\\n]|\\.)*"/g;
 const serverText = (text: string): string => text.replace(FENCED, "").replace(QUOTED_LINE, "").replace(QUOTED_SPAN, "");
-const notesLine = (text: string): string => /^Notes: .*$/m.exec(text)?.[0] ?? "";
+const NOTES_LINE = /^Notes: .*$/m;
+const notesLine = (text: string): string => NOTES_LINE.exec(text)?.[0] ?? "";
+/** What figure detection reads: server text without the Notes line, which quotes caveat wording (C-FRONTPAGE contains "not frontpaged"). */
+const figureText = (text: string): string => serverText(text.replace(NOTES_LINE, ""));
 
 /** Any `~` followed by a digit (or a thousands comma / minus sign before it): a counter in any form. */
 const LOOSE_COUNTER = /~[\d,−]/;
@@ -90,7 +93,7 @@ describe("notes print exactly where their figure is shown", () => {
       const figure = (id: string, shown: (own: string) => boolean, note: string): void => rule(id, label, async () => {
         const p = await page();
         if (p.isError) return;
-        const own = serverText(p.text);
+        const own = figureText(p.text);
         expect(notesLine(p.text).includes(note), `${id} note carried`).toBe(shown(own));
       });
       figure("C-COUNTER", (own) => LOOSE_COUNTER.test(own), CAVEAT["C-COUNTER"]);
@@ -116,7 +119,7 @@ describe("notes print exactly where their figure is shown", () => {
       if (showsTagList) {
         rule("C-TAGGED", label, async () => {
           const p = await page();
-          if (p.isError || p.text.includes("Wiki-only page: the forum lists no posts")) return;
+          if (p.isError || serverText(p.text).includes("Wiki-only page: the forum lists no posts")) return;
           expect(notesLine(p.text)).toContain(CAVEAT["C-TAGGED"]);
         });
       }
