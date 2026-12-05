@@ -333,10 +333,11 @@ export function postLineNames(r: PostRecord): Named[] {
   return [...postTitleNames(r), ...r.authors.flatMap(personNames), ...r.tags.slice(0, TAGS_SHOWN).flatMap(({ tag }) => tagNames(tag))];
 }
 
-/** The people and wiki page a list-form comment header names in full: its author, its place's page and its parent's author. */
+/** The people, title and wiki page a list-form comment header names in full: its author, its place's post or page and its parent's author. */
 export function commentNames(c: CommentRecord): Named[] {
   return [
     ...(c.placeholder === undefined ? personNames(c.author) : []),
+    ...(c.place?.kind === "post" ? postTitleNames(c.place.post) : []),
     ...(c.place?.kind === "tag" ? tagNames(c.place.tag) : []),
     ...(c.parent?.kind === "comment" ? personNames(c.parent.author) : []),
   ];

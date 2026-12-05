@@ -162,7 +162,10 @@ mention of a post or sequence title (also written by forum users, so open to the
 (`sequence_id`) label, the same form as the first mention, on every page and in every item. Name-once is for tags only.
 This closes the review's finding that a look-alike display name (a Cyrillic letter, a zero-width space) printed between a
 person's full form and their short form captured the short form; no skeleton or confusables rule is needed for people or
-titles. Masked people and hidden items print exactly as before.
+titles. Masked people and hidden items print exactly as before. The subject or message line that names the requested
+person (`posts by "Ann"`, `sequences by "Ann"`, `comments by "Ann"`, an empty result's `publicly visible comments by
+"Ann"`, `wiki edits by "Ann"`: list_posts, list_sequences, list_comments, get_history) may name them without a label,
+because the Request line on the same page labels them.
 
 A per-page registry decides whether a tag prints in full (name plus labelled id) or by name only; `canShorten` is false
 for every person, post and sequence. The people and titles the page prints (compact and full post records, sequence

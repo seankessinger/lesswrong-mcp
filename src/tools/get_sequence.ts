@@ -31,8 +31,8 @@ import { FORUM_TEXT, P } from "../params/vocabulary";
 import { Budget, estimateTokens, sliceText } from "../render/budget";
 import { fence, renderPage } from "../render/layout";
 import { CAVEAT, CUT_IN_CODE, emptyText, FLAG, fmtInt, postLinksLine } from "../render/messages";
-import { namedItems, seenAll } from "../render/names";
-import { compactPostLine, counted, personNames, personText, postRefText, seqRefText, sequenceLine } from "../render/records";
+import { namedItems, seenAll, type Named } from "../render/names";
+import { compactPostLine, counted, personNames, personText, postRefText, postTitleNames, seqRefText, sequenceLine } from "../render/records";
 import { blockText, oneLine } from "../text/sanitize";
 import type {
   AliasResults, CallContext, CollectionSlug, Consumed, CursorEntry, Footer, PageItem, PageSpec, ParsedRef, PublicSequenceId,
@@ -341,7 +341,8 @@ function statsOf(data: unknown): { words: number; minutes: number } | undefined 
 }
 
 /** What each side of a marked post reads, and whether request 3 could not start. */
-interface Sides { prev?: string; next?: string; stopped: boolean }
+/** Each side's words, and the post and sequence titles they print with their ids (seen, for collisions: spec §4). */
+interface Sides { prev?: string; next?: string; stopped: boolean; seen: Named[] }
 
 /** The entries on either side of a post in an order. */
 interface Near { prev?: OrderedPost; next?: OrderedPost }
@@ -367,13 +368,15 @@ interface Located { found: Near; whole: Near; afOnly: boolean }
 async function neighbourSides(
   at: Located, record: SequenceRecord, listing: RawCollection[] | undefined, partials: string[], ctx: CallContext, svc: Services,
 ): Promise<Sides> {
-  const sides: Sides = { stopped: false };
+  const sides: Sides = { stopped: false, seen: [] };
   const slug = record.collectionSlug === undefined ? undefined : oneLine(record.collectionSlug, NAME_CAP);
   const wanted: { dir: Dir; row: { _id: string; title: string; hidden: boolean } }[] = [];
   for (const dir of ["prev", "next"] as const) {
     const near = at.found[dir];
     if (near !== undefined) {
-      sides[dir] = postRefText(maskPostRef(near.post));
+      const ref = maskPostRef(near.post);
+      sides[dir] = postRefText(ref);
+      if (!ref.hidden) sides.seen.push(...postTitleNames(ref));
       continue;
     }
     // Only posts af_only removed lie this way: the marked post is not at the end of the sequence.
@@ -405,7 +408,10 @@ async function neighbourSides(
   // The sequence alone, for a request that cannot start or fails.
   const named = (w: (typeof wanted)[number]): string =>
     `in the ${DIR_WORD[w.dir]} sequence of ${slug}: ${titleText(w.row.title)} (sequence_id ${w.row._id}${w.row.hidden ? `, ${FLAG.HIDDEN_SEQUENCE}` : ""})`;
-  for (const w of wanted) sides[w.dir] = named(w);
+  for (const w of wanted) {
+    sides[w.dir] = named(w);
+    sides.seen.push(seqNamed(w.row));
+  }
   // An adjacent sequence is a `Book.sequences` row of the listing, so it is confirmed public.
   const ops = wanted.map((w) => sequenceChaptersOp(NEIGHBOUR_ALIAS[w.dir], ctx.confirmPublic("sequence", w.row._id), NEIGHBOUR_FIELDS));
   const sent = await send(ops, NEIGHBOUR_TASK, ctx, svc, true);
@@ -427,13 +433,20 @@ async function neighbourSides(
     // af_only keeps AF posts only, here too: an adjacent sequence with none is named alone.
     const order = all.filter((o) => !at.afOnly || o.post.af);
     const post = w.dir === "next" ? order[0] : order.at(-1);
-    if (post !== undefined) sides[w.dir] = crossText(post.post, w.dir, slug!, w.row);
+    if (post !== undefined) {
+      sides[w.dir] = crossText(post.post, w.dir, slug!, w.row);
+      const ref = maskPostRef(post.post);
+      if (!ref.hidden) sides.seen.push(...postTitleNames(ref));
+    }
   }
   if (failure !== undefined) partials.push(failure);
   return sides;
 }
 
 // a sequence
+
+/** A sequence title as a side or canonical line prints it (with its sequence_id). */
+const seqNamed = (s: { _id: string; title: string | null }): Named => ({ kind: "sequence", id: s._id, name: oneLine(s.title, TITLE_CAP) });
 
 /** The marked post of a page: its id, whether the page shows its position, and its canonical sequence when request 1 read it. */
 interface Mark { id: string; position: boolean; canonical?: RawSeqRef | null }
@@ -501,7 +514,8 @@ async function readChapters(
 }
 
 /** Where a marked post is: the lines it adds to the head, its `Position:` text, the index its page starts at, and whether request 3 could not start. */
-interface Placed { lines: string[]; position?: string; start?: number; stopped: boolean }
+/** The marked post's lines and position; `seen` the post and sequence titles they print with their ids (spec §4). */
+interface Placed { lines: string[]; position?: string; start?: number; stopped: boolean; seen?: Named[] }
 
 /**
  * Position and Page with `post`: the marked post is looked up in the (filtered) reading order, never through the forum's
@@ -522,7 +536,8 @@ async function placeMarked(
     const canonical = mark.canonical != null && sequencePublic(mark.canonical)
       ? [`The site's canonical sequence for this post: ${seqRefText(maskSeqRef(mark.canonical))}`]
       : [];
-    return { lines: ["This post is not in this sequence.", ...canonical], stopped: false };
+    const seen = mark.canonical != null && sequencePublic(mark.canonical) ? [seqNamed(mark.canonical)] : [];
+    return { lines: ["This post is not in this sequence.", ...canonical], stopped: false, seen };
   }
   const chapter = listed[found.index]!.chapterIndex;
   const start = listed.findIndex((o) => o.chapterIndex === chapter);
@@ -540,6 +555,7 @@ async function placeMarked(
     position: [`post ${fmtInt(found.index + 1)} of ${fmtInt(listed.length)}`, ...side("prev"), ...side("next")].join(SEP),
     start,
     stopped: sides.stopped,
+    seen: sides.seen,
   };
 }
 
@@ -568,8 +584,8 @@ async function sequencePage(x: SequencePageInput, maxTokens: number, ctx: CallCo
 
   const records = page.items.map((o) => toPostRecord(o.post as RawPostCard));
   // Compact records, tag names once per page, people always in full (spec §4); a page never resumes inside a post. The
-  // header's author is printed in full outside them and counts for collisions.
-  const seed = seenAll(requestNames(opened.resolved), personNames(record.author));
+  // header's author and the titles the position lines print are printed in full outside them and count for collisions.
+  const seed = seenAll(requestNames(opened.resolved), [...personNames(record.author), ...(placed.seen ?? [])]);
   const items: PageItem[] = namedItems(page.items.map((o, j) => ({ o, j })), ({ o, j }, names) => {
     const marked = mark !== undefined && o.post._id === mark.id;
     const line = compactPostLine(records[j]!, names, { prefix: `${marked ? "→ " : ""}${listed.indexOf(o) + 1}. ` });

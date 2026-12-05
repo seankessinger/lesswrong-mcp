@@ -207,7 +207,7 @@ function secondWikiPageNeeded(we: AliasResult | undefined): boolean {
 /** One section as printed (its item's text), the caveats it needs, and how many of its rows the visibility rules or a re-check dropped. */
 interface Built {
   text: string; notes: string[]; dropped: number;
-  /** A post section: its records, and its text with their lines (compact records, named once per page: `sectionTexts`). */
+  /** A post section: its records, and its text with their lines (compact records, tag names once per page: `sectionTexts`). */
   posts?: { records: PostRecord[]; text: (lines: readonly string[]) => string };
 }
 

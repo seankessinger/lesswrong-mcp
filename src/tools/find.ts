@@ -14,9 +14,9 @@
 // first, because search alone can fill the page and what the other lookups found comes after it; the reply ends by saying
 // when an item had more. The reply lists each item's candidates under its header, each in the form page 1 stored for it
 // (`formsOf`, spec §2): an item with a best match prints it as its full record, then 3 runners-up compact and the rest as
-// minimal lines; one without prints every candidate compact; every form keeps its match label. Tag and sequence names print
-// once per page, people always in full (spec §4, `namedItems`). A continuation re-reads the next candidates by id and applies the visibility rules again (`list`
-// paging over the rendered candidates).
+// minimal lines; one without prints every candidate compact; every form keeps its match label. Tag names print once per
+// page; people, posts and sequences always in full (spec §4, `namedItems`). A continuation re-reads the next candidates by
+// id and applies the visibility rules again (`list` paging over the rendered candidates).
 import { z } from "zod";
 import { CONFIG } from "../config";
 import { toPostRecord } from "../domain/posts";
@@ -1230,9 +1230,9 @@ export function minimalCandLine(s: Shown, names: NameRegistry): Printed {
 }
 
 /**
- * The record lines of one candidate in its form, names once per page (`names`): a post as its full record (no excerpt; its
- * people and tags then introduced) or compact record; a person, tag (excerpt at 100 characters) or sequence as its card in either
- * form; any of them as one minimal line.
+ * The record lines of one candidate in its form, tag names once per page (`names`; people and titles always in full): a post
+ * as its full record (no excerpt; its people, title and tags then introduced) or compact record; a person, tag (excerpt at
+ * 100 characters) or sequence as its card in either form; any of them as one minimal line.
  */
 function candLines(s: Shown, form: CandForm, names: NameRegistry): { lines: string[]; names: NameRegistry } {
   if (form === "minimal") {

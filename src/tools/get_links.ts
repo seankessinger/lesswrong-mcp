@@ -856,7 +856,9 @@ async function linksPage(x: PageInput, maxTokens: number, ctx: CallContext, svc:
   const stopped = incoming?.stopped ?? outgoing.stopped;
 
   const inItems = incoming?.items(outgoing.hydrated) ?? [];
-  // The incoming items as printed, tag names once per page, people always in full (spec §4): an incoming item is never resumed inside its text.
+  // The incoming items as printed, tag names once per page, people and titles always in full (spec §4): an incoming item is
+  // never resumed inside its text. The outgoing items (forum links named with their post_id) all come after them, so no
+  // compact record follows a title they print and they need not be seen.
   const inTexts = namedItems(inItems, (item, names) => item.render(names), { firstFull: true, resumed: false, seed: requestNames(subject.resolved) });
   // Where the outgoing part resumes: the stored place, moved past a block the edited text no longer reaches (as get_post's).
   const outStart = outgoing.outcome === "shown" ? sliceStart(outgoing.blocks.map((text) => ({ text })), start.outgoing.state).start : start.outgoing.state;

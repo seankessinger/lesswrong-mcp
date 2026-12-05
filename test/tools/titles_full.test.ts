@@ -3,9 +3,11 @@
 // A title printed anywhere still counts for collisions, so a tag never prints short beside a post or sequence of the same name.
 import { describe, expect, it } from "vitest";
 import { createHarness, expectClean } from "../support/harness";
-import { rawCommentList, rawPostRef, rawUserRef } from "../support/builders";
-import { compactPostLine, sequenceLineShown } from "../../src/render/records";
-import { NameRegistry } from "../../src/render/names";
+import { rawCommentList, rawPostRef, rawTagRef, rawUserRef } from "../support/builders";
+import { loadFamilies } from "../support/fixtures";
+import { toCommentRecord } from "../../src/domain/comments";
+import { commentNames, compactPostLine, sequenceLineShown } from "../../src/render/records";
+import { NameRegistry, seenAll } from "../../src/render/names";
 import { checkNamesOnce } from "../support/namesOnce";
 import type { Person, PostRecord, SequenceRecord, StatusFlags } from "../../src/types";
 
@@ -85,5 +87,52 @@ describe("sequence line: the title keeps its sequence_id and counts for collisio
     const shown = sequenceLineShown(seq, NameRegistry.empty().introduce(ALIGNMENT_TAG));
     expect(shown.text).toContain('• "Alignment" — "Ann" (user_slug ann) · sequence_id titlesFullSeq0001');
     expect(shown.names.canShorten(ALIGNMENT_TAG)).toBe(false);
+  });
+});
+
+describe("a title printed outside a compact record counts for collisions", () => {
+  const onPost = (title: string) => toCommentRecord(rawCommentList({
+    _id: "TitlesFullCmnt001", userId: ALICE._id, user: ALICE, postId: P2,
+    post: { ...rawPostRef({ _id: P2, title, slug: "alignment" }), debate: false },
+  }));
+
+  it("a list-form comment's place names its post: get_feed's comments see it, so a same-named tag stays in full", () => {
+    const rec = onPost("Alignment");
+    expect(commentNames(rec)).toContainEqual({ kind: "post", id: P2, name: "Alignment" });
+    // get_feed seeds every page with what its comment blocks print (seenAll), then threads compact records through it.
+    const seed = seenAll(NameRegistry.empty(), commentNames(rec));
+    const a = compactPostLine(POST, seed);
+    const b = compactPostLine({ ...POST, id: "titlesFullPost003" }, a.names);
+    expect(b.text).toContain('tags "Alignment" (tag_slug alignment)');
+  });
+
+  it("get_sequence: a sequence the position line names stops a same-named tag from printing short in the posts below", async () => {
+    const fams = loadFamilies("sequences", "posts", "users", "tags");
+    const tagRow = rawTagRef({ _id: "fakeBeliefsTag001", name: "Fake Beliefs", slug: "fake-beliefs" });
+    let tagged = 0;
+    for (const e of fams) {
+      const walk = (v: unknown): void => {
+        if (Array.isArray(v)) return v.forEach(walk);
+        if (v === null || typeof v !== "object") return;
+        const o = v as Record<string, unknown>;
+        if (o._id === "pwFirstPost000001" || o._id === "pwLastPost0000001") {
+          if ("title" in o && "baseScore" in o) {
+            o.tags = [tagRow];
+            o.tagRelevance = { [tagRow._id]: 5 };
+            tagged++;
+          }
+        }
+        Object.values(o).forEach(walk);
+      };
+      walk(e.result);
+    }
+    expect(tagged).toBeGreaterThan(0);
+    const h = createHarness({ families: [], extra: fams });
+    const out = (await h.call("get_sequence", { sequence: "5g5TkQTe9rmPS5vvM", post: "pwLastPost0000001" })).text;
+    expect(out).toContain('in the next sequence of rationality: "Fake Beliefs"');
+    const lines = out.split("\n").filter((l) => /^(?:→ )?\d+\. /.test(l));
+    expect(lines).toHaveLength(2);
+    for (const l of lines) expect(l).toContain('"Fake Beliefs" (tag_slug fake-beliefs)');
+    expectClean(h);
   });
 });
