@@ -1,15 +1,20 @@
-// test/support/namesOnce.ts — checks that a rendered page obeys "name once" (spec §4).
+// test/support/namesOnce.ts — checks that a rendered page obeys "name once" (spec §4): people always print in full, and a tag
+// prints short only after a labelled full form of it.
 //
-// Slot-aware, so it needs no allow-list: a name counts only where the server prints a person or tag, and every such
-// short mention must have a labelled full form earlier on the page. Text inside fenced forum text and `> ` lines is ignored.
+// Slot-aware, so it needs no allow-list: a name counts only where the server prints a person or tag. Every person slot must
+// carry its label right there; every short tag mention must have a labelled full form earlier on the page. Text inside fenced
+// forum text and `> ` lines is ignored.
 //   full  = any quoted string followed by ` (user_slug `, ` (user_id `, ` (tag_slug `, ` (post_id ` or ` (sequence_id `
 //           (a tag's relevance number may come between: `"AI" 9 (tag_slug ai)`).
-//   slots = the authors after ` — ` in a record line (`• "Title" — "A" (user_slug a), "B" +7`; the title is never a slot),
-//           the quoted string after `by ` (`root by`, revision `by`, request echo), the author of a `▶` comment header
-//           (its first quoted string), a quoted string followed by ` · comment_id ` (outline line), and the quoted
-//           names after `tags ` (`tags (relevance): …`, `tags "T" (tag_slug t), "U"`).
+//   person slots = the authors after ` — ` in a record line (`• "Title" — "A" (user_slug a), "B" +7`; the title is never a
+//           slot), the names after `coauthor; primary ` and `primary; coauthors `, the quoted string after `by ` (`root by`,
+//           revision `by`, request echo; not the caller-made `reply to a debate turn by "…"` flag, which names a turn's author
+//           without an id), the author of a `▶` comment header or debate turn (its first quoted string), a list-form parent's
+//           author (`reply to "…" (`), and a quoted string followed by ` · comment_id ` (outline line).
+//   tag slots = the quoted names after `tags ` (`tags (relevance): …`, `tags "T" (tag_slug t), "U"`).
 // The title line (`<tool> — <subject>`) is no slot: it names the subject, which the Request line under it labels.
-// Returns one failure per short name that has no full form before its first short mention.
+// Returns one failure per person printed without its label, and one per short tag name with no full form before its first
+// short mention.
 
 const FENCED = /^--- begin text ([0-9a-f]{6}) [^\n]*$[\s\S]*?(?:^--- end text \1 ---$|(?![\s\S]))/gm;
 const QUOTED_LINE = /^[ \t]*>.*$/gm;
@@ -21,15 +26,17 @@ const LABEL = String.raw` (?:−?[\d,]+ )?\((?:user_slug|user_id|tag_slug|post_i
 const FULL = new RegExp(`${Q}(?=${LABEL})`, "g");
 const NAME_LIST = String.raw`(?:"(?:[^"\\\n]|\\.)*"(?: \([^)\n]*\))?(?:, )?)+`;
 const RECORD = new RegExp(String.raw`^[ \t]*(?:•|\d+\.)[ \t]+"(?:[^"\\\n]|\\.)*" — (${NAME_LIST})`);
-const BY = new RegExp(String.raw`\bby ${Q}`, "g");
-const OUTLINE = new RegExp(`${Q}(?= · comment_id )`, "g");
+const BY = new RegExp(String.raw`(?<!\breply to a debate turn )\bby ${Q}`, "g");
+const COAUTHORS = new RegExp(String.raw`\b(?:coauthor; primary|primary; coauthors) (${NAME_LIST})`, "g");
+const PARENT = new RegExp(String.raw`\breply to ${Q}(?= \()`, "g");
+const OUTLINE = new RegExp(`(?<!\\bby )${Q}(?= · comment_id )`, "g");
 const TAGS = /\btags (?=\(relevance\): |")/;
 const ANY_QUOTED = new RegExp(Q, "g");
 
-type Hit = { name: string; at: number };
+type Hit = { name: string; at: number; person: boolean };
 
-function quotedIn(src: string, base: number, hits: Hit[]): void {
-  for (const m of src.matchAll(ANY_QUOTED)) hits.push({ name: m[1]!, at: base + m.index! });
+function quotedIn(src: string, base: number, hits: Hit[], person: boolean): void {
+  for (const m of src.matchAll(ANY_QUOTED)) hits.push({ name: m[1]!, at: base + m.index!, person });
 }
 
 export function checkNamesOnce(page: string): string[] {
@@ -41,26 +48,34 @@ export function checkNamesOnce(page: string): string[] {
   let lineAt = 0;
   for (const line of text.split("\n")) {
     const rec = RECORD.exec(line);
-    if (rec) quotedIn(rec[1]!, lineAt + rec.index + rec[0].length - rec[1]!.length, slots);
-    for (const m of line.matchAll(BY)) slots.push({ name: m[1]!, at: lineAt + m.index! + "by ".length });
+    if (rec) quotedIn(rec[1]!, lineAt + rec.index + rec[0].length - rec[1]!.length, slots, true);
+    for (const m of line.matchAll(COAUTHORS)) quotedIn(m[1]!, lineAt + m.index! + m[0].length - m[1]!.length, slots, true);
+    for (const m of line.matchAll(BY)) slots.push({ name: m[1]!, at: lineAt + m.index! + "by ".length, person: true });
+    for (const m of line.matchAll(PARENT)) slots.push({ name: m[1]!, at: lineAt + m.index! + "reply to ".length, person: true });
     if (line.startsWith("▶")) {
       const first = new RegExp(Q).exec(line);
-      if (first) slots.push({ name: first[1]!, at: lineAt + first.index });
+      if (first) slots.push({ name: first[1]!, at: lineAt + first.index, person: true });
     }
-    for (const m of line.matchAll(OUTLINE)) slots.push({ name: m[1]!, at: lineAt + m.index! });
+    for (const m of line.matchAll(OUTLINE)) slots.push({ name: m[1]!, at: lineAt + m.index!, person: true });
     const tags = TAGS.exec(line);
-    if (tags) quotedIn(line.slice(tags.index + tags[0].length), lineAt + tags.index + tags[0].length, slots);
+    if (tags) quotedIn(line.slice(tags.index + tags[0].length), lineAt + tags.index + tags[0].length, slots, false);
     lineAt += line.length + 1;
   }
 
   const failures: string[] = [];
   const seen = new Set<string>();
+  const unlabelled = new Set<string>();
   const labelled = new RegExp(`^${LABEL}`);
   for (const s of slots.sort((a, b) => a.at - b.at)) {
-    if (seen.has(s.name)) continue;
-    const f = full.get(s.name);
     const isFull = labelled.test(text.slice(s.at + s.name.length + 2));
     if (isFull) continue;
+    if (s.person) {
+      if (!unlabelled.has(s.name)) failures.push(`person "${s.name}" printed without its label`);
+      unlabelled.add(s.name);
+      continue;
+    }
+    if (seen.has(s.name)) continue;
+    const f = full.get(s.name);
     seen.add(s.name);
     if (f === undefined || f > s.at) failures.push(`short name "${s.name}" has no labelled full form before it`);
   }

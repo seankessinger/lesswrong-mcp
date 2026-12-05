@@ -9,7 +9,7 @@
 // posts, flagged; wiki edits come from `loadUserWikiEdits`. Only counts of what was dropped are logged. Fields
 // outside USER_PROFILE (`profileUpdatedAt` and `bio` among them) are never fetched. AF membership is the only group
 // shown.
-// Posts print as compact records, names once per page (`sectionTexts`), with one `Post links:` head line.
+// Posts print as compact records, tag names once per page and people always in full (`sectionTexts`), with one `Post links:` head line.
 // The page is the profile (the head) and one item per section; each section ends with the call that continues it in its own
 // tool, with a minted cursor that starts after the items shown (a hand-off). A page over the budget continues with a `slice`
 // cursor at the next section; a bio or help text longer than about 3,000 tokens (or its share of a small page) is cut on page 1,
@@ -220,7 +220,7 @@ const partialSection = (partial: string): Built => ({ text: partial, notes: [], 
 const fullLines = (records: readonly PostRecord[]): string[] => records.map((r) => compactPostLine(r, NameRegistry.empty()).text);
 
 /**
- * The text of each section from `first` on, names once per page (spec §4). The first section shown (item 0, the one a page can
+ * The text of each section from `first` on, tag names once per page, people always in full (spec §4). The first section shown (item 0, the one a page can
  * resume inside) prints every name in full, and introduces them for the sections after it only when it starts at its beginning
  * (resumed, its names are only seen, for collisions); a later post section threads the registry from the Request line's person
  * and the sections before it.

@@ -1,7 +1,6 @@
-// test/tools/get_comments.names.test.ts — names once per page in a discussion (spec §4), and the thread header that drops
-// what its root line repeats (spec §5). Item 0 of every page prints full forms; later items shorten a person an earlier whole
-// item printed in full; a resumed thread's `header` keeps its full form; the trailing outline shortens only names that items
-// shown whole introduced.
+// test/tools/get_comments.names.test.ts — people always print in full in a discussion (spec §4), and the thread header that
+// drops what its root line repeats (spec §5). Every item, the trailing outline and a resumed thread's `header` name each person
+// with their label, however often they appear on the page.
 import { describe, expect, it } from "vitest";
 import { GOLDEN } from "../support/goldenCases";
 import { createHarness, expectClean } from "../support/harness";
@@ -33,28 +32,16 @@ function outlineOf(page: string): string[] {
   return at < 0 ? [] : lines.slice(at + 1).filter((l) => /^[TA]\d+ · /.test(l));
 }
 
-/** The names a page's `▶` comment headers print in full, from the items shown whole (a cut item, the page's only one, left out). */
-function wholeItemFullNames(page: string): Set<string> {
-  if (page.includes("[… continues")) return new Set();
-  const names = new Set<string>();
-  for (const l of page.split("\n")) {
-    if (!l.startsWith("▶ ")) continue;
-    const m = /"((?:[^"\\\n]|\\.)*)" \((?:user_slug|user_id) /.exec(l);
-    if (m) names.add(m[1]!);
-  }
-  return names;
-}
-
-describe("get_comments: names once per page", () => {
-  it("get_comments top: T1 names its author in full, T1.1.1 by name only; the thread header drops what its root line repeats", async () => {
+describe("get_comments: people always print in full", () => {
+  it("get_comments top: T1 and T1.1.1 both name their author in full; the thread header drops what its root line repeats", async () => {
     const h = H();
     const page = (await h.call("get_comments", { post: AGI })).text;
     expect(page).toMatch(/^▶ T1 · "paulfchristiano" \(user_slug paulfchristiano\) · /m);
-    expect(page).toMatch(/^▶ T1\.1\.1 · "paulfchristiano" · 2022-06-21 09:00Z · /m);
+    expect(page).toMatch(/^▶ T1\.1\.1 · "paulfchristiano" \(user_slug paulfchristiano\) · 2022-06-21 09:00Z · /m);
     expect(page.split("\n")).toContain("## T1 · 3 comments · 2 people · newest 2022-06-21");
     expect(page.split("\n")).toContain("## T3 · 2 comments · 2 people · contested 3 · newest 2022-06-08");
-    // T3.1's Ann was introduced by T2's whole item.
-    expect(page).toMatch(/^▶ T3\.1 · "Ann" · /m);
+    // Ann wrote T2 too: T3.1 still names her in full.
+    expect(page).toMatch(/^▶ T3\.1 · "Ann" \(user_slug /m);
     expect(failures(page)).toEqual([]);
     expectClean(h);
   });
@@ -73,25 +60,24 @@ describe("get_comments: names once per page", () => {
     expectClean(h);
   });
 
-  it("the trailing outline names a person short only when an item shown whole printed them in full", async () => {
+  it("the trailing outline names every person in full, whoever the items named", async () => {
     const c = GOLDEN.find((g) => g.name === "get_comments many signals 5000")!;
-    let shortSeen = 0;
+    let lines = 0;
     for (const max of [2000, 3000, 5000]) {
       const h = createHarness({ families: c.families, extra: c.extra?.() });
       const page = (await h.call("get_comments", { ...c.args, max_tokens: max })).text;
-      const whole = wholeItemFullNames(page);
       for (const line of outlineOf(page)) {
-        const m = /^[TA][\d.]+ · "((?:[^"\\\n]|\\.)*)"( \(user_slug )?/.exec(line);
-        if (m === null || m[2] !== undefined) continue;
-        shortSeen += 1;
-        expect(whole.has(m[1]!), `${max}: ${line}`).toBe(true);
+        const m = /^[TA][\d.]+ · "((?:[^"\\\n]|\\.)*)"( \((?:user_slug|user_id) )?/.exec(line);
+        if (m === null) continue;
+        lines += 1;
+        expect(m[2], `${max}: ${line}`).toBeDefined();
       }
       expectClean(h);
     }
-    expect(shortSeen).toBeGreaterThan(0);
+    expect(lines).toBeGreaterThan(0);
   });
 
-  it("an item cut to a slice introduces nothing: the outline names its author in full", async () => {
+  it("an item cut to a slice: the outline names its author in full", async () => {
     const author = rawUserRef({ _id: "hugeAuthor0000001", slug: "huge-author", displayName: "Huge Author" });
     const body = Array.from({ length: 1700 }, (_, i) => `Sentence number ${i} is here.`).join(" ");
     const rows = [
@@ -105,7 +91,7 @@ describe("get_comments: names once per page", () => {
     expectClean(h);
   });
 
-  it("the outline does not count the Request line's names: a person the items name only short prints in full there", async () => {
+  it("the Request line's labels shorten no one: the items and the outline name the person in full", async () => {
     const u = rawUserRef({ _id: "outlineUser000001", slug: "outline-user", displayName: "Outline User" });
     const w = rawUserRef({ _id: "otherWriter000001", slug: "other-writer", displayName: "Other Writer" });
     const row = (id: string, who: typeof u, score: number, day: number, parent?: string) => rawCommentTree({
@@ -117,8 +103,8 @@ describe("get_comments: names once per page", () => {
     const lookup = gqlEntry({ root: "GetUserBySlug", args: { slug: "outline-user" } }, { ...u, karma: 100 }, "test");
     const h = H([lookup, ...forestEntries({ post: GLM }, rows)]);
     const page = (await h.call("get_comments", { post: GLM, user: "outline-user", limit: 1 })).text;
-    // Item 1 names the person short: the Request line labels them.
-    expect(page).toMatch(/^▶ ★ T1\.1 · "Outline User" · /m);
+    // The Request line labels the person; item 1 names them in full all the same.
+    expect(page).toMatch(/^▶ ★ T1\.1 · "Outline User" \(user_slug outline-user\) · /m);
     expect(outlineOf(page)).toEqual([
       expect.stringMatching(/^T2 · "Outline User" \(user_slug outline-user\) · comment_id outRootUser000001 · /),
       expect.stringMatching(/^T3 · "Outline User" \(user_slug outline-user\) · comment_id outRootUser000002 · /),
@@ -127,7 +113,7 @@ describe("get_comments: names once per page", () => {
     expectClean(h);
   });
 
-  it("Review Focus 2: every page of the many-signals discussion, at 2,000, 3,000 and 5,000 tokens, names each person in full first", async () => {
+  it("Review Focus 2: every page of the many-signals discussion, at 2,000, 3,000 and 5,000 tokens, names each person in full", async () => {
     const c = GOLDEN.find((g) => g.name === "get_comments many signals 5000")!;
     for (const max of [2000, 3000, 5000]) {
       const h = createHarness({ families: c.families, extra: c.extra?.() });
@@ -138,7 +124,7 @@ describe("get_comments: names once per page", () => {
     }
   });
 
-  it("every golden get_comments page names each person in full first", async () => {
+  it("every golden get_comments page names each person in full", async () => {
     for (const c of GOLDEN.filter((g) => g.tool === "get_comments")) {
       const h = createHarness({ families: c.families, extra: c.extra?.() });
       const first = await h.call("get_comments", c.args);

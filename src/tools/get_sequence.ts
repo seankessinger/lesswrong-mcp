@@ -567,8 +567,8 @@ async function sequencePage(x: SequencePageInput, maxTokens: number, ctx: CallCo
   const count = page.items.length;
 
   const records = page.items.map((o) => toPostRecord(o.post as RawPostCard));
-  // Compact records, names once per page (spec §4); a page never resumes inside a post. The header's author is printed in
-  // full outside them, so another author of the same name is never shortened.
+  // Compact records, tag names once per page, people always in full (spec §4); a page never resumes inside a post. The
+  // header's author is printed in full outside them and counts for collisions.
   const seed = seenAll(requestNames(opened.resolved), personNames(record.author));
   const items: PageItem[] = namedItems(page.items.map((o, j) => ({ o, j })), ({ o, j }, names) => {
     const marked = mark !== undefined && o.post._id === mark.id;

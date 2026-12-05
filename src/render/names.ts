@@ -1,15 +1,16 @@
 // src/render/names.ts — per-page name registry (spec §4 "Name once per reply").
 // Pure and immutable: every `introduce` returns a new registry, because the renderer
-// calls some page functions more than once. A name may print short (quoted name only)
+// calls some page functions more than once. People are never shortened: every mention of a person prints its full
+// labelled form (spec §4), so `canShorten` is false for kind "user"; people are still registered, for collisions only.
+// A tag, post or sequence name may print short (quoted name only)
 // only after a full labelled form of that same id was printed, only if it is plain
-// ASCII with no id-label word, and only while no other id has printed the same name.
+// ASCII with no id-label word, and only while no other id (of any kind) has printed the same name.
 // Masked people and hidden items have no `Named`; callers print them unchanged.
 // A name printed in full outside a compact record (a head line, a fixed item, a resumed item 0) is `seen`: it counts for
 // collisions only, so another id of the same name never prints short beside it, and it is never itself shortened.
 // `namedItems` threads one registry through a page's items (spec §4): item 0 always prints full forms, a resumed
 // item 0 introduces nothing (its names are only seen), and later items start from the seed (the request line's labelled
-// names, plus what the tool saw printed elsewhere on the page) and earlier whole items. `namedItemsWith` also returns the
-// registry after each item, for a trailing block that may use the names of the items shown whole.
+// names, plus what the tool saw printed elsewhere on the page) and earlier whole items.
 import type { PageItem } from "../types";
 
 export type Named = { kind: "user" | "tag" | "post" | "sequence"; id: string; name: string };
@@ -67,8 +68,9 @@ export class NameRegistry {
     return new NameRegistry(this.introduced, idsByName);
   }
 
+  /** Never for a person (spec §4: people always print in full). */
   canShorten(n: Named): boolean {
-    if (!this.introduced.has(entityKey(n)) || !shortable(n.name)) return false;
+    if (n.kind === "user" || !this.introduced.has(entityKey(n)) || !shortable(n.name)) return false;
     return (this.idsByName.get(nameKey(n.name))?.size ?? 0) === 1;
   }
 }
@@ -104,31 +106,15 @@ export function namedItems<T>(
   render: (row: T, names: NameRegistry) => { text: string; names: NameRegistry },
   opts: NamedItemsOpts,
 ): PageItem[] {
-  return namedItemsWith(rows, render, opts).items;
-}
-
-/**
- * `namedItems`, with the registry after each item: `after[k]` holds what the seed and items 0 to k − 1 introduced (`after[0]` is
- * the seed), so a block printed after the items (a trailing outline) can use the names of the items shown whole.
- */
-export function namedItemsWith<T>(
-  rows: readonly T[],
-  render: (row: T, names: NameRegistry) => { text: string; names: NameRegistry },
-  opts: NamedItemsOpts,
-): { items: PageItem[]; after: NameRegistry[] } {
   let names = opts.seed;
-  const after = [names];
-  const items = rows.map((row, i) => {
+  return rows.map((row, i) => {
     if (i > 0) {
       const r = render(row, names);
       names = r.names;
-      after.push(names);
       return { text: r.text };
     }
     const full = render(row, NameRegistry.empty());
     names = opts.resumed ? opts.seed.seenFrom(full.names) : render(row, opts.seed).names;
-    after.push(names);
     return { text: full.text };
   });
-  return { items, after };
 }

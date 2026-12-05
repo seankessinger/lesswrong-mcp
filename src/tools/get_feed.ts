@@ -11,8 +11,8 @@
 // the feed ends when the forum answers `cutoff: null`, which is never sent back. A whole-list feed that came back with
 // exactly the most this server asks for says more may exist; only `best_of` is sorted here (by review year and rank).
 // Every row the forum answers is checked again (trust but verify): only the number dropped is debug-logged.
-// A post in a list feed prints as a compact record, its names once per page (spec §4), never shortened beside a namesake that
-// another item prints in full; the spotlight's one post keeps the full record. A recent_discussion comment under its own post's
+// A post in a list feed prints as a compact record, its tag names once per page and its people always in full (spec §4), a tag
+// never shortened beside a namesake that another item prints in full; the spotlight's one post keeps the full record. A recent_discussion comment under its own post's
 // line prints no place line (spec §5); a page that resumes inside such an item opens with a header naming the post.
 import { z } from "zod";
 import { CONFIG } from "../config";

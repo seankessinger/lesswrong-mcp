@@ -869,7 +869,7 @@ describe("list_comments af_only: a hidden comment after a page's only row", () =
   });
 });
 
-describe("list_comments: names once per page (spec §4) and the filtered user left out (spec §5)", () => {
+describe("list_comments: people always in full (spec §4) and the filtered user left out (spec §5)", () => {
   it("under user, no comment header names the filtered user; the Request line names them with ids", async () => {
     const { listCommentsUserFilter } = await import("../support/tokenFixtures");
     const h = createHarness({ families: FAMILIES, extra: listCommentsUserFilter() });
@@ -882,7 +882,7 @@ describe("list_comments: names once per page (spec §4) and the filtered user le
     expectClean(h);
   });
 
-  it("under user, another person (the parent's author) prints in full once, then by name", async () => {
+  it("under user, another person (the parent's author) prints in full every time", async () => {
     const parent = (n: number) => rawCommentRef({ _id: `ParentByPaul${String(n).padStart(5, "0")}`, af: true, user: rawUserRefPaul(), userId: "paulfchristianoId" });
     const rows = [1, 2, 3].map((n) => rawCommentList({
       _id: `ReplyByCommenter${n}`, postedAt: `2026-10-1${n}T09:00:00.000Z`, userId: SAMPLE_COMMENTER._id, user: SAMPLE_COMMENTER, af: false,
@@ -895,12 +895,12 @@ describe("list_comments: names once per page (spec §4) and the filtered user le
     const places = out.split("\n").filter((l) => l.includes("reply to "));
     expect(places).toHaveLength(3);
     expect(places[0]).toContain('reply to "paulfchristiano" (user_slug paulfchristiano, comment_id ParentByPaul00003, AF)');
-    expect(places[1]).toContain('reply to "paulfchristiano" (comment_id ParentByPaul00002, AF)');
-    expect(places[2]).toContain('reply to "paulfchristiano" (comment_id ParentByPaul00001, AF)');
+    expect(places[1]).toContain('reply to "paulfchristiano" (user_slug paulfchristiano, comment_id ParentByPaul00002, AF)');
+    expect(places[2]).toContain('reply to "paulfchristiano" (user_slug paulfchristiano, comment_id ParentByPaul00001, AF)');
     expectClean(h);
   });
 
-  it("site-wide, a person's later comments name them by name only; the first prints them in full", async () => {
+  it("site-wide, a person's later comments name them in full, as the first does", async () => {
     const rows = Array.from({ length: 3 }, (_, i) => rawCommentList({
       _id: `TopMarch${String(i).padStart(9, "0")}`, postedAt: `2024-03-1${i}T00:00:00.000Z`, baseScore: 100 - i,
       post: rawPostRef({ _id: "uMQ3cqWDPHhjtiesc" }), postId: "uMQ3cqWDPHhjtiesc",
@@ -910,8 +910,8 @@ describe("list_comments: names once per page (spec §4) and the filtered user le
     const out = (await h.call("list_comments", { sort: "top", date_from: "2024-03-01", date_to: "2024-03-31" })).text;
     const headers = out.split("\n").filter((l) => l.startsWith("▶ "));
     expect(headers[0]).toMatch(/^▶ "Sample Author" \(user_slug sample-author\) · /);
-    expect(headers[1]).toMatch(/^▶ "Sample Author" · /);
-    expect(headers[2]).toMatch(/^▶ "Sample Author" · /);
+    expect(headers[1]).toMatch(/^▶ "Sample Author" \(user_slug sample-author\) · /);
+    expect(headers[2]).toMatch(/^▶ "Sample Author" \(user_slug sample-author\) · /);
     expectClean(h);
   });
 });

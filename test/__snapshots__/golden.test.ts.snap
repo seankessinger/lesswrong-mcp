@@ -120,71 +120,71 @@ Item 1 · post "Lantern notes volume 1"
      post_id tcFind1Post000000 · 2024-01-10 · karma 100 (612 votes) · ~717 comments · LW only · frontpage
      https://www.lesswrong.com/posts/tcFind1Post000000/lantern-notes-volume-1
      tags (relevance): "Tc Topic 1" 2 (tag_slug tc-topic-1) · "Tc Topic 2" 2 (tag_slug tc-topic-2)
-  2. "Lantern notes volume 1, a reply 1" — "Writer One" · post_id tcFind1Post000001 · 2024-01-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  3. "Lantern notes volume 1, a reply 2" — "Writer One" · post_id tcFind1Post000002 · 2024-01-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  4. "Lantern notes volume 1, a reply 3" — "Writer One" · post_id tcFind1Post000003 · 2024-01-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  5. "Lantern notes volume 1, a reply 4" · post_id tcFind1Post000004 · "Writer One" · 2024-01-14 · LW only (search; title contains the query)
-  6. "Lantern notes volume 1, a reply 5" · post_id tcFind1Post000005 · "Writer One" · 2024-01-15 · LW only (search; title contains the query)
-  7. "Lantern notes volume 1, a reply 6" · post_id tcFind1Post000006 · "Writer One" · 2024-01-16 · LW only (search; title contains the query)
-  8. "Lantern notes volume 1, a reply 7" · post_id tcFind1Post000007 · "Writer One" · 2024-01-17 · LW only (search; title contains the query)
-  9. "Lantern notes volume 1, a reply 8" · post_id tcFind1Post000008 · "Writer One" · 2024-01-18 · LW only (search; title contains the query)
-  10. "Lantern notes volume 1, a reply 9" · post_id tcFind1Post000009 · "Writer One" · 2024-01-19 · LW only (search; title contains the query)
+  2. "Lantern notes volume 1, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind1Post000001 · 2024-01-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  3. "Lantern notes volume 1, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind1Post000002 · 2024-01-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  4. "Lantern notes volume 1, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind1Post000003 · 2024-01-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  5. "Lantern notes volume 1, a reply 4" · post_id tcFind1Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-01-14 · LW only (search; title contains the query)
+  6. "Lantern notes volume 1, a reply 5" · post_id tcFind1Post000005 · "Writer One" (user_slug tc-writer-1) · 2024-01-15 · LW only (search; title contains the query)
+  7. "Lantern notes volume 1, a reply 6" · post_id tcFind1Post000006 · "Writer One" (user_slug tc-writer-1) · 2024-01-16 · LW only (search; title contains the query)
+  8. "Lantern notes volume 1, a reply 7" · post_id tcFind1Post000007 · "Writer One" (user_slug tc-writer-1) · 2024-01-17 · LW only (search; title contains the query)
+  9. "Lantern notes volume 1, a reply 8" · post_id tcFind1Post000008 · "Writer One" (user_slug tc-writer-1) · 2024-01-18 · LW only (search; title contains the query)
+  10. "Lantern notes volume 1, a reply 9" · post_id tcFind1Post000009 · "Writer One" (user_slug tc-writer-1) · 2024-01-19 · LW only (search; title contains the query)
 Item 2 · post "Lantern notes volume 2"
   1. ★ best match (exact title) — "Lantern notes volume 2" — "Writer One" (user_slug tc-writer-1)
      post_id tcFind2Post000000 · 2024-02-10 · karma 100 (612 votes) · ~717 comments · LW only · frontpage
      https://www.lesswrong.com/posts/tcFind2Post000000/lantern-notes-volume-2
      tags (relevance): "Tc Topic 1" 2 (tag_slug tc-topic-1) · "Tc Topic 2" 2 (tag_slug tc-topic-2)
-  2. "Lantern notes volume 2, a reply 1" — "Writer One" · post_id tcFind2Post000001 · 2024-02-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  3. "Lantern notes volume 2, a reply 2" — "Writer One" · post_id tcFind2Post000002 · 2024-02-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  4. "Lantern notes volume 2, a reply 3" — "Writer One" · post_id tcFind2Post000003 · 2024-02-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  5. "Lantern notes volume 2, a reply 4" · post_id tcFind2Post000004 · "Writer One" · 2024-02-14 · LW only (search; title contains the query)
-  6. "Lantern notes volume 2, a reply 5" · post_id tcFind2Post000005 · "Writer One" · 2024-02-15 · LW only (search; title contains the query)
-  7. "Lantern notes volume 2, a reply 6" · post_id tcFind2Post000006 · "Writer One" · 2024-02-16 · LW only (search; title contains the query)
-  8. "Lantern notes volume 2, a reply 7" · post_id tcFind2Post000007 · "Writer One" · 2024-02-17 · LW only (search; title contains the query)
-  9. "Lantern notes volume 2, a reply 8" · post_id tcFind2Post000008 · "Writer One" · 2024-02-18 · LW only (search; title contains the query)
-  10. "Lantern notes volume 2, a reply 9" · post_id tcFind2Post000009 · "Writer One" · 2024-02-19 · LW only (search; title contains the query)
+  2. "Lantern notes volume 2, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind2Post000001 · 2024-02-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  3. "Lantern notes volume 2, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind2Post000002 · 2024-02-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  4. "Lantern notes volume 2, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind2Post000003 · 2024-02-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  5. "Lantern notes volume 2, a reply 4" · post_id tcFind2Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-02-14 · LW only (search; title contains the query)
+  6. "Lantern notes volume 2, a reply 5" · post_id tcFind2Post000005 · "Writer One" (user_slug tc-writer-1) · 2024-02-15 · LW only (search; title contains the query)
+  7. "Lantern notes volume 2, a reply 6" · post_id tcFind2Post000006 · "Writer One" (user_slug tc-writer-1) · 2024-02-16 · LW only (search; title contains the query)
+  8. "Lantern notes volume 2, a reply 7" · post_id tcFind2Post000007 · "Writer One" (user_slug tc-writer-1) · 2024-02-17 · LW only (search; title contains the query)
+  9. "Lantern notes volume 2, a reply 8" · post_id tcFind2Post000008 · "Writer One" (user_slug tc-writer-1) · 2024-02-18 · LW only (search; title contains the query)
+  10. "Lantern notes volume 2, a reply 9" · post_id tcFind2Post000009 · "Writer One" (user_slug tc-writer-1) · 2024-02-19 · LW only (search; title contains the query)
 Item 3 · post "Lantern notes volume 3"
   1. ★ best match (exact title) — "Lantern notes volume 3" — "Writer One" (user_slug tc-writer-1)
      post_id tcFind3Post000000 · 2024-03-10 · karma 100 (612 votes) · ~717 comments · LW only · frontpage
      https://www.lesswrong.com/posts/tcFind3Post000000/lantern-notes-volume-3
      tags (relevance): "Tc Topic 1" 2 (tag_slug tc-topic-1) · "Tc Topic 2" 2 (tag_slug tc-topic-2)
-  2. "Lantern notes volume 3, a reply 1" — "Writer One" · post_id tcFind3Post000001 · 2024-03-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  3. "Lantern notes volume 3, a reply 2" — "Writer One" · post_id tcFind3Post000002 · 2024-03-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  4. "Lantern notes volume 3, a reply 3" — "Writer One" · post_id tcFind3Post000003 · 2024-03-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  5. "Lantern notes volume 3, a reply 4" · post_id tcFind3Post000004 · "Writer One" · 2024-03-14 · LW only (search; title contains the query)
-  6. "Lantern notes volume 3, a reply 5" · post_id tcFind3Post000005 · "Writer One" · 2024-03-15 · LW only (search; title contains the query)
-  7. "Lantern notes volume 3, a reply 6" · post_id tcFind3Post000006 · "Writer One" · 2024-03-16 · LW only (search; title contains the query)
-  8. "Lantern notes volume 3, a reply 7" · post_id tcFind3Post000007 · "Writer One" · 2024-03-17 · LW only (search; title contains the query)
-  9. "Lantern notes volume 3, a reply 8" · post_id tcFind3Post000008 · "Writer One" · 2024-03-18 · LW only (search; title contains the query)
-  10. "Lantern notes volume 3, a reply 9" · post_id tcFind3Post000009 · "Writer One" · 2024-03-19 · LW only (search; title contains the query)
+  2. "Lantern notes volume 3, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind3Post000001 · 2024-03-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  3. "Lantern notes volume 3, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind3Post000002 · 2024-03-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  4. "Lantern notes volume 3, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind3Post000003 · 2024-03-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  5. "Lantern notes volume 3, a reply 4" · post_id tcFind3Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-03-14 · LW only (search; title contains the query)
+  6. "Lantern notes volume 3, a reply 5" · post_id tcFind3Post000005 · "Writer One" (user_slug tc-writer-1) · 2024-03-15 · LW only (search; title contains the query)
+  7. "Lantern notes volume 3, a reply 6" · post_id tcFind3Post000006 · "Writer One" (user_slug tc-writer-1) · 2024-03-16 · LW only (search; title contains the query)
+  8. "Lantern notes volume 3, a reply 7" · post_id tcFind3Post000007 · "Writer One" (user_slug tc-writer-1) · 2024-03-17 · LW only (search; title contains the query)
+  9. "Lantern notes volume 3, a reply 8" · post_id tcFind3Post000008 · "Writer One" (user_slug tc-writer-1) · 2024-03-18 · LW only (search; title contains the query)
+  10. "Lantern notes volume 3, a reply 9" · post_id tcFind3Post000009 · "Writer One" (user_slug tc-writer-1) · 2024-03-19 · LW only (search; title contains the query)
 Item 4 · post "Lantern notes volume 4"
   1. ★ best match (exact title) — "Lantern notes volume 4" — "Writer One" (user_slug tc-writer-1)
      post_id tcFind4Post000000 · 2024-04-10 · karma 100 (612 votes) · ~717 comments · LW only · frontpage
      https://www.lesswrong.com/posts/tcFind4Post000000/lantern-notes-volume-4
      tags (relevance): "Tc Topic 1" 2 (tag_slug tc-topic-1) · "Tc Topic 2" 2 (tag_slug tc-topic-2)
-  2. "Lantern notes volume 4, a reply 1" — "Writer One" · post_id tcFind4Post000001 · 2024-04-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  3. "Lantern notes volume 4, a reply 2" — "Writer One" · post_id tcFind4Post000002 · 2024-04-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  4. "Lantern notes volume 4, a reply 3" — "Writer One" · post_id tcFind4Post000003 · 2024-04-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  5. "Lantern notes volume 4, a reply 4" · post_id tcFind4Post000004 · "Writer One" · 2024-04-14 · LW only (search; title contains the query)
-  6. "Lantern notes volume 4, a reply 5" · post_id tcFind4Post000005 · "Writer One" · 2024-04-15 · LW only (search; title contains the query)
-  7. "Lantern notes volume 4, a reply 6" · post_id tcFind4Post000006 · "Writer One" · 2024-04-16 · LW only (search; title contains the query)
-  8. "Lantern notes volume 4, a reply 7" · post_id tcFind4Post000007 · "Writer One" · 2024-04-17 · LW only (search; title contains the query)
-  9. "Lantern notes volume 4, a reply 8" · post_id tcFind4Post000008 · "Writer One" · 2024-04-18 · LW only (search; title contains the query)
-  10. "Lantern notes volume 4, a reply 9" · post_id tcFind4Post000009 · "Writer One" · 2024-04-19 · LW only (search; title contains the query)
+  2. "Lantern notes volume 4, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind4Post000001 · 2024-04-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  3. "Lantern notes volume 4, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind4Post000002 · 2024-04-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  4. "Lantern notes volume 4, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind4Post000003 · 2024-04-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  5. "Lantern notes volume 4, a reply 4" · post_id tcFind4Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-04-14 · LW only (search; title contains the query)
+  6. "Lantern notes volume 4, a reply 5" · post_id tcFind4Post000005 · "Writer One" (user_slug tc-writer-1) · 2024-04-15 · LW only (search; title contains the query)
+  7. "Lantern notes volume 4, a reply 6" · post_id tcFind4Post000006 · "Writer One" (user_slug tc-writer-1) · 2024-04-16 · LW only (search; title contains the query)
+  8. "Lantern notes volume 4, a reply 7" · post_id tcFind4Post000007 · "Writer One" (user_slug tc-writer-1) · 2024-04-17 · LW only (search; title contains the query)
+  9. "Lantern notes volume 4, a reply 8" · post_id tcFind4Post000008 · "Writer One" (user_slug tc-writer-1) · 2024-04-18 · LW only (search; title contains the query)
+  10. "Lantern notes volume 4, a reply 9" · post_id tcFind4Post000009 · "Writer One" (user_slug tc-writer-1) · 2024-04-19 · LW only (search; title contains the query)
 Item 5 · post "Lantern notes volume 5"
   1. ★ best match (exact title) — "Lantern notes volume 5" — "Writer One" (user_slug tc-writer-1)
      post_id tcFind5Post000000 · 2024-05-10 · karma 100 (612 votes) · ~717 comments · LW only · frontpage
      https://www.lesswrong.com/posts/tcFind5Post000000/lantern-notes-volume-5
      tags (relevance): "Tc Topic 1" 2 (tag_slug tc-topic-1) · "Tc Topic 2" 2 (tag_slug tc-topic-2)
-  2. "Lantern notes volume 5, a reply 1" — "Writer One" · post_id tcFind5Post000001 · 2024-05-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  3. "Lantern notes volume 5, a reply 2" — "Writer One" · post_id tcFind5Post000002 · 2024-05-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  4. "Lantern notes volume 5, a reply 3" — "Writer One" · post_id tcFind5Post000003 · 2024-05-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
-  5. "Lantern notes volume 5, a reply 4" · post_id tcFind5Post000004 · "Writer One" · 2024-05-14 · LW only (search; title contains the query)
-  6. "Lantern notes volume 5, a reply 5" · post_id tcFind5Post000005 · "Writer One" · 2024-05-15 · LW only (search; title contains the query)
-  7. "Lantern notes volume 5, a reply 6" · post_id tcFind5Post000006 · "Writer One" · 2024-05-16 · LW only (search; title contains the query)
-  8. "Lantern notes volume 5, a reply 7" · post_id tcFind5Post000007 · "Writer One" · 2024-05-17 · LW only (search; title contains the query)
-  9. "Lantern notes volume 5, a reply 8" · post_id tcFind5Post000008 · "Writer One" · 2024-05-18 · LW only (search; title contains the query)
-  10. "Lantern notes volume 5, a reply 9" · post_id tcFind5Post000009 · "Writer One" · 2024-05-19 · LW only (search; title contains the query)
+  2. "Lantern notes volume 5, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind5Post000001 · 2024-05-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  3. "Lantern notes volume 5, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind5Post000002 · 2024-05-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  4. "Lantern notes volume 5, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind5Post000003 · 2024-05-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2" (search; title contains the query)
+  5. "Lantern notes volume 5, a reply 4" · post_id tcFind5Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-05-14 · LW only (search; title contains the query)
+  6. "Lantern notes volume 5, a reply 5" · post_id tcFind5Post000005 · "Writer One" (user_slug tc-writer-1) · 2024-05-15 · LW only (search; title contains the query)
+  7. "Lantern notes volume 5, a reply 6" · post_id tcFind5Post000006 · "Writer One" (user_slug tc-writer-1) · 2024-05-16 · LW only (search; title contains the query)
+  8. "Lantern notes volume 5, a reply 7" · post_id tcFind5Post000007 · "Writer One" (user_slug tc-writer-1) · 2024-05-17 · LW only (search; title contains the query)
+  9. "Lantern notes volume 5, a reply 8" · post_id tcFind5Post000008 · "Writer One" (user_slug tc-writer-1) · 2024-05-18 · LW only (search; title contains the query)
+  10. "Lantern notes volume 5, a reply 9" · post_id tcFind5Post000009 · "Writer One" (user_slug tc-writer-1) · 2024-05-19 · LW only (search; title contains the query)
 End of results.",
 }
 `;
@@ -312,7 +312,7 @@ Marked as crux: T1 (comment_id rootPaul000000001, crux 1, AF karma 87)
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
 ## T2 · 1 comment · 1 person · newest 2022-06-06
 ▶ T2 · "Ann" (user_slug ann) · 2022-06-06 08:00Z · karma 50 (20 votes) · AF karma 20 · comment_id rootAnn0000000001
@@ -348,7 +348,7 @@ thread 1 of 3 by top
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ ◆ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ ◆ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
 End of results.",
 }
@@ -378,7 +378,7 @@ Reply map for "paulfchristiano" (user_slug paulfchristiano):
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ ◆ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ ◆ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
 End of results.",
 }
@@ -406,10 +406,10 @@ Marked as crux: T2 (comment_id rootPaul000000001, crux 1, AF karma 87)
 > Paul's root comment about takeoff.
 ▶ T2.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ T2.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ T2.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
 ## T3 · 1 comment · 1 person · newest 2022-06-06
-▶ T3 · "Ann" · 2022-06-06 08:00Z · karma 50 (20 votes) · AF karma 20 · comment_id rootAnn0000000001
+▶ T3 · "Ann" (user_slug ann) · 2022-06-06 08:00Z · karma 50 (20 votes) · AF karma 20 · comment_id rootAnn0000000001
 > Ann's root comment.
 End of results.",
 }
@@ -480,24 +480,22 @@ Disagreement signals:
 ▶ T8 · "Writer Eight" (user_slug tc-writer-8) · 2023-05-08 10:00Z · karma 33 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000007
 > Invented remark number 8: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
 ## T9 · 1 comment · 1 person · contested 5 · newest 2023-05-09
-▶ T9 · "Writer One" · 2023-05-09 10:00Z · karma 32 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000008
+▶ T9 · "Writer One" (user_slug tc-writer-1) · 2023-05-09 10:00Z · karma 32 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000008
 > Invented remark number 9: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
 ## T10 · 1 comment · 1 person · contested 5 · newest 2023-05-10
-▶ T10 · "Writer Two" · 2023-05-10 10:00Z · karma 31 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000009
+▶ T10 · "Writer Two" (user_slug tc-writer-2) · 2023-05-10 10:00Z · karma 31 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000009
 > Invented remark number 10: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
 Other threads (by top):
-T11 · "Writer Three" · comment_id tcThread000000010 · karma 30 · not on AF · 1 comment · contested 5 · 2023-05-11 · "Invented remark number 11: a short paragraph of plain words…"
-T12 · "Writer Four" · comment_id tcThread000000011 · karma 29 · not on AF · 1 comment · contested 5 · 2023-05-12 · "Invented remark number 12: a short paragraph of plain words…"
-T13 · "Writer Five" · comment_id tcThread000000012 · karma 28 · not on AF · 1 comment · contested 5 · 2023-05-13 · "Invented remark number 13: a short paragraph of plain words…"
-T14 · "Writer Six" · comment_id tcThread000000013 · karma 27 · not on AF · 1 comment · contested 5 · 2023-05-14 · "Invented remark number 14: a short paragraph of plain words…"
-T15 · "Writer Seven" · comment_id tcThread000000014 · karma 26 · not on AF · 1 comment · contested 5 · 2023-05-15 · "Invented remark number 15: a short paragraph of plain words…"
-T16 · "Writer Eight" · comment_id tcThread000000015 · karma 25 · not on AF · 1 comment · contested 5 · 2023-05-16 · "Invented remark number 16: a short paragraph of plain words…"
-T17 · "Writer One" · comment_id tcThread000000016 · karma 24 · not on AF · 1 comment · contested 5 · 2023-05-17 · "Invented remark number 17: a short paragraph of plain words…"
-T18 · "Writer Two" · comment_id tcThread000000017 · karma 23 · not on AF · 1 comment · contested 5 · 2023-05-18 · "Invented remark number 18: a short paragraph of plain words…"
-T19 · "Writer Three" · comment_id tcThread000000018 · karma 22 · not on AF · 1 comment · contested 5 · 2023-05-19 · "Invented remark number 19: a short paragraph of plain words…"
-T20 · "Writer Four" · comment_id tcThread000000019 · karma 21 · not on AF · 1 comment · contested 5 · 2023-05-20 · "Invented remark number 20: a short paragraph of plain words…"
-T21 · "Writer Five" · comment_id tcThread000000020 · karma 20 · not on AF · 1 comment · contested 5 · 2023-05-21 · "Invented remark number 21: a short paragraph of plain words…"
-and 19 more
+T11 · "Writer Three" (user_slug tc-writer-3) · comment_id tcThread000000010 · karma 30 · not on AF · 1 comment · contested 5 · 2023-05-11 · "Invented remark number 11: a short paragraph of plain words…"
+T12 · "Writer Four" (user_slug tc-writer-4) · comment_id tcThread000000011 · karma 29 · not on AF · 1 comment · contested 5 · 2023-05-12 · "Invented remark number 12: a short paragraph of plain words…"
+T13 · "Writer Five" (user_slug tc-writer-5) · comment_id tcThread000000012 · karma 28 · not on AF · 1 comment · contested 5 · 2023-05-13 · "Invented remark number 13: a short paragraph of plain words…"
+T14 · "Writer Six" (user_slug tc-writer-6) · comment_id tcThread000000013 · karma 27 · not on AF · 1 comment · contested 5 · 2023-05-14 · "Invented remark number 14: a short paragraph of plain words…"
+T15 · "Writer Seven" (user_slug tc-writer-7) · comment_id tcThread000000014 · karma 26 · not on AF · 1 comment · contested 5 · 2023-05-15 · "Invented remark number 15: a short paragraph of plain words…"
+T16 · "Writer Eight" (user_slug tc-writer-8) · comment_id tcThread000000015 · karma 25 · not on AF · 1 comment · contested 5 · 2023-05-16 · "Invented remark number 16: a short paragraph of plain words…"
+T17 · "Writer One" (user_slug tc-writer-1) · comment_id tcThread000000016 · karma 24 · not on AF · 1 comment · contested 5 · 2023-05-17 · "Invented remark number 17: a short paragraph of plain words…"
+T18 · "Writer Two" (user_slug tc-writer-2) · comment_id tcThread000000017 · karma 23 · not on AF · 1 comment · contested 5 · 2023-05-18 · "Invented remark number 18: a short paragraph of plain words…"
+T19 · "Writer Three" (user_slug tc-writer-3) · comment_id tcThread000000018 · karma 22 · not on AF · 1 comment · contested 5 · 2023-05-19 · "Invented remark number 19: a short paragraph of plain words…"
+and 21 more
 More available: call get_comments with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: disagreement signals from line 7).",
 }
 `;
@@ -541,10 +539,10 @@ Disagreement signals:
 ▶ T18 · "Writer Two" (user_slug tc-writer-2) · 2023-05-18 10:00Z · karma 23 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000017
 > Invented remark number 18: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
 ## T19 · 1 comment · 1 person · contested 5 · newest 2023-05-19
-▶ T19 · "Writer Three" · 2023-05-19 10:00Z · karma 22 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000018
+▶ T19 · "Writer Three" (user_slug tc-writer-3) · 2023-05-19 10:00Z · karma 22 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000018
 > Invented remark number 19: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
 ## T20 · 1 comment · 1 person · contested 5 · newest 2023-05-20
-▶ T20 · "Writer Four" · 2023-05-20 10:00Z · karma 21 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000019
+▶ T20 · "Writer Four" (user_slug tc-writer-4) · 2023-05-20 10:00Z · karma 21 (10 votes) · agreement −2 (4 agreement votes) · not on AF · reacts: disagree 3 · comment_id tcThread000000019
 > Invented remark number 20: a short paragraph of plain words that stands in for a real comment, long enough to cost some tokens in the reply.
 More available: call get_comments with cursor "c_FhcYGRobHB0eHyAhIiMkJQ" (next: threads 21–30).",
 }
@@ -603,7 +601,7 @@ Marked as crux: T1 (comment_id rootPaul000000001, crux 1, AF karma 87)
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
 Other threads (by top):
 T2 · "Ann" (user_slug ann) · comment_id rootAnn0000000001 · karma 50 · AF karma 20 · 1 comment · 2022-06-06 · "Ann's root comment."
@@ -645,7 +643,7 @@ Marked as crux: T1 (comment_id rootPaul000000001, crux 1, AF karma 87)
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
 ## T2 · 2 comments · 2 people · contested 3 · newest 2022-06-08
 ▶ T2 · "Bob" (user_slug bob) · 2022-06-07 08:00Z · karma 8 (3 votes) · not on AF · reacts: disagree 3 · comment_id rootBob0000000001
@@ -653,7 +651,7 @@ Marked as crux: T1 (comment_id rootPaul000000001, crux 1, AF karma 87)
 ▶ T2.1 · "Ann" (user_slug ann) · 2022-06-08 08:00Z · karma 2 (1 vote) · not on AF · parent comment not shown · comment_id orphanReply000001
 > An orphaned reply.
 ## T3 · 1 comment · 1 person · newest 2022-06-06
-▶ T3 · "Ann" · 2022-06-06 08:00Z · karma 50 (20 votes) · AF karma 20 · comment_id rootAnn0000000001
+▶ T3 · "Ann" (user_slug ann) · 2022-06-06 08:00Z · karma 50 (20 votes) · AF karma 20 · comment_id rootAnn0000000001
 > Ann's root comment.
 End of results.",
 }
@@ -676,7 +674,7 @@ Marked as crux: T1 (comment_id rootPaul000000001, crux 1, AF karma 87)
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
 ## T2 · 1 comment · 1 person · newest 2022-06-06
 ▶ T2 · "Ann" (user_slug ann) · 2022-06-06 08:00Z · karma 50 (20 votes) · AF karma 20 · comment_id rootAnn0000000001
@@ -684,7 +682,7 @@ Marked as crux: T1 (comment_id rootPaul000000001, crux 1, AF karma 87)
 ## T3 · 2 comments · 2 people · contested 3 · newest 2022-06-08
 ▶ T3 · "Bob" (user_slug bob) · 2022-06-07 08:00Z · karma 8 (3 votes) · not on AF · reacts: disagree 3 · comment_id rootBob0000000001
 > Bob's contrarian take.
-▶ T3.1 · "Ann" · 2022-06-08 08:00Z · karma 2 (1 vote) · not on AF · parent comment not shown · comment_id orphanReply000001
+▶ T3.1 · "Ann" (user_slug ann) · 2022-06-08 08:00Z · karma 2 (1 vote) · not on AF · parent comment not shown · comment_id orphanReply000001
 > An orphaned reply.
 End of results.",
 }
@@ -723,7 +721,7 @@ Reply map for "paulfchristiano" (user_slug paulfchristiano):
 > Paul's root comment about takeoff.
 ▶ T1.1 · "Carol" (user_slug carol) · 2022-06-20 10:00Z · karma 10 (4 votes) · not on AF · comment_id replyC00000000001
 > Carol's reply.
-▶ ★ T1.1.1 · "paulfchristiano" · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
+▶ ★ T1.1.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-21 09:00Z · karma 20 (8 votes) · AF karma 12 · comment_id replyPaul00000001
 > Paul replies back.
 End of results.",
 }
@@ -773,9 +771,9 @@ Position: items 1–4
 Notes: ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
-• "Simulators" — "Eliezer Yudkowsky" · post_id bestOf2022Post002 · 2022-09-02 · karma 640 (240 votes) · ~135 comments · AF karma 90 · Best of LessWrong 2022 (modeling, #2 of the year)
-• "The Costly Coordination Mechanism" — "Eliezer Yudkowsky" · post_id bestOf2019Post001 · 2019-04-10 · karma 154 (70 votes) · ~55 comments · LW only · Best of LessWrong 2019 (practical, #1 of the year)
-• "Local Validity as a Key to Sanity" — "Eliezer Yudkowsky" · post_id bestOf2018Post001 · 2018-02-01 · karma 190 (110 votes) · ~88 comments · LW only · Best of LessWrong 2018 (rationality, #2 of the year)
+• "Simulators" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id bestOf2022Post002 · 2022-09-02 · karma 640 (240 votes) · ~135 comments · AF karma 90 · Best of LessWrong 2022 (modeling, #2 of the year)
+• "The Costly Coordination Mechanism" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id bestOf2019Post001 · 2019-04-10 · karma 154 (70 votes) · ~55 comments · LW only · Best of LessWrong 2019 (practical, #1 of the year)
+• "Local Validity as a Key to Sanity" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id bestOf2018Post001 · 2018-02-01 · karma 190 (110 votes) · ~88 comments · LW only · Best of LessWrong 2018 (rationality, #2 of the year)
 End of results.",
 }
 `;
@@ -789,7 +787,7 @@ Position: items 1–2
 Notes: ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
-• "Simulators" — "Eliezer Yudkowsky" · post_id bestOf2022Post002 · 2022-09-02 · karma 640 (240 votes) · ~135 comments · AF karma 90 · Best of LessWrong 2022 (modeling, #2 of the year)
+• "Simulators" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id bestOf2022Post002 · 2022-09-02 · karma 640 (240 votes) · ~135 comments · AF karma 90 · Best of LessWrong 2022 (modeling, #2 of the year)
 End of results.",
 }
 `;
@@ -830,7 +828,7 @@ Position: items 1–2
 Notes: Approximates a first-time logged-out visitor's home page: the site shows its welcome post and 2 curated posts (pinned first, then newest) above its list and leaves them out of it; this list can include those curated posts. af_only kept 2 of the 6 posts checked; continue with the cursor. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
-• "Cat-Belling Problems" — "Eliezer Yudkowsky" · post_id SwYBLQvo8MddDcCwz · 2026-03-10 · karma 85 (17 votes) · ~116 comments · AF karma 31 · curated 2026-03-12
+• "Cat-Belling Problems" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id SwYBLQvo8MddDcCwz · 2026-03-10 · karma 85 (17 votes) · ~116 comments · AF karma 31 · curated 2026-03-12
 More available: call get_feed with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: items 3–5). Order can shift between pages as votes arrive.",
 }
 `;
@@ -1240,15 +1238,15 @@ Notes: ~ marks the site's own counters, which can differ from what is listed.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 Incoming (10 shown; the forum's link index: linking posts with positive karma, as of each one's last edit; it can miss a link made through a comment's link or an old #anchor)
 • "A post linking to the hub (1)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000001 · 2024-03-01 · karma 200 (40 votes) · ~12 comments · LW only
-• "A post linking to the hub (2)" — "Eliezer Yudkowsky" · post_id LinkingPost000002 · 2025-01-01 · karma 190 (38 votes) · ~12 comments · LW only
-• "A post linking to the hub (3)" — "Eliezer Yudkowsky" · post_id LinkingPost000003 · 2023-06-01 · karma 180 (36 votes) · ~12 comments · LW only · event
-• "A post linking to the hub (4)" — "Eliezer Yudkowsky" · post_id LinkingPost000004 · 2022-01-15 · karma 170 (34 votes) · ~12 comments · LW only
-• "A post linking to the hub (5)" — "Eliezer Yudkowsky" · post_id LinkingPost000005 · 2022-02-15 · karma 160 (32 votes) · ~12 comments · LW only
-• "A post linking to the hub (6)" — "Eliezer Yudkowsky" · post_id LinkingPost000006 · 2022-03-15 · karma 150 (30 votes) · ~12 comments · LW only
-• "A post linking to the hub (7)" — "Eliezer Yudkowsky" · post_id LinkingPost000007 · 2022-04-15 · karma 140 (28 votes) · ~12 comments · LW only
-• "A post linking to the hub (8)" — "Eliezer Yudkowsky" · post_id LinkingPost000008 · 2022-05-15 · karma 130 (26 votes) · ~12 comments · LW only
-• "A post linking to the hub (9)" — "Eliezer Yudkowsky" · post_id LinkingPost000009 · 2022-06-15 · karma 120 (24 votes) · ~12 comments · LW only
-• "A post linking to the hub (10)" — "Eliezer Yudkowsky" · post_id LinkingPost000010 · 2022-07-15 · karma 110 (22 votes) · ~12 comments · LW only
+• "A post linking to the hub (2)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000002 · 2025-01-01 · karma 190 (38 votes) · ~12 comments · LW only
+• "A post linking to the hub (3)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000003 · 2023-06-01 · karma 180 (36 votes) · ~12 comments · LW only · event
+• "A post linking to the hub (4)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000004 · 2022-01-15 · karma 170 (34 votes) · ~12 comments · LW only
+• "A post linking to the hub (5)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000005 · 2022-02-15 · karma 160 (32 votes) · ~12 comments · LW only
+• "A post linking to the hub (6)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000006 · 2022-03-15 · karma 150 (30 votes) · ~12 comments · LW only
+• "A post linking to the hub (7)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000007 · 2022-04-15 · karma 140 (28 votes) · ~12 comments · LW only
+• "A post linking to the hub (8)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000008 · 2022-05-15 · karma 130 (26 votes) · ~12 comments · LW only
+• "A post linking to the hub (9)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000009 · 2022-06-15 · karma 120 (24 votes) · ~12 comments · LW only
+• "A post linking to the hub (10)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000010 · 2022-07-15 · karma 110 (22 votes) · ~12 comments · LW only
 Outgoing: 14 forum links, 3 external links (2 sites)
 • "Rationality: A-Z" (collection_slug rationality)
 • "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only)
@@ -1280,15 +1278,15 @@ Notes: ~ marks the site's own counters, which can differ from what is listed.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 Incoming (10 shown; the forum's link index: linking posts with positive karma, as of each one's last edit; it can miss a link made through a comment's link or an old #anchor)
 • "A post linking to the hub (11)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000011 · 2022-08-15 · karma 100 (20 votes) · ~12 comments · LW only
-• "A post linking to the hub (12)" — "Eliezer Yudkowsky" · post_id LinkingPost000012 · 2022-09-15 · karma 90 (18 votes) · ~12 comments · LW only
-• "A post linking to the hub (13)" — "Eliezer Yudkowsky" · post_id LinkingPost000013 · 2022-10-15 · karma 80 (16 votes) · ~12 comments · LW only
-• "A post linking to the hub (14)" — "Eliezer Yudkowsky" · post_id LinkingPost000014 · 2022-11-15 · karma 70 (14 votes) · ~12 comments · LW only
-• "A post linking to the hub (15)" — "Eliezer Yudkowsky" · post_id LinkingPost000015 · 2022-12-15 · karma 60 (12 votes) · ~12 comments · LW only
-• "A post linking to the hub (16)" — "Eliezer Yudkowsky" · post_id LinkingPost000016 · 2022-12-15 · karma 50 (10 votes) · ~12 comments · LW only
-• "A post linking to the hub (17)" — "Eliezer Yudkowsky" · post_id LinkingPost000017 · 2022-12-15 · karma 40 (8 votes) · ~12 comments · LW only
-• "A post linking to the hub (18)" — "Eliezer Yudkowsky" · post_id LinkingPost000018 · 2022-12-15 · karma 30 (6 votes) · ~12 comments · LW only
-• "A post linking to the hub (19)" — "Eliezer Yudkowsky" · post_id LinkingPost000019 · 2022-12-15 · karma 20 (4 votes) · ~12 comments · LW only
-• "A post linking to the hub (20)" — "Eliezer Yudkowsky" · post_id LinkingPost000020 · 2022-12-15 · karma 10 (2 votes) · ~12 comments · LW only
+• "A post linking to the hub (12)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000012 · 2022-09-15 · karma 90 (18 votes) · ~12 comments · LW only
+• "A post linking to the hub (13)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000013 · 2022-10-15 · karma 80 (16 votes) · ~12 comments · LW only
+• "A post linking to the hub (14)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000014 · 2022-11-15 · karma 70 (14 votes) · ~12 comments · LW only
+• "A post linking to the hub (15)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000015 · 2022-12-15 · karma 60 (12 votes) · ~12 comments · LW only
+• "A post linking to the hub (16)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000016 · 2022-12-15 · karma 50 (10 votes) · ~12 comments · LW only
+• "A post linking to the hub (17)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000017 · 2022-12-15 · karma 40 (8 votes) · ~12 comments · LW only
+• "A post linking to the hub (18)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000018 · 2022-12-15 · karma 30 (6 votes) · ~12 comments · LW only
+• "A post linking to the hub (19)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000019 · 2022-12-15 · karma 20 (4 votes) · ~12 comments · LW only
+• "A post linking to the hub (20)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000020 · 2022-12-15 · karma 10 (2 votes) · ~12 comments · LW only
 More available: call get_links with cursor "c_FhcYGRobHB0eHyAhIiMkJQ" (next: incoming 21–30). Order can shift between pages as votes arrive.",
 }
 `;
@@ -1303,15 +1301,15 @@ Notes: ~ marks the site's own counters, which can differ from what is listed.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 Incoming (10 shown; the forum's link index: linking posts with positive karma, as of each one's last edit; it can miss a link made through a comment's link or an old #anchor)
 • "A post linking to the hub (1)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000001 · 2024-03-01 · karma 200 (40 votes) · ~12 comments · LW only
-• "A post linking to the hub (2)" — "Eliezer Yudkowsky" · post_id LinkingPost000002 · 2025-01-01 · karma 190 (38 votes) · ~12 comments · LW only
-• "A post linking to the hub (3)" — "Eliezer Yudkowsky" · post_id LinkingPost000003 · 2023-06-01 · karma 180 (36 votes) · ~12 comments · LW only · event
-• "A post linking to the hub (4)" — "Eliezer Yudkowsky" · post_id LinkingPost000004 · 2022-01-15 · karma 170 (34 votes) · ~12 comments · LW only
-• "A post linking to the hub (5)" — "Eliezer Yudkowsky" · post_id LinkingPost000005 · 2022-02-15 · karma 160 (32 votes) · ~12 comments · LW only
-• "A post linking to the hub (6)" — "Eliezer Yudkowsky" · post_id LinkingPost000006 · 2022-03-15 · karma 150 (30 votes) · ~12 comments · LW only
-• "A post linking to the hub (7)" — "Eliezer Yudkowsky" · post_id LinkingPost000007 · 2022-04-15 · karma 140 (28 votes) · ~12 comments · LW only
-• "A post linking to the hub (8)" — "Eliezer Yudkowsky" · post_id LinkingPost000008 · 2022-05-15 · karma 130 (26 votes) · ~12 comments · LW only
-• "A post linking to the hub (9)" — "Eliezer Yudkowsky" · post_id LinkingPost000009 · 2022-06-15 · karma 120 (24 votes) · ~12 comments · LW only
-• "A post linking to the hub (10)" — "Eliezer Yudkowsky" · post_id LinkingPost000010 · 2022-07-15 · karma 110 (22 votes) · ~12 comments · LW only
+• "A post linking to the hub (2)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000002 · 2025-01-01 · karma 190 (38 votes) · ~12 comments · LW only
+• "A post linking to the hub (3)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000003 · 2023-06-01 · karma 180 (36 votes) · ~12 comments · LW only · event
+• "A post linking to the hub (4)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000004 · 2022-01-15 · karma 170 (34 votes) · ~12 comments · LW only
+• "A post linking to the hub (5)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000005 · 2022-02-15 · karma 160 (32 votes) · ~12 comments · LW only
+• "A post linking to the hub (6)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000006 · 2022-03-15 · karma 150 (30 votes) · ~12 comments · LW only
+• "A post linking to the hub (7)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000007 · 2022-04-15 · karma 140 (28 votes) · ~12 comments · LW only
+• "A post linking to the hub (8)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000008 · 2022-05-15 · karma 130 (26 votes) · ~12 comments · LW only
+• "A post linking to the hub (9)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000009 · 2022-06-15 · karma 120 (24 votes) · ~12 comments · LW only
+• "A post linking to the hub (10)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000010 · 2022-07-15 · karma 110 (22 votes) · ~12 comments · LW only
 More available: call get_links with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: incoming 11–20). Order can shift between pages as votes arrive.",
 }
 `;
@@ -2092,9 +2090,9 @@ This sequence introduces biases.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 Chapter 1
 1. "Preface" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id BsPost00000000001 · 2015-03-11 · karma 12 (8 votes) · ~2 comments · LW only
-2. "Post 3" — "Eliezer Yudkowsky" · post_id BsPost00000000003 · 2015-03-13 · karma 12 (8 votes) · ~2 comments · AF karma 4
+2. "Post 3" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id BsPost00000000003 · 2015-03-13 · karma 12 (8 votes) · ~2 comments · AF karma 4
 Chapter 2 · "Biases"
-3. "Post 4" — "Eliezer Yudkowsky" · post_id BsPost00000000004 · 2015-03-14 · karma 12 (8 votes) · ~2 comments · LW only · reachable by link only
+3. "Post 4" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id BsPost00000000004 · 2015-03-14 · karma 12 (8 votes) · ~2 comments · LW only · reachable by link only
 More available: call get_sequence with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: posts 4–6).",
 }
 `;
@@ -2112,7 +2110,7 @@ Chapter 2 · "Biases"
 4. "Post 5" — author not publicly visible · post_id BsPost00000000005 · 2015-03-15 · karma 12 (8 votes) · ~2 comments · LW only
 5. "Post 6" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id BsPost00000000006 · 2015-03-16 · karma 12 (8 votes) · ~2 comments · LW only · question · sub-question (not in the site's main lists)
 Chapter 3
-6. "Post 7" — "Eliezer Yudkowsky" · post_id BsPost00000000007 · 2015-03-17 · karma 12 (8 votes) · ~2 comments · AF karma 3
+6. "Post 7" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id BsPost00000000007 · 2015-03-17 · karma 12 (8 votes) · ~2 comments · AF karma 3
 More available: call get_sequence with cursor "c_FhcYGRobHB0eHyAhIiMkJQ" (next: posts 7–8).",
 }
 `;
@@ -2134,7 +2132,7 @@ Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org fo
 Chapter 1
 1. "Post 3" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id BsPost00000000003 · 2015-03-13 · karma 12 (8 votes) · ~2 comments · AF karma 4
 Chapter 3
-2. "Post 7" — "Eliezer Yudkowsky" · post_id BsPost00000000007 · 2015-03-17 · karma 12 (8 votes) · ~2 comments · AF karma 3
+2. "Post 7" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id BsPost00000000007 · 2015-03-17 · karma 12 (8 votes) · ~2 comments · AF karma 3
 End of results.",
 }
 `;
@@ -2230,7 +2228,7 @@ This sequence introduces biases.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 Chapter 1
 1. "Preface" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id pwFirstPost000001 · 2015-03-11 · karma 12 (8 votes) · ~2 comments · LW only
-→ 2. "The Last Post of Predictably Wrong" — "Eliezer Yudkowsky" · post_id pwLastPost0000001 · 2015-03-12 · karma 12 (8 votes) · ~2 comments · LW only
+→ 2. "The Last Post of Predictably Wrong" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id pwLastPost0000001 · 2015-03-12 · karma 12 (8 votes) · ~2 comments · LW only
 End of results.",
 }
 `;
@@ -2264,10 +2262,10 @@ An invented sequence.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 Chapter 1
 1. "Chapter 1 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000001 · 2023-03-01 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 3" (tag_slug tc-topic-3)
-2. "Chapter 2 of the shared work" — "Writer One", "Writer Two", "Writer Three" +2 · post_id tcSeqPost00000002 · 2023-03-02 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 3"
-3. "Chapter 3 of the shared work" — "Writer One", "Writer Two", "Writer Three" +2 · post_id tcSeqPost00000003 · 2023-03-03 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 3"
-4. "Chapter 4 of the shared work" — "Writer One", "Writer Two", "Writer Three" +2 · post_id tcSeqPost00000004 · 2023-03-04 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 3"
-5. "Chapter 5 of the shared work" — "Writer One", "Writer Two", "Writer Three" +2 · post_id tcSeqPost00000005 · 2023-03-05 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 3"
+2. "Chapter 2 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000002 · 2023-03-02 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 3"
+3. "Chapter 3 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000003 · 2023-03-03 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 3"
+4. "Chapter 4 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000004 · 2023-03-04 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 3"
+5. "Chapter 5 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000005 · 2023-03-05 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 3"
 End of results.",
 }
 `;
@@ -2328,23 +2326,23 @@ Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org fo
 Top tagged posts (by karma):
 • "Interpretability post 1" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000001 · 2025-06-01 · karma 300 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 1.
-• "Interpretability post 2" — "Eliezer Yudkowsky" · post_id InterpPost0000002 · 2025-06-02 · karma 290 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 2" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000002 · 2025-06-02 · karma 290 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 2.
-• "Interpretability post 4" — "Eliezer Yudkowsky" · post_id InterpPost0000004 · 2025-06-04 · karma 270 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 4" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000004 · 2025-06-04 · karma 270 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 4.
-• "Interpretability post 5" — "Eliezer Yudkowsky" · post_id InterpPost0000005 · 2025-06-05 · karma 260 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 5" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000005 · 2025-06-05 · karma 260 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 5.
-• "Interpretability post 7" — "Eliezer Yudkowsky" · post_id InterpPost0000007 · 2025-06-07 · karma 240 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 7" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000007 · 2025-06-07 · karma 240 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 7.
-• "Interpretability post 8" — "Eliezer Yudkowsky" · post_id InterpPost0000008 · 2025-06-08 · karma 230 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 8" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000008 · 2025-06-08 · karma 230 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 8.
-• "Interpretability post 10" — "Eliezer Yudkowsky" · post_id InterpPost0000010 · 2025-06-10 · karma 210 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 10" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000010 · 2025-06-10 · karma 210 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 10.
-• "Interpretability post 11" — "Eliezer Yudkowsky" · post_id InterpPost0000011 · 2025-06-11 · karma 200 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 11" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000011 · 2025-06-11 · karma 200 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 11.
-• "Interpretability post 12" — "Eliezer Yudkowsky" · post_id InterpPost0000012 · 2025-06-12 · karma 190 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 12" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000012 · 2025-06-12 · karma 190 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 12.
-• "Interpretability post 13" — "Eliezer Yudkowsky" · post_id InterpPost0000013 · 2025-06-13 · karma 180 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 13" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000013 · 2025-06-13 · karma 180 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 13.
 More posts: list_posts {tag: "interpretability-ml-and-ai", sort: "top", cursor: "c_AAECAwQFBgcICQoLDA0ODw"}
 - summary_id InterpSummary0001 ("Summary"):
@@ -2399,9 +2397,9 @@ Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org fo
 Top tagged posts (by karma):
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LongPagePost00001 · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · LW only
   > Excerpt of LongPagePost00001.
-• "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" · post_id LongPagePost00002 · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · LW only
+• "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LongPagePost00002 · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · LW only
   > Excerpt of LongPagePost00002.
-• "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" · post_id LongPagePost00003 · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · LW only
+• "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LongPagePost00003 · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · LW only
   > Excerpt of LongPagePost00003.
 --- begin text 000102 (wiki, v1.0.0, edited 2025-01-01; written by forum users) ---
 Paragraph 1 of the long page has a few more words in it.
@@ -2733,10 +2731,8 @@ Paragraph 163 of the long page has a few more words in it.
 Paragraph 164 of the long page has a few more words in it.
 
 Paragraph 165 of the long page has a few more words in it.
-
-Paragraph 166 of the long page has a few more words in it.
 --- end text 000102 ---
-[… continues: about 36,842 more words; use the cursor]
+[… continues: about 36,855 more words; use the cursor]
 More available: call get_tag with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: text from 5 %).",
 }
 `;
@@ -2749,6 +2745,8 @@ Request: tag → "Long page" (tag_slug long-wiki-page, tag_id LongWikiPage00001)
 Position: text 5–8 %
 Wiki page "Long page" · tag_slug long-wiki-page · tag_id LongWikiPage00001 · https://www.lesswrong.com/w/long-wiki-page
 --- begin text 131415 (wiki, v1.0.0, edited 2025-01-01; written by forum users) ---
+Paragraph 166 of the long page has a few more words in it.
+
 Paragraph 167 of the long page has a few more words in it.
 
 Paragraph 168 of the long page has a few more words in it.
@@ -2910,10 +2908,8 @@ Paragraph 245 of the long page has a few more words in it.
 Paragraph 246 of the long page has a few more words in it.
 
 Paragraph 247 of the long page has a few more words in it.
-
-Paragraph 248 of the long page has a few more words in it.
 --- end text 131415 ---
-[… continues: about 35,776 more words; use the cursor]
+[… continues: about 35,789 more words; use the cursor]
 More available: call get_tag with cursor "c_FhcYGRobHB0eHyAhIiMkJQ" (next: text from 8 %).",
 }
 `;
@@ -2931,23 +2927,23 @@ Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org fo
 Top tagged posts (by karma):
 • "Interpretability post 1" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000001 · 2025-06-01 · karma 300 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 1.
-• "Interpretability post 2" — "Eliezer Yudkowsky" · post_id InterpPost0000002 · 2025-06-02 · karma 290 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 2" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000002 · 2025-06-02 · karma 290 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 2.
-• "Interpretability post 4" — "Eliezer Yudkowsky" · post_id InterpPost0000004 · 2025-06-04 · karma 270 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 4" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000004 · 2025-06-04 · karma 270 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 4.
-• "Interpretability post 5" — "Eliezer Yudkowsky" · post_id InterpPost0000005 · 2025-06-05 · karma 260 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 5" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000005 · 2025-06-05 · karma 260 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 5.
-• "Interpretability post 7" — "Eliezer Yudkowsky" · post_id InterpPost0000007 · 2025-06-07 · karma 240 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 7" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000007 · 2025-06-07 · karma 240 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 7.
-• "Interpretability post 8" — "Eliezer Yudkowsky" · post_id InterpPost0000008 · 2025-06-08 · karma 230 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 8" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000008 · 2025-06-08 · karma 230 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 8.
-• "Interpretability post 10" — "Eliezer Yudkowsky" · post_id InterpPost0000010 · 2025-06-10 · karma 210 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 10" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000010 · 2025-06-10 · karma 210 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 10.
-• "Interpretability post 11" — "Eliezer Yudkowsky" · post_id InterpPost0000011 · 2025-06-11 · karma 200 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 11" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000011 · 2025-06-11 · karma 200 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 11.
-• "Interpretability post 12" — "Eliezer Yudkowsky" · post_id InterpPost0000012 · 2025-06-12 · karma 190 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 12" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000012 · 2025-06-12 · karma 190 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 12.
-• "Interpretability post 13" — "Eliezer Yudkowsky" · post_id InterpPost0000013 · 2025-06-13 · karma 180 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
+• "Interpretability post 13" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000013 · 2025-06-13 · karma 180 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 13.
 More posts: list_posts {tag: "interpretability-ml-and-ai", sort: "top", cursor: "c_AAECAwQFBgcICQoLDA0ODw"}
 1 of 4 paragraphs contain "interpretability".
@@ -3483,23 +3479,23 @@ Notes: ~ marks the site's own counters, which can differ from what is listed. Ev
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "Title newRow00000000000" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id newRow00000000000 · 2026-10-21 · karma 50 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title newRow00000000001" — "Eliezer Yudkowsky" · post_id newRow00000000001 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
+• "Title newRow00000000001" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id newRow00000000001 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title newRow00000000002" — "Eliezer Yudkowsky" · post_id newRow00000000002 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
+• "Title newRow00000000002" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id newRow00000000002 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title newRow00000000003" — "Eliezer Yudkowsky" · post_id newRow00000000003 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
+• "Title newRow00000000003" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id newRow00000000003 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title newRow00000000004" — "Eliezer Yudkowsky" · post_id newRow00000000004 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
+• "Title newRow00000000004" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id newRow00000000004 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title newRow00000000005" — "Eliezer Yudkowsky" · post_id newRow00000000005 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
+• "Title newRow00000000005" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id newRow00000000005 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title newRow00000000006" — "Eliezer Yudkowsky" · post_id newRow00000000006 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
+• "Title newRow00000000006" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id newRow00000000006 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title newRow00000000007" — "Eliezer Yudkowsky" · post_id newRow00000000007 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
+• "Title newRow00000000007" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id newRow00000000007 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title newRow00000000008" — "Eliezer Yudkowsky" · post_id newRow00000000008 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
+• "Title newRow00000000008" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id newRow00000000008 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title newRow00000000009" — "Eliezer Yudkowsky" · post_id newRow00000000009 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
+• "Title newRow00000000009" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id newRow00000000009 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
   > An excerpt.
 More available: call list_posts with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: posts 11–20).",
 }
@@ -3516,23 +3512,23 @@ Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org fo
 about 1,137 posts (the forum's count)
 • "Title tagRow00000000000" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000000 · 2024-05-01 · karma 200 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000001" — "Eliezer Yudkowsky" · post_id tagRow00000000001 · 2024-05-01 · karma 199 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000001" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000001 · 2024-05-01 · karma 199 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000002" — "Eliezer Yudkowsky" · post_id tagRow00000000002 · 2024-05-01 · karma 198 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000002" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000002 · 2024-05-01 · karma 198 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000003" — "Eliezer Yudkowsky" · post_id tagRow00000000003 · 2024-05-01 · karma 197 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000003" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000003 · 2024-05-01 · karma 197 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000004" — "Eliezer Yudkowsky" · post_id tagRow00000000004 · 2024-05-01 · karma 196 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000004" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000004 · 2024-05-01 · karma 196 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000005" — "Eliezer Yudkowsky" · post_id tagRow00000000005 · 2024-05-01 · karma 195 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000005" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000005 · 2024-05-01 · karma 195 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000006" — "Eliezer Yudkowsky" · post_id tagRow00000000006 · 2024-05-01 · karma 194 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000006" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000006 · 2024-05-01 · karma 194 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000007" — "Eliezer Yudkowsky" · post_id tagRow00000000007 · 2024-05-01 · karma 193 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000007" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000007 · 2024-05-01 · karma 193 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000008" — "Eliezer Yudkowsky" · post_id tagRow00000000008 · 2024-05-01 · karma 192 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000008" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000008 · 2024-05-01 · karma 192 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000009" — "Eliezer Yudkowsky" · post_id tagRow00000000009 · 2024-05-01 · karma 191 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000009" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000009 · 2024-05-01 · karma 191 (612 votes) · ~717 comments · LW only
   > An excerpt.
 More available: call list_posts with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: posts 11–20). Order can shift between pages as votes arrive.",
 }
@@ -3548,23 +3544,23 @@ Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untag
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "Title tagRow00000000010" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000010 · 2024-05-01 · karma 190 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000011" — "Eliezer Yudkowsky" · post_id tagRow00000000011 · 2024-05-01 · karma 189 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000011" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000011 · 2024-05-01 · karma 189 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000012" — "Eliezer Yudkowsky" · post_id tagRow00000000012 · 2024-05-01 · karma 188 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000012" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000012 · 2024-05-01 · karma 188 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000013" — "Eliezer Yudkowsky" · post_id tagRow00000000013 · 2024-05-01 · karma 187 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000013" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000013 · 2024-05-01 · karma 187 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000014" — "Eliezer Yudkowsky" · post_id tagRow00000000014 · 2024-05-01 · karma 186 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000014" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000014 · 2024-05-01 · karma 186 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000015" — "Eliezer Yudkowsky" · post_id tagRow00000000015 · 2024-05-01 · karma 185 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000015" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000015 · 2024-05-01 · karma 185 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000016" — "Eliezer Yudkowsky" · post_id tagRow00000000016 · 2024-05-01 · karma 184 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000016" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000016 · 2024-05-01 · karma 184 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000017" — "Eliezer Yudkowsky" · post_id tagRow00000000017 · 2024-05-01 · karma 183 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000017" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000017 · 2024-05-01 · karma 183 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000018" — "Eliezer Yudkowsky" · post_id tagRow00000000018 · 2024-05-01 · karma 182 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000018" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000018 · 2024-05-01 · karma 182 (612 votes) · ~717 comments · LW only
   > An excerpt.
-• "Title tagRow00000000019" — "Eliezer Yudkowsky" · post_id tagRow00000000019 · 2024-05-01 · karma 181 (612 votes) · ~717 comments · LW only
+• "Title tagRow00000000019" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000019 · 2024-05-01 · karma 181 (612 votes) · ~717 comments · LW only
   > An excerpt.
 More available: call list_posts with cursor "c_FhcYGRobHB0eHyAhIiMkJQ" (next: posts 21–30). Order can shift between pages as votes arrive.",
 }
@@ -3598,19 +3594,19 @@ Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org fo
   > An invented excerpt for essay 2: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
 • "Invented essay number 3 on lantern repair" — "Writer Three" (user_slug tc-writer-3), "Writer Four" (user_slug tc-writer-4) · post_id tcTenPosts0000003 · 2024-05-18 · karma 54 (26 votes) · ~9 comments · LW only · tags "Tc Topic 3", "Tc Topic 4", "Tc Topic 6" (tag_slug tc-topic-6)
   > An invented excerpt for essay 3: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 4 on lantern repair" — "Writer Four" · post_id tcTenPosts0000004 · 2024-05-17 · karma 61 (29 votes) · ~11 comments · AF karma 15 · tags "Tc Topic 4", "Tc Topic 5", "Tc Topic 1"
+• "Invented essay number 4 on lantern repair" — "Writer Four" (user_slug tc-writer-4) · post_id tcTenPosts0000004 · 2024-05-17 · karma 61 (29 votes) · ~11 comments · AF karma 15 · tags "Tc Topic 4", "Tc Topic 5", "Tc Topic 1"
   > An invented excerpt for essay 4: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 5 on lantern repair" — "Writer One" · post_id tcTenPosts0000005 · 2024-05-16 · karma 68 (32 votes) · ~13 comments · LW only · tags "Tc Topic 5", "Tc Topic 6", "Tc Topic 2"
+• "Invented essay number 5 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000005 · 2024-05-16 · karma 68 (32 votes) · ~13 comments · LW only · tags "Tc Topic 5", "Tc Topic 6", "Tc Topic 2"
   > An invented excerpt for essay 5: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 6 on lantern repair" — "Writer Two" · post_id tcTenPosts0000006 · 2024-05-15 · karma 75 (35 votes) · ~15 comments · LW only · tags "Tc Topic 6", "Tc Topic 1", "Tc Topic 3"
+• "Invented essay number 6 on lantern repair" — "Writer Two" (user_slug tc-writer-2) · post_id tcTenPosts0000006 · 2024-05-15 · karma 75 (35 votes) · ~15 comments · LW only · tags "Tc Topic 6", "Tc Topic 1", "Tc Topic 3"
   > An invented excerpt for essay 6: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 7 on lantern repair" — "Writer Three" · post_id tcTenPosts0000007 · 2024-05-14 · karma 82 (38 votes) · ~17 comments · AF karma 18 · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 4"
+• "Invented essay number 7 on lantern repair" — "Writer Three" (user_slug tc-writer-3) · post_id tcTenPosts0000007 · 2024-05-14 · karma 82 (38 votes) · ~17 comments · AF karma 18 · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 4"
   > An invented excerpt for essay 7: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 8 on lantern repair" — "Writer Four", "Writer One" · post_id tcTenPosts0000008 · 2024-05-13 · karma 89 (41 votes) · ~19 comments · LW only · tags "Tc Topic 2", "Tc Topic 3", "Tc Topic 5"
+• "Invented essay number 8 on lantern repair" — "Writer Four" (user_slug tc-writer-4), "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000008 · 2024-05-13 · karma 89 (41 votes) · ~19 comments · LW only · tags "Tc Topic 2", "Tc Topic 3", "Tc Topic 5"
   > An invented excerpt for essay 8: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 9 on lantern repair" — "Writer One" · post_id tcTenPosts0000009 · 2024-05-12 · karma 96 (44 votes) · ~21 comments · LW only · tags "Tc Topic 3", "Tc Topic 4", "Tc Topic 6"
+• "Invented essay number 9 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000009 · 2024-05-12 · karma 96 (44 votes) · ~21 comments · LW only · tags "Tc Topic 3", "Tc Topic 4", "Tc Topic 6"
   > An invented excerpt for essay 9: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 10 on lantern repair" — "Writer Two" · post_id tcTenPosts0000010 · 2024-05-11 · karma 103 (47 votes) · ~23 comments · AF karma 21 · tags "Tc Topic 4", "Tc Topic 5", "Tc Topic 1"
+• "Invented essay number 10 on lantern repair" — "Writer Two" (user_slug tc-writer-2) · post_id tcTenPosts0000010 · 2024-05-11 · karma 103 (47 votes) · ~23 comments · AF karma 21 · tags "Tc Topic 4", "Tc Topic 5", "Tc Topic 1"
   > An invented excerpt for essay 10: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
 More available: call list_posts with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: posts 11–20).",
 }

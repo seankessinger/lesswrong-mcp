@@ -97,7 +97,7 @@ Form (one line, plus the existing `> excerpt` or `snippet:` line where the list 
 • "Title" — "First Author" (user_slug first-author), "Second" (user_slug second), "Third" (user_slug third) +7 · post_id X · 2023-03-01 · karma 138 (64 votes) · ~27 comments · AF karma 42 · curated 2023-03-05 · tags "Shard Theory" (tag_slug shard-theory), "AI" (tag_slug ai), "Inner Alignment" (tag_slug inner-alignment)
 ```
 
-Keeps (decision 2): title; up to 3 authors by name (id labels by name-once) and `+N` for the rest; post_id; date; karma
+Keeps (decision 2): title; up to 3 authors, each with its id label every time (people always print in full, §4), and `+N` for the rest; post_id; date; karma
 with its vote count (the karma-to-votes ratio is the only controversy signal a post record has); `~N comments`; `AF karma N` (or `AF` when unknown) or `LW only`; every status flag in `statusTexts` except frontpage state
 and `pinned on front page`; the top 3 visible tags by relevance, by name with tag_slug at first mention; under a `tag` filter (list_posts, get_tag)
 that tag's relevance number, which separates a real topic post from a relevance-1 tag; excerpt/snippet as today.
@@ -131,7 +131,8 @@ that depend on budget cuts will move.
   same split.
 - Tag and wiki-page candidates in find: the description excerpt is cut at 100 characters instead of 280.
 
-People, tags and sequences candidates keep their current cards (already one or two lines) except that name-once applies.
+People, tags and sequences candidates keep their current cards (already one or two lines) except that name-once applies
+to tags and sequences (people always print in full, §4).
 
 Estimated saving: five post titles about 12,750 → about 3,500.
 
@@ -154,14 +155,23 @@ Confirmed: `include_body: false` prints the full header and the outline (get_pos
 
 ### 4. Name once per reply
 
-A per-page registry decides whether a person, tag, post or sequence prints in full (name plus labelled id) or by name
-only. Rules (also the safety argument):
+People always print in full (Sean's decision after the 1.1.0 review, for predictable behaviour): every mention of a
+person (an author, a commenter, a coauthor, a debate turn's author, a list-form parent's author, a sequence's author, a
+person in an outline line or a find candidate) prints the name with its `user_slug` (or `user_id`) label, the same form as
+the first mention, on every page and in every item. Name-once is for tags, posts (titles) and sequences only. This closes
+the review's finding that a look-alike display name (a Cyrillic letter, a zero-width space) printed between a person's
+full form and their short form captured the short form; no skeleton or confusables rule is needed for people. Masked
+people and hidden items print exactly as before.
+
+A per-page registry decides whether a tag, post or sequence prints in full (name plus labelled id) or by name only;
+`canShorten` is false for every person. People the page prints are still registered, so a tag never goes short beside a
+person of the same name. Rules (also the safety argument):
 
 - Keyed by entity id. A short form is allowed only while no other id in the same reply has printed the same display
   name (compared case-folded, spaces collapsed); once two ids share a name, every later mention of either prints in full.
 - Only plain names may go short: printable ASCII, without `(`, `"`, `\` or an id-label word (`user_slug`, `post_id`, …).
   Any other name always prints with its label, so a look-alike name (a Cyrillic letter, a bidi trick, a name cut at 60
-  characters) or a name that embeds a fake `(user_slug …)` can never stand in for a real person's short form.
+  characters) or a name that embeds a fake `(tag_slug …)` can never stand in for a real tag's short form.
 - Masked people (`Person.kind === "none"`) and hidden posts, tags and sequences are never keyed; they print their fixed
   wording exactly as today. `+N` counts only authors the full record lists.
 - Only removes labels. Every id in a shortened reply is an id the same reply would have printed with full forms. (A
@@ -175,17 +185,18 @@ only. Rules (also the safety argument):
   earlier whole items, and by their own earlier full forms. Item 0's text is then the same on every page, so cursor
   offsets stay valid. Head lines are not used as introductions for items, because several tools print different head
   lines on continuation pages (get_user, get_post, get_tag, get_comments, list_posts).
-- Capped blocks never introduce a name for anything else. The trailing outline may use names introduced by items shown
-  whole (computed from `Consumed`); an item cut to an empty slice introduces nothing.
+- Capped blocks never introduce a name for anything else. The trailing outline of `get_comments` names only people, so it
+  prints every name in full.
 - The registry is a pure function of the page's items and `Consumed`, because `trailing.lines`, `position` and the
   `figureNotes` trial render are called more than once.
 - Short forms are still `inQuotes(oneLine(name, cap))`.
 - Tests: ids in the new reply ⊆ ids in the full-form reply (no new ids); and, for every page of every golden case and
-  for slices cut at every offset, each short name is preceded on the same page by its labelled full form (no missing
-  ids).
+  for slices cut at every offset, every person slot carries its label and each short tag name is preceded on the same
+  page by its labelled full form (no missing ids).
 
-Targets: get_sequence (36 % restated names), get_post (post id six times, title three), comment headers in get_comments
-(about 8 tokens per repeated author), list_comments and search.
+Targets: get_sequence (36 % restated names), get_post (post id six times, title three), and the tags of compact post
+records. (Comment headers in get_comments and list_comments, and repeated authors in lists, were targets before people
+were made always-full; they keep their labels.)
 
 ### 5. Drop lines that restate the same reply
 

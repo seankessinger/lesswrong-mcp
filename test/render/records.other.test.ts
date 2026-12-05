@@ -229,11 +229,13 @@ describe("tag card and sequence line, names once per page (spec §2, §4: find's
     const lines = tagCard(interp, { excerpt: true, excerptChars: 100 }).split("\n");
     expect(lines[1]!.length).toBe("  > ".length + 100);
   });
-  it("a sequence's author prints in full once, then by name", () => {
+  it("a sequence's author prints in full every time, and is registered for collisions", () => {
     const first = sequenceLineShown(pw, NameRegistry.empty());
     expect(first.text).toBe(sequenceLine(pw));
-    expect(sequenceLineShown(pw, first.names).text.startsWith('• "Predictably Wrong" — "Eliezer Yudkowsky" · sequence_id')).toBe(true);
-    expect(first.names.canShorten(eyNamed)).toBe(true);
+    expect(sequenceLineShown(pw, first.names).text).toBe(sequenceLine(pw));
+    expect(first.names.canShorten(eyNamed)).toBe(false);
+    const tag = { kind: "tag" as const, id: "tagNamedLikeEy001", name: eyNamed.name };
+    expect(first.names.introduce(tag).canShorten(tag)).toBe(false);
   });
 });
 

@@ -731,7 +731,7 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   // Under `active` a post the counter calls uncommented says so; no post shows the forum's stored last-comment date, which orders the
   // list: a draft comment moves it too, and no page prints it (commentsNewOperations, PostsItemDate).
   const active = ask.sort === "active";
-  // Compact records, names once per page (spec §4): the filtered tag (matched by id, so a lens filters by its page) prints its relevance;
+  // Compact records, tag names once per page, people always in full (spec §4): the filtered tag (matched by id, so a lens filters by its page) prints its relevance;
   // the filtered person, whom the Request line names, is never named again (spec §5: no author field, or whose coauthor they are).
   const tagId = filters.tag === undefined ? undefined : tagIdOf(filters.tag);
   const rows = records.map((rec, j) => ({ rec, j }));

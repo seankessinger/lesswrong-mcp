@@ -1,7 +1,8 @@
 // test/tools/compactLists.test.ts — the list tools print compact post records (spec §1) with names once per page (spec §4).
-// Over every golden case of these tools: each page passes `checkNamesOnce`; a page with a compact post record prints the
-// `Post links:` line exactly once (none without); and the labelled ids of a page are a subset of the ids the same call
-// prints when its records are full (`renderFullRecords`): name-once only removes labels, it never adds an id.
+// Over every golden case of these tools: each page passes `checkNamesOnce` (people always in full, tags in full before any short
+// mention); a page with a compact post record prints the `Post links:` line exactly once (none without); and the labelled ids of a
+// page are a subset of the ids the same call prints when its records are full (`renderFullRecords`): name-once only removes
+// labels, it never adds an id.
 import { describe, expect, it, vi } from "vitest";
 import { GOLDEN } from "../support/goldenCases";
 import { createHarness, expectClean } from "../support/harness";
@@ -54,7 +55,7 @@ describe("compact post records in the list tools", () => {
   });
 
   for (const c of CASES) {
-    it(`${c.name}: every page names each entity in full before any short mention, and prints Post links once when it lists posts`, async () => {
+    it(`${c.name}: every page names each person in full and each tag in full before any short mention, and prints Post links once when it lists posts`, async () => {
       for (const page of await pages(c)) {
         expect(newFailures(page), page).toEqual([]);
         const links = page.split("\n").filter((l) => l === LINKS).length;
@@ -62,7 +63,7 @@ describe("compact post records in the list tools", () => {
       }
     });
 
-    it(`${c.name}: small pages also name each entity in full first`, async () => {
+    it(`${c.name}: small pages also name each person in full and each tag in full first`, async () => {
       for (const max of [2000, 2600]) {
         for (const page of await pages(c, { ...c.args, max_tokens: max })) expect(newFailures(page), page).toEqual([]);
       }
@@ -79,9 +80,9 @@ describe("compact post records in the list tools", () => {
   it("the post echo's unlabelled author is the one failure the check sets aside", async () => {
     const [page] = await pages(CASES.find((c) => c.name === "search empty post filter")!);
     expect(page).toContain('post → "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc) by "Eliezer Yudkowsky"');
-    expect(checkNamesOnce(page!)).toEqual(['short name "Eliezer Yudkowsky" has no labelled full form before it']);
+    expect(checkNamesOnce(page!)).toEqual(['person "Eliezer Yudkowsky" printed without its label']);
     expect(newFailures(page!)).toEqual([]);
-    expect(newFailures(`${page}\n• "T" — "Eliezer Yudkowsky" · post_id X · 2024-01-01`)).toEqual(['short name "Eliezer Yudkowsky" has no labelled full form before it']);
+    expect(newFailures(`${page}\n• "T" — "Eliezer Yudkowsky" · post_id X · 2024-01-01`)).toEqual(['person "Eliezer Yudkowsky" printed without its label']);
   });
 
   it("the full-record switch renders postLine records (the subset test compares against full forms)", async () => {
@@ -110,7 +111,7 @@ describe("compact post records in the list tools", () => {
     expect(checkNamesOnce(out)).toEqual([]);
   });
 
-  it("get_user: the first section prints every name in full, a later section names the person by name alone", async () => {
+  it("get_user: every section prints the person in full, a later one too", async () => {
     const extra = samplePersonPage({ pinned: [samplePersonPost("samplePinPost0001", "Pinned one"), samplePersonPost("samplePinPost0002", "Pinned two")],
       top: [samplePersonPost("sampleTopPost0001", "Top one"), samplePersonPost("sampleTopPost0002", "Top two")] });
     const h = createHarness({ families: ["users", "posts", "comments", "lists", "revisions", "tags", "sequences"], extra });
@@ -118,8 +119,8 @@ describe("compact post records in the list tools", () => {
     const full = `"Sample Person" (user_slug sample-person)`;
     expect(out).toContain(`• "Pinned one" — ${full} · post_id samplePinPost0001`);
     expect(out).toContain(`• "Pinned two" — ${full} · post_id samplePinPost0002`);
-    expect(out).toContain(`• "Top one" — "Sample Person" · post_id sampleTopPost0001`);
-    expect(out).toContain(`• "Top two" — "Sample Person" · post_id sampleTopPost0002`);
+    expect(out).toContain(`• "Top one" — ${full} · post_id sampleTopPost0001`);
+    expect(out).toContain(`• "Top two" — ${full} · post_id sampleTopPost0002`);
     expect(out.split("\n").filter((l) => l === LINKS)).toHaveLength(1);
     expect(checkNamesOnce(out)).toEqual([]);
   });

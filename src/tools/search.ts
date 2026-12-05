@@ -770,7 +770,7 @@ async function searchPage(input: PageInput, maxTokens: number, ctx: CallContext,
     return head;
   };
 
-  // Post hits print compact records, names once per page (spec §4); the user filter's person is named on the Request line.
+  // Post hits print compact records, tag names once per page, people always in full (spec §4); the user filter's person is named on the Request line.
   const pageItemsOf = (list: readonly Item[]): PageItem[] =>
     namedItems(list, (it, names) => it.show(names), { firstFull: true, resumed: (input.from ?? 0) > 0, seed: requestNames(filters.user, filters.tag, filters.post) })
       .map((item, j) => ({ ...item, ...(j === 0 && input.from !== undefined && { from: input.from }) }));

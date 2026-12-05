@@ -1016,17 +1016,17 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     expect(out).not.toMatch(/call find/i);
     expect(out.endsWith("End of results.")).toBe(true);
     // The runners-up and the minimal lines keep how they matched.
-    expect(out).toContain('  5. "Lantern notes volume 1, a reply 4" · post_id tcFind1Post000004 · "Writer One" · 2024-01-14 · LW only (search; title contains the query)');
+    expect(out).toContain('  5. "Lantern notes volume 1, a reply 4" · post_id tcFind1Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-01-14 · LW only (search; title contains the query)');
     // Every minimal post or sequence line carries its AF status (README: every reference shows AF or LW only).
     const minimalLines = out.split("\n").filter((l) => / · (?:post|sequence)_id \w+ · /.test(l) && !/ — /.test(l) && !l.includes("★"));
     expect(minimalLines.length).toBeGreaterThanOrEqual(30);
     for (const l of minimalLines) expect(l, l).toMatch(/ · (?:AF|LW only)(?: \(|$)/);
-    // One links line for the records that print no URL; the person and tags are labelled once, by the first full record.
+    // One links line for the records that print no URL; the tags are labelled once, by the first full record; the person every time.
     expect(out.split("\n").filter((l) => l.startsWith("Post links: "))).toHaveLength(1);
     expect(checkNamesOnce(out)).toEqual([]);
-    // Only the full records label the person (a full record prints every name with its label); the rest name them short.
-    expect(out.match(/\(user_slug tc-writer-1\)/g)).toHaveLength(5);
-    expect(out.split("\n").filter((l) => l.includes("(user_slug tc-writer-1)")).every((l) => l.includes("★ best match"))).toBe(true);
+    // Every candidate names the person with their label (spec §4: people always print in full): 5 items × 10 candidates.
+    expect(out.match(/\(user_slug tc-writer-1\)/g)).toHaveLength(50);
+    expect(out.match(/"Writer One"/g)).toHaveLength(50);
     // The search request is the one v1.0.0 sent: one query per item, page 0, 10 hits each; and one hydrate of all 50 ids.
     expect(paramsOf(h)).toEqual(titles.map((query) => ({ indexName: "posts", query, page: 0, hitsPerPage: 10, highlightPreTag: expect.anything(), highlightPostTag: expect.anything() })));
     expect(h.forum.requests.map((r) => r.endpoint)).toEqual(["search", "graphql"]);

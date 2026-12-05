@@ -329,7 +329,7 @@ function postsBlock(x: HandOffInput, data: unknown, svc: Services, seed: NameReg
       const empty = handOff === undefined ? emptyText({ kind: "filtered", items: "posts", filters }) : emptyText({ kind: "scan", checked: raw.length });
       return [empty, ...(handOff === undefined ? [] : [handOff])];
     }
-    // Compact records in the head, which every page 1 prints whole: names once from the Request line's tag on (spec §4), the
+    // Compact records in the head, which every page 1 prints whole: tag names once from the Request line's tag on, people always in full (spec §4), the
     // page's own tag with its relevance.
     let names = seed;
     const posts = shown.slice(0, cap).map(({ row }) => {

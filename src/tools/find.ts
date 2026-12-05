@@ -14,8 +14,8 @@
 // first, because search alone can fill the page and what the other lookups found comes after it; the reply ends by saying
 // when an item had more. The reply lists each item's candidates under its header, each in the form page 1 stored for it
 // (`formsOf`, spec §2): an item with a best match prints it as its full record, then 3 runners-up compact and the rest as
-// minimal lines; one without prints every candidate compact; every form keeps its match label. Names print once per page
-// (spec §4, `namedItems`). A continuation re-reads the next candidates by id and applies the visibility rules again (`list`
+// minimal lines; one without prints every candidate compact; every form keeps its match label. Tag and sequence names print
+// once per page, people always in full (spec §4, `namedItems`). A continuation re-reads the next candidates by id and applies the visibility rules again (`list`
 // paging over the rendered candidates).
 import { z } from "zod";
 import { CONFIG } from "../config";
@@ -1168,7 +1168,7 @@ function emptyLine(it: FindItem, row: Row): string {
 /** A record's lines without the bullet of a list record. */
 const unbullet = (text: string): string[] => text.replace(/^• /u, "").split("\n");
 
-/** A person printed with labels in a card or minimal line, never shortened there: it counts for collisions only (spec §4, `seen`). */
+/** A person printed with labels in a card or minimal line (people are never shortened): it counts for collisions only (spec §4, `seen`). */
 const userNamed = (u: { id: string; name: string }): Named => ({ kind: "user", id: u.id, name: oneLine(u.name, NAME) });
 
 /** A commenter whose card was not read: `"<Name>" · user_slug … · user_id …`. */
@@ -1199,7 +1199,7 @@ function oneLineOf(s: Extract<Shown, { kind: "echo" | "collection" | "book" }>):
 /**
  * A candidate as one minimal line (spec §2): `"<title>" · post_id … · <first author> · <date> · AF|LW only` for a post, `"<name>" · user_slug … ·
  * karma N` for a person, `"<name>" · tag_slug …` for a tag or wiki page, `"<title>" · sequence_id … · AF|LW only` for a sequence; a collection,
- * book or echo prints its one line. The first author prints in full once per page and by name after (`names`).
+ * book or echo prints its one line. The first author always prints in full (spec §4), registered in `names` for collisions.
  */
 export function minimalCandLine(s: Shown, names: NameRegistry): Printed {
   switch (s.kind) {
@@ -1295,7 +1295,7 @@ function render(input: PageInput, maxTokens: number, svc: Services): ToolOutput 
     const lead = `  ${numbers[i]}. ${r.best ? `★ best match (${r.label}) — ` : ""}`;
     return { text: [`${lead}${first}${r.best ? "" : ` (${r.label})`}`, ...more.map((line) => RECORD_INDENT + line.trimStart())].join("\n"), names: shown.names };
   };
-  // Names once per page (spec §4): the page's first row prints full forms throughout, so its text is the same on every page; a
+  // Tag names once per page, people always in full (spec §4): the page's first row prints full forms throughout, so its text is the same on every page; a
   // resumed first row introduces nothing. The Request line names no one.
   const rendered = namedItems(page.items.map((r, j) => ({ r, i: start + j })), ({ r, i }, names): Printed => {
     const lines: string[] = [];
