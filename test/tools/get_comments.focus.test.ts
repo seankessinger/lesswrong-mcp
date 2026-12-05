@@ -282,13 +282,15 @@ describe("get_comments: comment target, user and match", () => {
     expectClean(h);
   });
 
-  it("C-KARMA: a debate turn shown alone (head has no AF karma) carries no karma note", async () => {
+  // A debate turn prints `karma N · AF` with no AF karma (no page shows it): the one karma beside an AF flag is what the note is for.
+  it("C-KARMA: a debate turn shown alone (`karma 6 · AF`, no AF karma) carries the karma note", async () => {
     const turn = JSON.parse(JSON.stringify(loadFamilies(...FAMS).find((e) => "root" in e.match && e.match.root === "comment" && (e.match as { id?: string }).id === "debateTurnCmnt001")!));
     Object.assign(turn.result.result, { af: true, afBaseScore: 5 });
     turn.result.result.post.debate = false;
     const out = (await H([turn]).call("get_comments", { comment: "debateTurnCmnt001" })).text;
     expect(out).not.toMatch(/AF karma \d/);
-    expect(out).not.toContain("karma is LessWrong's");
+    expect(out).toContain("karma 6 · AF");
+    expect(out).toContain("karma is LessWrong's");
   });
   it("C-KARMA: a lone AF comment shown alone with AF karma N carries the karma note", async () => {
     const c = JSON.parse(JSON.stringify(loadFamilies(...FAMS).find((e) => "root" in e.match && e.match.root === "comment" && (e.match as { id?: string }).id === "injectionCmnt0001")!));

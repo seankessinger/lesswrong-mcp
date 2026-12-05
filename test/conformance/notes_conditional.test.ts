@@ -2,6 +2,8 @@
 //  - Figure notes (C-COUNTER, C-KARMA, C-FRONTPAGE): the note is on the page if and only if the page shows its figure, on
 //    every page of every golden case, continuation pages included. The detectors are read from the page text outside forum
 //    text and are deliberately looser than production's (`COUNTER_MARK`), so a counter form the production regex misses fails here.
+//    C-KARMA's figure is a definition rather than a printed form (an AF flag beside karma), so both sides use production's
+//    `showsKarmaFigure`: `AF karma N`, or a bare `AF` flag on a line with a `karma N` figure.
 //  - C-SEARCH is checked from the search kind, C-TAGGED from the tool and its `tag` argument; they are not figures.
 //  - C-PRE2019 is not checked by date: pages showing old dates without imported text correctly carry no note.
 // The pages are the golden suite's: the same harness, the same first call and the same cursor follow-up (test/golden.test.ts).
@@ -9,6 +11,7 @@ import { describe, it, expect } from "vitest";
 import { GOLDEN } from "../support/goldenCases";
 import { createHarness } from "../support/harness";
 import { CAVEAT } from "../../src/render/messages";
+import { showsKarmaFigure } from "../../src/render/layout";
 
 interface Page { label: string; isError: boolean; text: string }
 
@@ -24,7 +27,6 @@ const figureText = (text: string): string => serverText(text.replace(NOTES_LINE,
 
 /** Any `~` followed by a digit (or a thousands comma / minus sign before it): a counter in any form. */
 const LOOSE_COUNTER = /~[\d,−]/;
-const AF_KARMA = /\bAF karma [\d−]/;
 const NOT_FRONTPAGED = /\bnot frontpaged\b/;
 
 /** Expected failures, each fixed by a later task; anything else failing is a defect and is not listed here. */
@@ -77,7 +79,7 @@ describe("notes print exactly where their figure is shown", () => {
         expect(notesLine(p.text).includes(note), `${id} note carried`).toBe(shown(own));
       });
       figure("C-COUNTER", (own) => LOOSE_COUNTER.test(own), CAVEAT["C-COUNTER"]);
-      figure("C-KARMA", (own) => AF_KARMA.test(own), CAVEAT["C-KARMA"]);
+      figure("C-KARMA", showsKarmaFigure, CAVEAT["C-KARMA"]);
       figure("C-FRONTPAGE", (own) => NOT_FRONTPAGED.test(own), CAVEAT["C-FRONTPAGE"]);
 
       if (c.tool === "search") {

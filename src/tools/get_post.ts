@@ -581,7 +581,6 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
     // pre-2019 note stays, because the text shown is the import snapshot.
     if (!slimCall) {
       notes.push(CAVEAT["C-COUNTER"]);
-      if (doc.af) notes.push(CAVEAT["C-KARMA"]);
       if (doc.frontpageDate == null) notes.push(CAVEAT["C-FRONTPAGE"]);
     }
     if (Date.parse(doc.postedAt) < IMPORTED_BEFORE_MS) notes.push(CAVEAT["C-PRE2019"]);

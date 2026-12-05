@@ -3384,7 +3384,7 @@ exports[`golden outputs > golden list_posts af_top 1`] = `
   "text": "list_posts — posts by "Eliezer Yudkowsky"
 Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469) · sort af_top · limit 2
 Position: posts 1–2
-Notes: ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's. Events and meetups aren't listed here; they open by id and can appear in search.
+Notes: ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "A Highly Rated AF Post" · post_id eyAfPostHigh00001 · 2023-02-01 · karma 90 (40 votes) · ~12 comments · AF karma 120
   > An AF post with the most AF karma.
@@ -3400,7 +3400,7 @@ exports[`golden outputs > golden list_posts af_top 2`] = `
   "text": "list_posts — posts by "Eliezer Yudkowsky"
 Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469) · sort af_top · limit 2
 Position: posts 3–4
-Notes: ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's. Events and meetups aren't listed here; they open by id and can appear in search.
+Notes: ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "A Quiet AF Post" · post_id eyAfPostLow000001 · 2021-03-01 · karma 60 (40 votes) · ~12 comments · AF karma 40
   > An AF post few people read.
@@ -3590,7 +3590,7 @@ exports[`golden outputs > golden list_posts ten posts 1`] = `
   "text": "list_posts — posts site-wide
 Request: sort new (default) · limit 10
 Position: posts 1–10
-Notes: ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's. Events and meetups aren't listed here; they open by id and can appear in search.
+Notes: ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 • "Invented essay number 1 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000001 · 2024-05-20 · karma 40 (20 votes) · ~5 comments · AF karma 12 · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 4" (tag_slug tc-topic-4)
   > An invented excerpt for essay 1: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.

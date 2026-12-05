@@ -149,6 +149,17 @@ describe("search", () => {
     expect(out.text).toContain("1 hit matched the search but not the phrase in its own text and was dropped");
     expect(out.text).not.toContain("titleBodyPost0001");
   });
+  it("C-KARMA: an AF post hit with no AF score prints `karma N · ~M comments · AF`, and the karma note comes with it", async () => {
+    const hit = { objectID: "afNoScorePost0001", _id: "afNoScorePost0001", title: "A made-up AF post", postedAt: "2025-03-01T00:00:00.000Z", body: "zebra" };
+    const { out } = await call({ query: "zebra" }, H([
+      searchEntry({ index: "posts", query: "zebra" }, { hits: [hit], nbHits: 1 }, "§5.2"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["afNoScorePost0001"] } },
+        { results: [rawPostCard({ _id: "afNoScorePost0001", title: "A made-up AF post", af: true, afBaseScore: null, baseScore: 100 })] }, "§6.1"),
+    ]));
+    expect(out.text).toMatch(/karma 100 \([^)]*\) · ~[\d,]+ comments · AF\b/);
+    expect(out.text).not.toMatch(/AF karma \d/);
+    expect(out.text).toContain(CAVEAT["C-KARMA"]);
+  });
   it("Q29 a phrase with punctuation that splits words is quoted, so it keeps exact matching", async () => {
     const { h } = await call({ phrases: ["R&D"] }, H([searchEntry({ index: "posts", query: '"R D"' }, { hits: [], nbHits: 0 }, "§5.2")]));
     expect(bodies(h)[0].queries[0].params.query).toBe('"R D"');

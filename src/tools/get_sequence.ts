@@ -588,7 +588,6 @@ async function sequencePage(x: SequencePageInput, maxTokens: number, ctx: CallCo
     .join(SEP);
   const notes = [
     ...(count > 0 || (x.first && figures !== undefined) ? [CAVEAT["C-COUNTER"]] : []),
-    ...(records.some((r) => r.af) ? [CAVEAT["C-KARMA"]] : []),
     ...(page.driftNote === undefined ? [] : [page.driftNote]),
   ];
   const position = placed.position ?? (count === 0

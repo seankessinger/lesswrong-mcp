@@ -699,7 +699,6 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   const notes: string[] = [];
   if (filters.tag !== undefined) notes.push(CAVEAT["C-TAGGED"]);
   if (records.length > 0) notes.push(CAVEAT["C-COUNTER"]);
-  if (records.some((r) => r.af)) notes.push(CAVEAT["C-KARMA"]);
   if ((sectionRows.length > 0 || sectionOnly) && filters.user !== undefined) notes.push(CAVEAT["C-COAUTHOR-SEARCH"]);
   notes.push(CAVEAT["C-EVENTS"]);
 

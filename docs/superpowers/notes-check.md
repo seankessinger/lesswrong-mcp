@@ -16,14 +16,23 @@ Page text: the only row is `1. ★ best match (collection) — "Rationality: A-Z
 ## C-KARMA on the 4 find pages
 
 Dropped: "karma is LessWrong's; AF karma is the Alignment Forum's." Pages: `find collection 1`, `find continuation 1`,
-`find continuation 2`, `find five titles best match 1`. The note still prints wherever `AF karma N` is shown.
+`find continuation 2`, `find five titles best match 1`. The note still prints wherever its figure is shown: `AF karma N`, or a
+bare `AF` flag on a line that also shows `karma N` (`showsKarmaFigure` in `src/render/layout.ts`).
 
 - `find collection 1`: no karma figure at all (see above).
 - `find continuation 1` and `2`: tag rows only (`page type: tag · ~10 tagged posts (site counter)`); no karma figure.
 - `find five titles best match 1`: rows show `karma 100 (612 votes)` and `LW only`. The note's question is "is this karma the
-  LessWrong one or the AF one?" The page answers it with `LW only` on every post row and shows no `AF karma` figure, so
-  there is no second karma to confuse it with. This is the weakest of the four: a post with only `karma 100` and no `LW only`
-  would not answer it, but such a post is an AF post, and then `AF karma N` is shown and the note prints.
+  LessWrong one or the AF one?" The page answers it with `LW only` on every post row and shows no AF flag at all, so there
+  is no AF score to confuse the karma with. A post row without `LW only` is an AF post, and it does not always show
+  `AF karma N`: when the forum has no AF score for it, the compact row prints a bare `AF`
+  (`karma 100 (612 votes) · ~717 comments · AF`), and a debate turn always prints `karma 6 · AF`. Those are the rows where
+  the one karma figure is most easily read as the AF score, so the rule counts a bare `AF` flag beside `karma N` as the
+  figure too, and such a page carries the note (unit tests in `test/render/layout.test.ts`, `test/tools/search.test.ts`,
+  `test/tools/list_posts.views.test.ts`, `test/tools/get_post.test.ts`, `test/tools/get_comments.focus.test.ts`,
+  `test/tools/get_reactions.test.ts`). This page has neither, so dropping the note here holds.
+- list_posts, get_sequence and get_post no longer add the note whenever a post is on AF; `figureNotes` alone decides, so a
+  post row gets the same note in every tool. No golden page gained or lost the note by this; on `list_posts af_top 1`/`2` and
+  `list_posts ten posts 1` it moved to the end of the Notes line (the same text, so no token change).
 
 ## C-SEARCH, worded per kind
 

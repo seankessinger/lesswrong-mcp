@@ -141,6 +141,13 @@ describe("list_posts: views", () => {
     expect(out).not.toContain("afNotFront0000001");
     expect(out).toContain(CAVEAT["C-KARMA"]);
   });
+  it("C-KARMA: an AF row with no AF score (`karma N (V votes) · ~M comments · AF`) carries the karma note", async () => {
+    const h = H(view("new", { sortedBy: "new" }, [card("afNoScorePost0001", { af: true, afBaseScore: null })]));
+    const out = (await h.call("list_posts", {})).text;
+    expect(out).toMatch(/post_id afNoScorePost0001 · [^\n]*karma [\d,]+ \([^)]*\) · ~[\d,]+ comments? · AF\b/);
+    expect(out).not.toMatch(/AF karma \d/);
+    expect(out).toContain(CAVEAT["C-KARMA"]);
+  });
   it("min_karma: no threshold is ever sent, so a post the forum's stored maximum would miss is kept; under top the list ends at the first row below N", async () => {
     const top = H(view("top", { sortedBy: "top" }, [card("karma200Post00001", { baseScore: 200 }), card("karma50Post000001", { baseScore: 50 }), card("karma150Post00001", { baseScore: 150 })]));
     const t = (await top.call("list_posts", { sort: "top", min_karma: 100 })).text;

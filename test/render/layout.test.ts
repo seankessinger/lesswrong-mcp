@@ -438,6 +438,31 @@ describe("renderPage: the notes of the figures a page shows", () => {
     const out = render({ items: [{ text: "1. Post · karma 10 · AF karma 4 · ~12 comments" }] });
     expect(out).toContain(`Notes: ${CAVEAT["C-COUNTER"]} ${CAVEAT["C-KARMA"]}`);
   });
+  it("a bare AF flag on a line with a karma figure brings C-KARMA: compact rows, AF blocks with no AF score, debate turns, review lines", () => {
+    for (const line of [
+      "1. \"T\" · post_id x · 2024-01-01 · karma 100 (612 votes) · ~717 comments · AF · curated 2024-01-02",
+      "1. \"T\" · post_id x · 2024-01-01 · karma 100 (612 votes) · ~717 comments · AF",
+      "  post_id x · 2024-01-01 · karma 100 (612 votes) · ~717 comments · AF (~3 AF comments) · frontpage",
+      "▶ ◆ \"A\" (user_slug a) · 2023-04-02 12:00Z · karma 6 · AF · debate turn · comment_id x",
+      "  review (2023) by \"A\" (user_slug a) · karma −2 · comment_id x (AF)",
+    ]) expect(render({ items: [{ text: line }] }), line).toContain(CAVEAT["C-KARMA"]);
+  });
+  it("AF in other words, or with no karma figure on its line, brings no C-KARMA", () => {
+    for (const line of [
+      "1. comment_id x · karma 5 · not on AF",
+      "1. \"T\" · post_id x · karma 5 · LW only",
+      "• \"P\" (user_slug p) · karma 5 · AF member",
+      "1. \"T\" · post_id x · karma 5 · LW only · AF only: 0 AF comments counted",
+      "Latest posts: none on AF listed here · karma 5",
+      "Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · karma 5",
+      "1. comment_id x · karma hidden on this post · AF",
+      "Post: AF · https://www.alignmentforum.org/posts/x/y · comments not on AF are marked",
+      "Subject: \"T\" (post_id x, AF)\n1. comment_id y · karma 5 · not on AF",
+      "1. \"T\" · sequence_id x · ~7 posts (site counter) · AF\n2. post_id y · karma 5 · LW only",
+      "Error (bad_input): af_only: wiki pages have no AF status · karma 5",
+      "> my karma 5 · AF",
+    ]) expect(render({ items: [{ text: line }] }), line).not.toContain(CAVEAT["C-KARMA"]);
+  });
   it("the 'not frontpaged' flag brings C-FRONTPAGE from any tool's lines, but not from forum text", () => {
     expect(render({ items: [{ text: "1. Post · karma 10 · not frontpaged" }] })).toContain(`Notes: ${CAVEAT["C-FRONTPAGE"]}`);
     expect(render({ items: [{ text: '1. post "Why I am not frontpaged" · karma 3 · frontpage' }] })).not.toContain("Notes:");

@@ -4,7 +4,7 @@ import { REACTION_FIELDS, reactorIdsOp } from "../../src/forum/templates/get_rea
 import { commentByIdOp, multiDocumentByIdOp, postByIdOp, tagByIdOp } from "../../src/forum/templates/shared";
 import { documentFor } from "../../src/forum/templates/op";
 import { estimateTokens } from "../../src/render/budget";
-import { fmtInt } from "../../src/render/messages";
+import { CAVEAT, fmtInt } from "../../src/render/messages";
 import { createHarness, expectClean } from "../support/harness";
 import { gqlTexts, printedCursor } from "../support/requests";
 import { gqlEntry, manyReactionsEntries, rawCommentList, rawMdocRef, rawPostFull, rawTagFull, rawTagRef, rawUserCard, rawUserRef, withExtra } from "../support/builders";
@@ -176,7 +176,9 @@ describe("get_reactions", () => {
     ] });
     const out = (await h.call("get_reactions", { comment: id })).text;
     expect(out.split("\n").slice(3, 6)).toEqual(["karma 6 · AF", "Reactions:", '  crux 1 — added by "Carol" (user_slug carol)']);
-    expect(out).not.toMatch(/AF karma|votes?\)|agreement/);
+    expect(out).not.toMatch(/AF karma [\d−]|votes?\)|agreement/);
+    // `karma 6 · AF`: the one karma beside an AF flag is what the karma note is for.
+    expect(out).toContain(CAVEAT["C-KARMA"]);
     expectClean(h);
   });
   it("#116 a debate turn with at most one vote and no reactions says nothing of its votes", async () => {

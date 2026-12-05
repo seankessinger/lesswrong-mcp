@@ -215,6 +215,25 @@ describe("get_post", () => {
     expect(m).not.toContain("Outline (");
     expect(m).not.toContain("Comments: ~");
   });
+  it("C-KARMA: an AF post with no AF score shows `karma N (V votes) · AF (~M AF comments)` and carries the karma note", async () => {
+    const extra = gqlEntry({ root: "post", id: "afNoScorePost0001" }, { result: rawPostFull({
+      _id: "afNoScorePost0001", title: "Made-up AF post", slug: "made-up-af-post", af: true, afBaseScore: null, postedAt: "2024-01-01T00:00:00.000Z",
+      contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown: "Invented words." },
+    }) }, "§6.4");
+    const { out } = await get({ post: "afNoScorePost0001" }, createHarness({ families: FAMS, extra: [extra] }));
+    expect(out.text).toMatch(/karma [\d,]+ \([^)]*\) · AF \(~/);
+    expect(out.text).not.toMatch(/AF karma \d/);
+    expect(out.text).toContain(CAVEAT["C-KARMA"]);
+  });
+  it("C-KARMA: an LW-only post carries no karma note", async () => {
+    const extra = gqlEntry({ root: "post", id: "lwOnlyPostNote001" }, { result: rawPostFull({
+      _id: "lwOnlyPostNote001", title: "Made-up LW post", slug: "made-up-lw-post", af: false, postedAt: "2024-01-01T00:00:00.000Z",
+      contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown: "Invented words." },
+    }) }, "§6.4");
+    const { out } = await get({ post: "lwOnlyPostNote001" }, createHarness({ families: FAMS, extra: [extra] }));
+    expect(out.text).toContain("LW only");
+    expect(out.text).not.toContain(CAVEAT["C-KARMA"]);
+  });
   it("a slim header prints no note for a figure it does not show (spec §3, §6)", async () => {
     const markdown = "# Invented part one\n\nPlain invented words.\n\n# Invented part two\n\nMore plain invented words.";
     const extra = (id: string, postedAt: string) => gqlEntry({ root: "post", id }, { result: rawPostFull({
