@@ -7,7 +7,7 @@ import { estimateTokens } from "../../src/render/budget";
 import {
   CAVEAT, CONTINUED, CUT_IN_CODE, DEPTH_HINT, END_DEPTH, END_DEPTH_GUARD, END_SEARCH_DEPTH, FLAG, SHORT_PAGE_NOTE,
   cutMarker, driftNote, emptyText, endDepth, endMostReturned, errorText, filterKeptNote, fmtInt, footerText,
-  listCutMarker, matchLine, partialLine, staleCacheCaveat,
+  listCutMarker, matchLine, partialLine, searchCaveat, staleCacheCaveat,
 } from "../../src/render/messages";
 
 const C = "c_AAECAwQFBgcICQoLDA0ODw";
@@ -67,6 +67,13 @@ describe("caveats (¶3.8.3, exact text)", () => {
       "C-CHANGEMETRICS": 11, "C-LABELS": 35, "C-HIDDEN-KARMA-ORDER": 34, "C-EVENTS": 26, "C-NO-TEX": 34,
     };
     for (const id of Object.keys(V1) as (keyof typeof CAVEAT)[]) expect(estimateTokens(CAVEAT[id]), id).toBeLessThan(V1[id]);
+  });
+  it("C-SEARCH is worded per search kind: post and tag keep what applies, comment keeps all, user and sequence get none", () => {
+    expect(searchCaveat("post")).toBe("Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts.");
+    expect(searchCaveat("comment")).toBe(CAVEAT["C-SEARCH"]);
+    expect(searchCaveat("tag")).toBe("Search sees only current text.");
+    expect(searchCaveat("user")).toBeUndefined();
+    expect(searchCaveat("sequence")).toBeUndefined();
   });
   it("C-STALE-CACHE has its two variants", () => {
     // #192 #195: the forum serves its copy only when it holds as many items as asked for (paginatedResolver), else it recomputes.

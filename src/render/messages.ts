@@ -71,6 +71,20 @@ export const CAVEAT: Readonly<Record<Exclude<CaveatId, "C-STALE-CACHE">, string>
 });
 
 /**
+ * C-SEARCH worded for the kind searched: what applies to it and nothing else. Posts: current text, first-posting dates, and the
+ * posts the index omits. Tags: current text only. Comments keep the whole note (nobody has checked whether comments on
+ * negative-karma or unlisted posts are left out too). Users and sequences: none (the omissions describe posts and comments).
+ */
+export function searchCaveat(kind: string): string | undefined {
+  switch (kind) {
+    case "post": return "Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts.";
+    case "tag": return "Search sees only current text.";
+    case "comment": return CAVEAT["C-SEARCH"];
+    default: return undefined;
+  }
+}
+
+/**
  * C-STALE-CACHE: the age of the forum's copy, plus the 2 minutes this server keeps a feed. The forum serves its copy
  * only while it holds as many items as asked for (paginatedResolver), so a short list is computed afresh: "may".
  */

@@ -3780,7 +3780,7 @@ exports[`golden outputs > golden search af_only 1`] = `
   "isError": false,
   "text": "search — post hits for "AGI Ruin: A List of Lethalities"
 Request: kind post (default) · af_only true · sort relevance (default) · limit 10 (default)
-Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
+Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 about 1 match (the forum's loose count)
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
@@ -3829,7 +3829,7 @@ exports[`golden outputs > golden search empty 1`] = `
   "isError": false,
   "text": "search — post hits for "zzqq qqzz"
 Request: kind post (default) · searched as: "zzqq qqzz" · sort relevance (default) · limit 10 (default)
-Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments.
+Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts.
 No post hits match: "zzqq qqzz". Phrase searches are exact (no word endings; try other forms or query).
 End of results.",
 }
@@ -3851,7 +3851,7 @@ exports[`golden outputs > golden search filters only by user 1`] = `
   "isError": false,
   "text": "search — post hits (filters only)
 Request: kind post (default) · user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469) · sort new · limit 10 (default)
-Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments. Search knows only primary authors; coauthored posts are missed. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
+Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. Search knows only primary authors; coauthored posts are missed. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 1 post hit listed in all
 • "AGI Ruin: A List of Lethalities" · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
@@ -3865,7 +3865,7 @@ exports[`golden outputs > golden search kind tag 1`] = `
   "isError": false,
   "text": "search — tag hits for "interpretability"
 Request: kind tag · sort relevance (default) · limit 10 (default)
-Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments. ~ marks the site's own counters, which can differ from what is listed.
+Notes: Search sees only current text. ~ marks the site's own counters, which can differ from what is listed.
 about 1 match (the forum's loose count)
 • "Interpretability (ML & AI)" · tag_slug interpretability-ml-and-ai · tag_id 56yXXrcxRjrQs6z9R · page type: tag · ~1,608 tagged posts (site counter) · parent: "AI" (tag_slug ai)
   snippet: "Interpretability (ML & AI)"
@@ -3878,7 +3878,7 @@ exports[`golden outputs > golden search kind user 1`] = `
   "isError": false,
   "text": "search — user hits for "Berkeley"
 Request: kind user · sort relevance (default) · limit 10 (default)
-Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments. ~ marks the site's own counters, which can differ from what is listed.
+Notes: ~ marks the site's own counters, which can differ from what is listed.
 about 2 matches (the forum's loose count)
 1 person the forum matched was dropped: neither a whole query word in their name or profile text nor all its query words of 3 or more characters inside their name or handle
 • "Bay Area Reader" · user_slug berkeley-bio · user_id berkeleyBioUser01 · karma 230 · member since 2018-01-01 · ~4 posts · ~61 comments
@@ -3893,7 +3893,7 @@ exports[`golden outputs > golden search loose 1`] = `
   "isError": false,
   "text": "search — post hits for "GPT-4.5"
 Request: kind post (default) · searched as: GPT 4.5 · sort relevance (default) · limit 10 (default)
-Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments. ~ marks the site's own counters, which can differ from what is listed.
+Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. ~ marks the site's own counters, which can differ from what is listed.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 about 2 matches (the forum's loose count)
 1 of the first 2 hits contain the exact phrase
@@ -3950,7 +3950,7 @@ exports[`golden outputs > golden search phrases 1`] = `
   "text": "search — post hits for "inner alignment"
 Request: kind post (default) · searched as: "inner alignment" · sort relevance (default) · limit 1
 Position: hits 1–1
-Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
+Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 about 569 matches (the forum's loose count)
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
@@ -3965,7 +3965,7 @@ exports[`golden outputs > golden search phrases 2`] = `
   "text": "search — post hits for "inner alignment"
 Request: kind post (default) · searched as: "inner alignment" · sort relevance (default) · limit 1
 Position: hits 2–2
-Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
+Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 about 569 matches (the forum's loose count)
 1 hit matched the search but not the phrase in its own text and was dropped
@@ -3980,7 +3980,7 @@ exports[`golden outputs > golden search user filter 1`] = `
   "isError": false,
   "text": "search — post hits for "lethalities"
 Request: kind post (default) · user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469) · sort relevance (default) · limit 10 (default)
-Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments. Search knows only primary authors; coauthored posts are missed. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
+Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. Search knows only primary authors; coauthored posts are missed. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 1 post hit listed in all
 • "AGI Ruin: A List of Lethalities" · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
@@ -3995,7 +3995,7 @@ exports[`golden outputs > golden search user filter many hits 1`] = `
   "text": "search — post hits for "lantern"
 Request: kind post (default) · user → "Filter User" (user_slug tc-filter-user, user_id tcFilterUser00001, karma 4,200) · sort relevance (default) · limit 10 (default)
 Position: hits 1–8
-Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments. Search knows only primary authors; coauthored posts are missed. ~ marks the site's own counters, which can differ from what is listed.
+Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. Search knows only primary authors; coauthored posts are missed. ~ marks the site's own counters, which can differ from what is listed.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
 8 post hits listed in all
 • "Lantern field note 1" · post_id tcFilterPost00001 · 2024-02-01 · karma 60 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)

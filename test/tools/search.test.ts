@@ -159,7 +159,8 @@ describe("search", () => {
     expect(out.text).toContain("karma 1,055");
     expect(out.text).not.toContain("karma 170");
     expect(out.text).not.toContain("PLANTED-BODY-TAIL");
-    expect(out.text).toContain(CAVEAT["C-SEARCH"]);
+    expect(out.text).toContain("Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts.");
+    expect(out.text).not.toContain("retracted comments");
     expectClean(h);
   });
   it("phrase hits that matched only elsewhere are dropped and counted; a deadline stops the second round", async () => {

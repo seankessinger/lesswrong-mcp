@@ -23,7 +23,7 @@ import { echoOf } from "../ids/resolve";
 import { searchPageAllowed } from "../paging/pager";
 import { renderPage } from "../render/layout";
 import { FORUM_TEXT, P, searchSorts } from "../params/vocabulary";
-import { CAVEAT, emptyText, END_SEARCH_DEPTH, FLAG, fmtInt, partialLine, postLinksLine, SHORT_PAGE_NOTE } from "../render/messages";
+import { CAVEAT, emptyText, END_SEARCH_DEPTH, FLAG, fmtInt, partialLine, postLinksLine, searchCaveat, SHORT_PAGE_NOTE } from "../render/messages";
 import { NameRegistry, namedItems } from "../render/names";
 import { afWord, commentBlock, compactPostLine, personText, sequenceLine, snippetText, tagCard, userCard, type CommentOpts } from "../render/records";
 import { effectiveDate, parseRange } from "../text/dates";
@@ -719,7 +719,8 @@ async function searchPage(input: PageInput, maxTokens: number, ctx: CallContext,
   const depth = o.depth || (o.resume !== undefined && resume === undefined);
   const items = o.items;
 
-  const notes = [CAVEAT["C-SEARCH"]];
+  const searchNote = searchCaveat(kind);
+  const notes = searchNote === undefined ? [] : [searchNote];
   if (filters.user !== undefined && kind === "post") notes.push(CAVEAT["C-COAUTHOR-SEARCH"]);
   if (plan.sort === "top") notes.push(TOP_NOTE);
   if (kind === "comment" && plan.sort === "top") notes.push(CAVEAT["C-HIDDEN-KARMA-ORDER"]);

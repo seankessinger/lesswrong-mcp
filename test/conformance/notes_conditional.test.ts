@@ -29,17 +29,6 @@ const NOT_FRONTPAGED = /\bnot frontpaged\b/;
 
 /** Expected failures, each fixed by a later task; anything else failing is a defect and is not listed here. */
 const EXPECTED: Record<string, string> = {
-  // Task 3 (C-SEARCH worded per search kind): post searches say the comment clauses, user searches carry the note at all.
-  "search phrases 1 C-SEARCH": "Task 3",
-  "search phrases 2 C-SEARCH": "Task 3",
-  "search loose 1 C-SEARCH": "Task 3",
-  "search empty 1 C-SEARCH": "Task 3",
-  "search kind user 1 C-SEARCH": "Task 3",
-  "search kind tag 1 C-SEARCH": "Task 3",
-  "search af_only 1 C-SEARCH": "Task 3",
-  "search user filter 1 C-SEARCH": "Task 3",
-  "search user filter many hits 1 C-SEARCH": "Task 3",
-  "search filters only by user 1 C-SEARCH": "Task 3",
   // Task 4 (C-TAGGED on an empty get_tag post list: get_tag adds it only when posts are shown).
   "get_tag core grouping 1 C-TAGGED": "Task 4",
   "get_tag admin-only page 1 C-TAGGED": "Task 4",
