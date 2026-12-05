@@ -14,8 +14,8 @@
 // first, because search alone can fill the page and what the other lookups found comes after it; the reply ends by saying
 // when an item had more. The reply lists each item's candidates under its header, each in the form page 1 stored for it
 // (`formsOf`, spec §2): an item with a best match prints it as its full record, then 3 runners-up compact and the rest as
-// minimal lines; one without prints every candidate compact; every form keeps its match label. Tag names print once per
-// page; people, posts and sequences always in full (spec §4, `namedItems`). A continuation re-reads the next candidates by
+// minimal lines; one without prints every candidate compact; every form keeps its match label. Every name
+// prints in full (spec §4). A continuation re-reads the next candidates by
 // id and applies the visibility rules again (`list` paging over the rendered candidates).
 import { z } from "zod";
 import { CONFIG } from "../config";
@@ -34,9 +34,8 @@ import { readResolution, rememberResolution, resolutionOps, resolvedFrom } from 
 import { fingerprint, listPage } from "../paging/pager";
 import { FORUM_TEXT, LIMIT_MAX, P } from "../params/vocabulary";
 import { CAVEAT, emptyText, errorText, FLAG, fmtInt, partialLine, postLinksLine } from "../render/messages";
-import { NameRegistry, namedItems, seenAll, type Named } from "../render/names";
 import {
-  afWord, compactPostLine, counted, introduceAll, personShown, postLine, postLineNames, seqRefText, sequenceLineShown, tagCardShown, userCard, type Shown as Printed,
+  afWord, compactPostLine, counted, personText, postLine, seqRefText, sequenceLine, tagCard, userCard,
 } from "../render/records";
 import { day } from "../text/dates";
 import { foldForMatch, queryTermsIn, sanitizeQuery } from "../text/phrases";
@@ -82,7 +81,7 @@ type Shown =
   | { kind: "user"; doc: RawUserCard }
   | { kind: "person"; person: UserPerson }              // a commenter whose card was not read
   | { kind: "tag"; doc: RawTagCard }
-  | { kind: "echo"; text: string; named: Named[] }      // an identifier lens or summary (its page named), or a collection outside the listing
+  | { kind: "echo"; text: string }      // an identifier lens or summary (its page named), or a collection outside the listing
   | { kind: "sequence"; doc: RawSeqCard }
   | { kind: "collection"; doc: RawCollection }
   | { kind: "book"; doc: RawBook; slug: string };
@@ -621,9 +620,7 @@ function collectionSlugOf(c: RawCollection): string {
 
 /** What an identifier item's resolution prints from: a card when the resolution read one, else its echo. */
 function identifierShown(r: Resolved, listing: readonly RawCollection[]): { kind: CandKind; id: string; shown: Shown } {
-  // A lens or summary echo names its page with its labels: for collisions (spec §4), as a full form printed outside a compact record.
-  const page: Named[] = (r.kind === "lens" || r.kind === "summary") && r.pageId !== undefined ? [{ kind: "tag", id: r.pageId, name: oneLine(r.name, NAME) }] : [];
-  const echo = (): Shown => ({ kind: "echo", text: [r.display, ...r.notes].join(SEP), named: page });
+  const echo = (): Shown => ({ kind: "echo", text: [r.display, ...r.notes].join(SEP) });
   switch (r.kind) {
     case "post": return { kind: "post", id: r.id, shown: { kind: "post", doc: r.doc as RawPostCard } };
     case "user": return { kind: "user", id: r.id, shown: { kind: "user", doc: r.doc as RawUserCard } };
@@ -1168,9 +1165,6 @@ function emptyLine(it: FindItem, row: Row): string {
 /** A record's lines without the bullet of a list record. */
 const unbullet = (text: string): string[] => text.replace(/^• /u, "").split("\n");
 
-/** A person printed with labels in a card or minimal line (people are never shortened): it counts for collisions only (spec §4, `seen`). */
-const userNamed = (u: { id: string; name: string }): Named => ({ kind: "user", id: u.id, name: oneLine(u.name, NAME) });
-
 /** A commenter whose card was not read: `"<Name>" · user_slug … · user_id …`. */
 function personLine(person: UserPerson): string {
   const { id, slug, name } = person;
@@ -1199,71 +1193,55 @@ function oneLineOf(s: Extract<Shown, { kind: "echo" | "collection" | "book" }>):
 /**
  * A candidate as one minimal line (spec §2): `"<title>" · post_id … · <first author> [+N] · <date> · AF|LW only` for a post (`+N` the other authors), `"<name>" · user_slug … ·
  * karma N` for a person, `"<name>" · tag_slug …` for a tag or wiki page, `"<title>" · sequence_id … · AF|LW only` for a sequence; a collection,
- * book or echo prints its one line. The first author always prints in full (spec §4), registered in `names` for collisions.
+ * book or echo prints its one line. The first author always prints in full (spec §4).
  */
-export function minimalCandLine(s: Shown, names: NameRegistry): Printed {
+export function minimalCandLine(s: Shown): string {
   switch (s.kind) {
     case "post": {
       const r = toPostRecord(s.doc);
-      const author = r.authors[0] === undefined ? undefined : personShown(r.authors[0], names);
       const others = r.authors.length - 1;
-      const byline = author === undefined ? [] : [`${author.text}${others > 0 ? ` +${fmtInt(others)}` : ""}`];
-      const fields = [inQuotes(oneLine(r.title, CONFIG.render.caps.title)), `post_id ${r.id}`, ...byline, day(r.postedAt), afWord(r.af)];
-      return { text: fields.join(SEP), names: author?.names ?? names };
+      const byline = r.authors[0] === undefined ? [] : [`${personText(r.authors[0])}${others > 0 ? ` +${fmtInt(others)}` : ""}`];
+      return [inQuotes(oneLine(r.title, CONFIG.render.caps.title)), `post_id ${r.id}`, ...byline, day(r.postedAt), afWord(r.af)].join(SEP);
     }
     case "user": {
       const u = toUserRecord(s.doc);
-      return { text: [inQuotes(oneLine(u.name, NAME)), `user_slug ${u.slug}`, `karma ${fmtInt(u.karma)}`].join(SEP), names: names.seen(userNamed(u)) };
+      return [inQuotes(oneLine(u.name, NAME)), `user_slug ${u.slug}`, `karma ${fmtInt(u.karma)}`].join(SEP);
     }
-    case "person": return { text: personLine(s.person), names: names.seen(userNamed(s.person)) };
+    case "person": return personLine(s.person);
     case "tag": {
       const t = toTagRecord(s.doc);
-      const fields = [inQuotes(oneLine(t.name, NAME)), `tag_slug ${t.slug}`, ...(t.adminOnly ? [FLAG.ADMIN_ONLY_PAGE] : [])];
-      return { text: fields.join(SEP), names: names.seen({ kind: "tag", id: t.id, name: oneLine(t.name, NAME) }) };
+      return [inQuotes(oneLine(t.name, NAME)), `tag_slug ${t.slug}`, ...(t.adminOnly ? [FLAG.ADMIN_ONLY_PAGE] : [])].join(SEP);
     }
     case "sequence": {
       const q = toSequenceRecord(s.doc);
-      return { text: [inQuotes(oneLine(q.title, CONFIG.render.caps.title)), `sequence_id ${q.id}`, afWord(q.af)].join(SEP), names };
+      return [inQuotes(oneLine(q.title, CONFIG.render.caps.title)), `sequence_id ${q.id}`, afWord(q.af)].join(SEP);
     }
-    case "echo": return { text: s.text, names: seenAll(names, s.named) };
+    case "echo": return s.text;
     case "collection":
-    case "book": return { text: oneLineOf(s), names };
+    case "book": return oneLineOf(s);
   }
 }
 
 /**
- * The record lines of one candidate in its form, tag names once per page (`names`; people and titles always in full): a post
- * as its full record (no excerpt; its people, title and tags then introduced) or compact record; a person, tag (excerpt at
- * 100 characters) or sequence as its card in either form; any of them as one minimal line.
+ * The record lines of one candidate in its form, every name in full (spec §4): a post as its full record (no excerpt) or
+ * compact record; a person, tag (excerpt at 100 characters) or sequence as its card in either form; any of them as one
+ * minimal line.
  */
-function candLines(s: Shown, form: CandForm, names: NameRegistry): { lines: string[]; names: NameRegistry } {
-  if (form === "minimal") {
-    const m = minimalCandLine(s, names);
-    return { lines: [m.text], names: m.names };
-  }
+function candLines(s: Shown, form: CandForm): string[] {
+  if (form === "minimal") return [minimalCandLine(s)];
   switch (s.kind) {
     case "post": {
       const r = toPostRecord(s.doc);
-      if (form === "full") return { lines: postLine(r, { prefix: "" }).split("\n"), names: introduceAll(names, postLineNames(r)) };
-      const c = compactPostLine(r, names, { prefix: "" });
-      return { lines: c.text.split("\n"), names: c.names };
+      if (form === "full") return postLine(r, { prefix: "" }).split("\n");
+      return compactPostLine(r, { prefix: "" }).split("\n");
     }
-    case "user": {
-      const u = toUserRecord(s.doc);
-      return { lines: unbullet(userCard(u)), names: names.seen(userNamed(u)) };
-    }
-    case "person": return { lines: [personLine(s.person)], names: names.seen(userNamed(s.person)) };
-    case "tag": {
-      const t = tagCardShown(toTagRecord(s.doc), names, { excerpt: true, excerptChars: TAG_EXCERPT_CHARS });
-      return { lines: unbullet(t.text), names: t.names };
-    }
-    case "sequence": {
-      const q = sequenceLineShown(toSequenceRecord(s.doc), names);
-      return { lines: unbullet(q.text), names: q.names };
-    }
-    case "echo": return { lines: [s.text], names: seenAll(names, s.named) };
+    case "user": return unbullet(userCard(toUserRecord(s.doc)));
+    case "person": return [personLine(s.person)];
+    case "tag": return unbullet(tagCard(toTagRecord(s.doc), { excerpt: true, excerptChars: TAG_EXCERPT_CHARS }));
+    case "sequence": return unbullet(sequenceLine(toSequenceRecord(s.doc)));
+    case "echo": return [s.text];
     case "collection":
-    case "book": return { lines: [oneLineOf(s)], names };
+    case "book": return [oneLineOf(s)];
   }
 }
 
@@ -1317,32 +1295,26 @@ function render(input: PageInput, maxTokens: number, svc: Services): ToolOutput 
     return `Item ${n} · ${it.kind} ${queryText(it.query)}${post === undefined ? "" : ` (commenters of post_id ${post} first)`}${unmarked(n)}`;
   };
   const continued = (n: number): string => `Item ${n} · ${items[n - 1]!.kind} ${queryText(items[n - 1]!.query)} (continued)${unmarked(n)}`;
-  const body = (r: Row, i: number, names: NameRegistry): Printed => {
-    if (r.kind === "none") return { text: `  ${input.failures.get(r.item) ?? (r.partial === undefined ? emptyLine(items[r.item - 1]!, r) : unreadLine(r.partial))}`, names };
-    if (r.kind === "also") return { text: input.expansions.map((x) => `Also searched: ${inQuotes(x.long)} for ${queryText(x.short)} (item ${x.item})`).join("\n"), names };
-    const shown = candLines(docs.get(`${r.kind}:${r.id}`)!, formOf(r), names);
-    const [first = "", ...more] = shown.lines;
+  const body = (r: Row, i: number): string => {
+    if (r.kind === "none") return `  ${input.failures.get(r.item) ?? (r.partial === undefined ? emptyLine(items[r.item - 1]!, r) : unreadLine(r.partial))}`;
+    if (r.kind === "also") return input.expansions.map((x) => `Also searched: ${inQuotes(x.long)} for ${queryText(x.short)} (item ${x.item})`).join("\n");
+    const [first = "", ...more] = candLines(docs.get(`${r.kind}:${r.id}`)!, formOf(r));
     // Every form says how the candidate matched: that is how a model chooses among them. A reason the item's header states (`unmarked`) is not repeated.
     const lead = `  ${numbers[i]}. ${r.best ? `★ best match (${r.label}) — ` : ""}`;
     const tail = r.best || shared.get(r.item) === r.label ? "" : ` (${r.label})`;
-    return { text: [`${lead}${first}${tail}`, ...more.map((line) => RECORD_INDENT + line.trimStart())].join("\n"), names: shown.names };
+    return [`${lead}${first}${tail}`, ...more.map((line) => RECORD_INDENT + line.trimStart())].join("\n");
   };
-  // Tag names once per page, people always in full (spec §4): the page's first row prints full forms throughout, so its text is the same on every page; a
-  // resumed first row introduces nothing. The Request line names no one.
-  const rendered = namedItems(page.items.map((r, j) => ({ r, i: start + j })), ({ r, i }, names): Printed => {
+  // Every name in full (spec §4), so a row's text is the same on every page.
+  const pageItems = page.items.map((r, j): PageItem => {
+    const i = start + j;
     const lines: string[] = [];
     if (r.kind !== "also") {
       const firstOfItem = !rows.slice(0, i).some((o) => o.item === r.item);
       if (i === start && start > 0 && !firstOfItem) lines.push(continued(r.item));
       if (firstOfItem) lines.push(header(r.item), ...(heads[r.item - 1]?.notes ?? []).map((note) => `  ${note}`));
     }
-    const b = body(r, i, names);
-    lines.push(b.text);
-    return { text: lines.join("\n"), names: b.names };
-  }, { firstFull: true, resumed: (input.from ?? 0) > 0, seed: NameRegistry.empty() });
-  const pageItems = rendered.map((item, j): PageItem => {
-    const r = page.items[j]!;
-    return { ...item, ...(r.kind !== "also" && { header: continued(r.item) }), ...(j === 0 && input.from !== undefined && { from: input.from }) };
+    lines.push(body(r, i));
+    return { text: lines.join("\n"), ...(r.kind !== "also" && { header: continued(r.item) }), ...(j === 0 && input.from !== undefined && { from: input.from }) };
   });
   // One links line for the post candidates that print no URL (compact and minimal).
   const head = page.items.some((r) => r.kind === "post" && formOf(r) !== "full") ? [postLinksLine()] : [];

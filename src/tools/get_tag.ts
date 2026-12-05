@@ -29,8 +29,7 @@ import { FORUM_TEXT, P } from "../params/vocabulary";
 import { estimateTokens } from "../render/budget";
 import { fitsWhole } from "../render/layout";
 import { CAVEAT, emptyText, FLAG, fmtInt, matchLine, partialLine, postLinksLine } from "../render/messages";
-import { seenAll, type NameRegistry, type Named } from "../render/names";
-import { compactPostLine, counted, matchHitItem, postExcerptText, quote, tagNames, tagRefText, textOutlineLine } from "../render/records";
+import { compactPostLine, counted, matchHitItem, postExcerptText, quote, tagRefText, textOutlineLine } from "../render/records";
 import { day } from "../text/dates";
 import { blockText, oneLine } from "../text/sanitize";
 import type {
@@ -39,7 +38,7 @@ import type {
   VisibleTagRef,
 } from "../types";
 import {
-  callText, checkContinuation, givenArgs, handOffCall, isRecord, mint, openContinuation, reply, requestNames, resumedFrom, rowsOf, setting,
+  callText, checkContinuation, givenArgs, handOffCall, isRecord, mint, openContinuation, reply, resumedFrom, rowsOf, setting,
 } from "./common";
 import { listPostsEffective, tool as listPostsTool, type ListPostsParams } from "./list_posts";
 import { listTagsEffective, tool as listTagsTool, type ListTagsParams } from "./list_tags";
@@ -213,7 +212,7 @@ function arbitalIdsOf(page: RawTagFull): string[] {
  * `<relation> "<name>" (tag_slug …)` for each relation whose `tag(_id)` lookup came back public. A lookup the forum refused as
  * missing or not public drops its relation; any other failure also adds one `Partial:` line, since the line is then incomplete.
  */
-function arbitalLine(page: RawTagFull, ids: readonly string[], results: AliasResults, partials: string[]): { line?: string; dropped: number; refs: VisibleTagRef[] } {
+function arbitalLine(page: RawTagFull, ids: readonly string[], results: AliasResults, partials: string[]): { line?: string; dropped: number } {
   const found = new Map<string, VisibleTagRef>();
   let failed = false;
   ids.forEach((id, i) => {
@@ -230,19 +229,15 @@ function arbitalLine(page: RawTagFull, ids: readonly string[], results: AliasRes
   });
   const links = page.arbitalLinkedPages;
   const parts: string[] = [];
-  const refs: VisibleTagRef[] = [];
   let dropped = 0;
   for (const [key, label] of RELATIONS) {
     for (const linked of links?.[key] ?? []) {
       const ref = isRecord(linked) ? found.get(linked._id) : undefined;
       if (ref === undefined) dropped++;
-      else {
-        parts.push(`${label} ${tagRefText(ref)}`);
-        refs.push(ref);
-      }
+      else parts.push(`${label} ${tagRefText(ref)}`);
     }
   }
-  return { ...(parts.length > 0 && { line: `Related Arbital pages: ${parts.join(SEP)}` }), dropped, refs };
+  return { ...(parts.length > 0 && { line: `Related Arbital pages: ${parts.join(SEP)}` }), dropped };
 }
 
 // the posts and their hand-off
@@ -300,7 +295,7 @@ function postsHandOff(
 }
 
 /** The posts that pass the visibility rules and the re-checks, the first `limit` of them, and the hand-off. */
-function postsBlock(x: HandOffInput, data: unknown, svc: Services, seed: NameRegistry): PostsBlock {
+function postsBlock(x: HandOffInput, data: unknown, svc: Services): PostsBlock {
   const { ask, page } = x;
   const raw = rowsOf<RawPostCard>(data);
   const totalCount = isRecord(data) && typeof data.totalCount === "number" ? data.totalCount : undefined;
@@ -334,15 +329,9 @@ function postsBlock(x: HandOffInput, data: unknown, svc: Services, seed: NameReg
       const empty = handOff === undefined ? emptyText({ kind: "filtered", items: "posts", filters }) : emptyText({ kind: "scan", checked: raw.length });
       return [empty, ...(handOff === undefined ? [] : [handOff])];
     }
-    // Compact records in the head, which every page 1 prints whole: tag names once from the Request line's tag on, people always in full (spec §4), the
-    // page's own tag with its relevance.
-    let names = seed;
+    // Compact records in the head, which every page 1 prints whole: every name in full (spec §4), the page's own tag with its relevance.
     const listed = shown.slice(0, cap);
-    const posts = listed.map(({ row }) => {
-      const line = compactPostLine(toPostRecord(row, { excerpt: excerpts }), names, { excerpt: excerpts, filterTagSlug: page.slug });
-      names = line.names;
-      return line.text;
-    });
+    const posts = listed.map(({ row }) => compactPostLine(toPostRecord(row, { excerpt: excerpts }), { excerpt: excerpts, filterTagSlug: page.slug }));
     // Excerpts dropped for room (the 40 % rule or the cap) are said once, with the call that prints them; none dropped, no line. Only an excerpt
     // that would have printed counts: the same test as the `> ` line's (`postExcerptText`), so one that prints empty never claims a drop.
     const leftOut = !excerpts && listed.some(({ row }) => postExcerptText(toPostRecord(row, { excerpt: true })) !== "")
@@ -368,24 +357,21 @@ function groupedText(t: VisibleTagRef): string {
  * The first 10 grouped tags in the forum's order and, when there are more, the `list_tags` hand-off: a `list`
  * state at index 10 over the same listable rows, with the fingerprint `list_tags` computes for them.
  */
-function groupingLines(set: TagSet, x: { page: RawTagFull; callerTag: string }, svc: Services): { lines: string[]; refs: VisibleTagRef[] } {
+function groupingLines(set: TagSet, x: { page: RawTagFull; callerTag: string }, svc: Services): string[] {
   const refs = set.rows.flatMap((row) => visibleRef(row) ?? []).slice(0, PREVIEW_TAGS);
-  if (refs.length === 0) return { lines: ["Tags grouped under this core tag: none."], refs };
+  if (refs.length === 0) return ["Tags grouped under this core tag: none."];
   const preview = refs.map(groupedText).join(SEP);
-  if (set.rows.length <= PREVIEW_TAGS) return { lines: [`Tags grouped under this core tag: ${preview}`], refs };
+  if (set.rows.length <= PREVIEW_TAGS) return [`Tags grouped under this core tag: ${preview}`];
   const args = { tag: x.callerTag };
   const effective = listTagsEffective(listTagsTool.schema.parse(args) as ListTagsParams, { tagId: x.page._id });
   const state: ListState = {
     kind: "list", shown: PREVIEW_TAGS, index: PREVIEW_TAGS, lastId: set.rows[PREVIEW_TAGS - 1]!._id, fingerprint: fingerprint(set.rows, () => 0),
   };
   const cursor = mint(svc, "list_tags", args, effective, { streams: [state], current: 0 });
-  return {
-    lines: [
-      `Tags grouped under this core tag (first ${PREVIEW_TAGS} of the forum's list): ${preview}`,
-      `More tags under ${quoted(x.page.name)}: ${handOffCall("list_tags", args, cursor)}`,
-    ],
-    refs,
-  };
+  return [
+    `Tags grouped under this core tag (first ${PREVIEW_TAGS} of the forum's list): ${preview}`,
+    `More tags under ${quoted(x.page.name)}: ${handOffCall("list_tags", args, cursor)}`,
+  ];
 }
 
 // the text and the header lines
@@ -579,20 +565,14 @@ async function request2(input: PageInput, ctx: CallContext, svc: Services): Prom
   if (dc.ok) counts.discussion = rowsOf<{ _id: unknown }>(dc.data).length;
 
   let grouping: string[] = [];
-  // The tags the head names in full besides the posts (spec §4): another tag of the same name is never shortened in a post.
-  const headTags: VisibleTagRef[] = [];
-  const preview = (g: { lines: string[]; refs: VisibleTagRef[] }): string[] => {
-    headTags.push(...g.refs);
-    return g.lines;
-  };
   if (cachedGrouping !== undefined) {
-    grouping = preview(groupingLines(cachedGrouping, { page, callerTag: input.callerTag }, svc));
+    grouping = groupingLines(cachedGrouping, { page, callerTag: input.callerTag }, svc);
   } else if (sendGrouping) {
     if (sent.kind === "failed") {
       partials.push(partialLine(SECTION.grouping, sent.error));
     } else if (sent.kind === "ok") {
       try {
-        grouping = preview(groupingLines(await loadCoreGrouping(page._id, ctx, svc, sent.results), { page, callerTag: input.callerTag }, svc));
+        grouping = groupingLines(await loadCoreGrouping(page._id, ctx, svc, sent.results), { page, callerTag: input.callerTag }, svc);
       } catch (e) {
         if (!isToolError(e)) throw e;
         partials.push(partialLine(SECTION.grouping, e));
@@ -609,17 +589,13 @@ async function request2(input: PageInput, ctx: CallContext, svc: Services): Prom
       const a = arbitalLine(page, arbitalIds, sent.results, partials);
       arbital = a.line === undefined ? [] : [a.line];
       arbitalDropped = a.dropped;
-      headTags.push(...a.refs);
     }
   }
 
-  // The posts, compact records named once from the Request line's tag on; every tag the head names in full is seen.
+  // The posts, compact records with every name in full (spec §4).
   let posts: PostsBlock | undefined;
   if (p.ok) {
-    const { parent, subtags } = familyOf(page);
-    const printed: Named[] = [{ id: page._id, name: page.name }, ...(parent === undefined ? [] : [parent]), ...subtags, ...headTags].flatMap(tagNames);
-    const seed = seenAll(requestNames(opened.resolved), printed);
-    posts = postsBlock({ page, ask, callerTag: input.callerTag, limitGiven: input.limitGiven }, p.data, svc, seed);
+    posts = postsBlock({ page, ask, callerTag: input.callerTag, limitGiven: input.limitGiven }, p.data, svc);
     if (posts.forumCount !== undefined) counts.forumCount = posts.forumCount;
     notes.push(...(posts.noForumPosts ? [] : [CAVEAT["C-TAGGED"]]), CAVEAT["C-EVENTS"]);
   }

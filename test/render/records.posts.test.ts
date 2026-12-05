@@ -6,9 +6,8 @@ import {
 } from "../../src/render/records";
 import { sliceText } from "../../src/render/budget";
 import { listCutMarker, postLinksLine } from "../../src/render/messages";
-import { NameRegistry } from "../../src/render/names";
 import { estimateTokens } from "../../src/render/budget";
-import { checkNamesOnce } from "../support/namesOnce";
+import { checkNamesFull } from "../support/namesFull";
 import { oneLine } from "../../src/text/sanitize";
 import { seedId } from "../support/builders";
 import type { CommentRecord, Person, PostRecord, RankedThread, ReactEntry, Reactions, StatusFlags, VisiblePostRef, VisibleTagRef } from "../../src/types";
@@ -455,93 +454,78 @@ describe("compactPostLine", () => {
   };
   const EXPECTED = `• "Shard Theory in Nine Theses" — "Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler), "Alex Turner" (user_slug turntrout) · post_id xJ4bWnB3k2mQpLr7T · 2023-03-01 · karma 138 (64 votes) · ~27 comments · AF karma 42 · tags "Shard Theory" (tag_slug shard-theory), "AI" (tag_slug ai), "Inner Alignment" (tag_slug inner-alignment) +4 more`;
 
-  it("prints the exact compact line for an empty registry", () => {
-    const { text } = compactPostLine(SHARD, NameRegistry.empty());
+  it("prints the exact compact line", () => {
+    const text = compactPostLine(SHARD);
     expect(text).toBe(EXPECTED);
     expect(estimateTokens(text)).toBeLessThanOrEqual(130);
   });
 
-  it("prints tag names alone the second time, people in full, and passes name-once on two consecutive lines", () => {
-    const a = compactPostLine(SHARD, NameRegistry.empty());
-    const b = compactPostLine({ ...SHARD, id: "second0000000001" }, a.names, { excerpt: true });
-    expect(b.text.split("\n")[0]).toBe(`• "Shard Theory in Nine Theses" — "Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler), "Alex Turner" (user_slug turntrout) · post_id second0000000001 · 2023-03-01 · karma 138 (64 votes) · ~27 comments · AF karma 42 · tags "Shard Theory", "AI", "Inner Alignment" +4 more`);
-    expect(b.text.split("\n")[1]).toBe("  > Shard theory is a research program.");
-    expect(checkNamesOnce(`${a.text}\n${b.text}`)).toEqual([]);
+  it("prints people and tags in full on a second line too, and passes checkNamesFull on two consecutive lines", () => {
+    const a = compactPostLine(SHARD);
+    const b = compactPostLine({ ...SHARD, id: "second0000000001" }, { excerpt: true });
+    expect(b.split("\n")[0]).toBe(EXPECTED.replace("xJ4bWnB3k2mQpLr7T", "second0000000001"));
+    expect(b.split("\n")[1]).toBe("  > Shard theory is a research program.");
+    expect(checkNamesFull(`${a}\n${b}`)).toEqual([]);
   });
 
-  describe("people always print in full; tags keep name-once", () => {
+  describe("people and tags always print in full", () => {
     const JACOB_FULL = `"Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler)`;
     const TURN_FULL = `"Alex Turner" (user_slug turntrout)`;
 
     it("a coauthor line after an earlier line that named the same people prints them in full", () => {
-      const first = compactPostLine(SHARD, NameRegistry.empty());
-      expect(first.text).toContain(`— ${JACOB_FULL}, ${TURN_FULL} · `);
-      const second = compactPostLine(SHARD, first.names, { filterUserId: TURN.id });
-      expect(second.text).toContain(`— coauthor; primary ${JACOB_FULL} · `);
-      const third = compactPostLine(SHARD, second.names, { filterUserId: JACOB.id });
-      expect(third.text).toContain(`— primary; coauthors ${TURN_FULL} · `);
-      expect(compactPostLine(SHARD, third.names).text).toContain(`— ${JACOB_FULL}, ${TURN_FULL} · `);
+      expect(compactPostLine(SHARD)).toContain(`— ${JACOB_FULL}, ${TURN_FULL} · `);
+      expect(compactPostLine(SHARD, { filterUserId: TURN.id })).toContain(`— coauthor; primary ${JACOB_FULL} · `);
+      expect(compactPostLine(SHARD, { filterUserId: JACOB.id })).toContain(`— primary; coauthors ${TURN_FULL} · `);
     });
 
     it("the same person twice in one author list prints in full both times", () => {
-      expect(compactPostLine({ ...SHARD, authors: [JACOB, TURN, TURN] }, NameRegistry.empty()).text).toContain(`— ${JACOB_FULL}, ${TURN_FULL}, ${TURN_FULL} · `);
+      expect(compactPostLine({ ...SHARD, authors: [JACOB, TURN, TURN] })).toContain(`— ${JACOB_FULL}, ${TURN_FULL}, ${TURN_FULL} · `);
     });
 
-    it("tags keep name-once: a tag a line printed in full prints short on the next", () => {
-      const first = compactPostLine(SHARD, NameRegistry.empty());
-      expect(first.text).toContain(`"Shard Theory" (tag_slug shard-theory)`);
-      const second = compactPostLine(SHARD, first.names).text;
-      expect(second).toContain(`tags "Shard Theory", "AI", "Inner Alignment"`);
+    it("a tag prints with its tag_slug on every line", () => {
+      expect(compactPostLine(SHARD)).toContain(`"Shard Theory" (tag_slug shard-theory)`);
+      expect(compactPostLine({ ...SHARD, id: "second0000000001" })).toContain(`tags "Shard Theory" (tag_slug shard-theory), "AI" (tag_slug ai), "Inner Alignment" (tag_slug inner-alignment)`);
     });
   });
 
   it("names three authors and counts the rest, masked ones included", () => {
     const many = Array.from({ length: 10 }, (_, i): Person => ({ kind: "user", id: seedId(40 + i), slug: `author-${i}`, name: `Author ${String.fromCharCode(65 + i)}` }));
-    const line = compactPostLine({ ...SHARD, authors: many }, NameRegistry.empty()).text;
+    const line = compactPostLine({ ...SHARD, authors: many });
     expect(line).toContain(`"Author A" (user_slug author-0), "Author B" (user_slug author-1), "Author C" (user_slug author-2) +7 · post_id`);
     expect(line).not.toContain("Author D");
-    const masked = compactPostLine({ ...SHARD, authors: [ANON, JACOB, ANON, ANON] }, NameRegistry.empty()).text;
+    const masked = compactPostLine({ ...SHARD, authors: [ANON, JACOB, ANON, ANON] });
     expect(masked).toContain(` — author not publicly visible, "Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler), author not publicly visible +1 · post_id`);
   });
 
-  it("never shortens a masked author and prints a slugless author with user_id every time", () => {
-    const first = compactPostLine({ ...SHARD, authors: [ANON, NO_SLUG] }, NameRegistry.empty());
-    expect(first.text).toContain(`author not publicly visible, "No Slug" (user_id ${seedId(2)})`);
-    expect(compactPostLine({ ...SHARD, authors: [ANON, NO_SLUG] }, first.names).text).toContain(` — author not publicly visible, "No Slug" (user_id ${seedId(2)}) · post_id`);
+  it("prints a masked author in its own words and a slugless author with user_id", () => {
+    expect(compactPostLine({ ...SHARD, authors: [ANON, NO_SLUG] })).toContain(` — author not publicly visible, "No Slug" (user_id ${seedId(2)}) · post_id`);
   });
 
-  it("never shortens a cut name", () => {
+  it("prints a cut name with its label", () => {
     const long: Person = { kind: "user", id: seedId(50), slug: "long", name: "L".repeat(200) };
-    const a = compactPostLine({ ...SHARD, authors: [long] }, NameRegistry.empty());
-    const b = compactPostLine({ ...SHARD, authors: [long] }, a.names);
-    expect(b.text).toContain("(user_slug long)");
+    expect(compactPostLine({ ...SHARD, authors: [long] })).toContain("(user_slug long)");
   });
 
   it("prints the filtered tag's relevance, keeping it among the three", () => {
-    const first = compactPostLine(SHARD, NameRegistry.empty(), { filterTagSlug: "ai" });
-    expect(first.text).toContain(`tags "Shard Theory" (tag_slug shard-theory), "AI" 9 (tag_slug ai), "Inner Alignment" (tag_slug inner-alignment)`);
-    expect(compactPostLine(SHARD, first.names, { filterTagSlug: "ai" }).text).toContain(`tags "Shard Theory", "AI" 9, "Inner Alignment"`);
-    const low = compactPostLine(SHARD, NameRegistry.empty(), { filterTagSlug: "agency" }).text;
+    expect(compactPostLine(SHARD, { filterTagSlug: "ai" })).toContain(`tags "Shard Theory" (tag_slug shard-theory), "AI" 9 (tag_slug ai), "Inner Alignment" (tag_slug inner-alignment)`);
+    const low = compactPostLine(SHARD, { filterTagSlug: "agency" });
     expect(low).toContain(`"Shard Theory" (tag_slug shard-theory), "AI" (tag_slug ai), "Agency" 3 (tag_slug agency)`);
     expect(low).not.toContain("Inner Alignment");
   });
 
   it("counts the tags it leaves out as `+N more`, the filtered tag pinned into slot 3 too, and none on a post with 3 tags", () => {
     // A filtered tag pinned into slot 3 on a 7-tag post: 4 tags are not shown (Inner Alignment among them), never 3.
-    const pinned = compactPostLine(SHARD, NameRegistry.empty(), { filterTagSlug: "agency" });
-    expect(pinned.text.endsWith(`"Agency" 3 (tag_slug agency) +4 more`)).toBe(true);
-    // The short (name-once) form keeps the count, after the filtered tag's relevance.
-    const short = compactPostLine(SHARD, pinned.names, { filterTagSlug: "agency" }).text;
-    expect(short.endsWith(`tags "Shard Theory", "AI", "Agency" 3 +4 more`)).toBe(true);
-    const three = compactPostLine({ ...SHARD, tags: SHARD.tags.slice(0, 3) }, NameRegistry.empty()).text;
+    const pinned = compactPostLine(SHARD, { filterTagSlug: "agency" });
+    expect(pinned.endsWith(`"Agency" 3 (tag_slug agency) +4 more`)).toBe(true);
+    const three = compactPostLine({ ...SHARD, tags: SHARD.tags.slice(0, 3) });
     expect(three.endsWith(`"Inner Alignment" (tag_slug inner-alignment)`)).toBe(true);
     expect(three).not.toContain("more");
-    expect(checkNamesOnce(`${pinned.text}\n${short}`)).toEqual([]);
+    expect(checkNamesFull(pinned)).toEqual([]);
   });
 
   it("counts the coauthors it leaves out when the filtered person is the primary author of 6", () => {
     const six = [JACOB, ...Array.from({ length: 5 }, (_, i): Person => ({ kind: "user", id: seedId(60 + i), slug: `co-${i}`, name: `Co ${i}` }))];
-    const line = compactPostLine({ ...SHARD, authors: six }, NameRegistry.empty(), { filterUserId: JACOB.id }).text;
+    const line = compactPostLine({ ...SHARD, authors: six }, { filterUserId: JACOB.id });
     expect(line).toContain(`— primary; coauthors "Co 0" (user_slug co-0), "Co 1" (user_slug co-1) +3 · post_id`);
   });
 
@@ -549,51 +533,51 @@ describe("compactPostLine", () => {
     expect(postExcerptText({ ...SHARD, excerpt: undefined })).toBe("");
     const blank = { ...SHARD, excerpt: " \u202e\n\t\u2066 " };
     expect(postExcerptText(blank)).toBe("");
-    expect(compactPostLine(blank, NameRegistry.empty(), { excerpt: true }).text).not.toContain("> ");
+    expect(compactPostLine(blank, { excerpt: true })).not.toContain("> ");
     expect(postExcerptText({ ...SHARD, excerpt: "  An  excerpt\n" })).toBe("An excerpt");
   });
 
   it("counts the authors past the primary when the filtered person is a later coauthor", () => {
     const four = [JACOB, TURN, ...Array.from({ length: 2 }, (_, i): Person => ({ kind: "user", id: seedId(70 + i), slug: `co-${i}`, name: `Co ${i}` }))];
-    const line = compactPostLine({ ...SHARD, authors: four }, NameRegistry.empty(), { filterUserId: TURN.id }).text;
+    const line = compactPostLine({ ...SHARD, authors: four }, { filterUserId: TURN.id });
     expect(line).toContain(`— coauthor; primary "Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler) +2 · post_id`);
     expect(line).not.toContain("Co 0");
-    expect(checkNamesOnce(line)).toEqual([]);
-    const two = compactPostLine(SHARD, NameRegistry.empty(), { filterUserId: TURN.id }).text;
+    expect(checkNamesFull(line)).toEqual([]);
+    const two = compactPostLine(SHARD, { filterUserId: TURN.id });
     expect(two).toContain(`— coauthor; primary "Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler) · post_id`);
   });
 
   it("drops the author field for the only author and marks a coauthor under a user filter", () => {
-    const solo = compactPostLine({ ...SHARD, authors: [JACOB] }, NameRegistry.empty(), { filterUserId: JACOB.id }).text;
+    const solo = compactPostLine({ ...SHARD, authors: [JACOB] }, { filterUserId: JACOB.id });
     expect(solo.startsWith(`• "Shard Theory in Nine Theses" · post_id`)).toBe(true);
-    const co = compactPostLine(SHARD, NameRegistry.empty(), { filterUserId: TURN.id }).text;
+    const co = compactPostLine(SHARD, { filterUserId: TURN.id });
     expect(co).toContain(`— coauthor; primary "Jacob Goldman-Wetzler" (user_slug jacob-goldman-wetzler) · post_id`);
     expect(co).not.toContain("Alex Turner");
     // The filtered person as primary of a coauthored post: the line names the coauthors only (spec §5: never the person again).
-    const primary = compactPostLine(SHARD, NameRegistry.empty(), { filterUserId: JACOB.id }).text;
+    const primary = compactPostLine(SHARD, { filterUserId: JACOB.id });
     expect(primary).toContain(`• "Shard Theory in Nine Theses" — primary; coauthors "Alex Turner" (user_slug turntrout) · post_id`);
     expect(primary).not.toContain("Jacob");
-    const many = compactPostLine({ ...SHARD, authors: [JACOB, TURN, TURN, TURN, TURN] }, NameRegistry.empty(), { filterUserId: JACOB.id }).text;
+    const many = compactPostLine({ ...SHARD, authors: [JACOB, TURN, TURN, TURN, TURN] }, { filterUserId: JACOB.id });
     expect(many).toContain(`— primary; coauthors "Alex Turner" (user_slug turntrout), "Alex Turner" (user_slug turntrout) +2 · post_id`);
   });
 
   it("shows AF with unknown karma, LW only, and keeps other flags but not front-page state", () => {
-    expect(compactPostLine({ ...SHARD, afKarma: null }, NameRegistry.empty()).text).toContain(" · ~27 comments · AF · tags");
-    expect(compactPostLine({ ...SHARD, af: false }, NameRegistry.empty()).text).toContain(" · ~27 comments · LW only · tags");
-    const flagged = compactPostLine({ ...SHARD, status: { ...FLAGS, frontpage: false, pinned: true, question: true, curatedDate: "2023-03-05T00:00:00.000Z" } }, NameRegistry.empty()).text;
+    expect(compactPostLine({ ...SHARD, afKarma: null })).toContain(" · ~27 comments · AF · tags");
+    expect(compactPostLine({ ...SHARD, af: false })).toContain(" · ~27 comments · LW only · tags");
+    const flagged = compactPostLine({ ...SHARD, status: { ...FLAGS, frontpage: false, pinned: true, question: true, curatedDate: "2023-03-05T00:00:00.000Z" } });
     expect(flagged).toContain("curated 2023-03-05 · question");
     for (const gone of ["frontpage", "not frontpaged", "pinned on front page", "https://", "AF comment"]) expect(flagged).not.toContain(gone);
-    expect(compactPostLine({ ...SHARD, status: { ...FLAGS, dialogue: true } }, NameRegistry.empty()).text).toContain(" · dialogue · ");
+    expect(compactPostLine({ ...SHARD, status: { ...FLAGS, dialogue: true } })).toContain(" · dialogue · ");
   });
 
   it("indents the snippet line under a custom prefix", () => {
-    const { text } = compactPostLine(SHARD, NameRegistry.empty(), { prefix: "  1. ", snippet: "a **hit**" });
+    const text = compactPostLine(SHARD, { prefix: "  1. ", snippet: "a **hit**" });
     expect(text.split("\n")[1]).toBe('    snippet: "a **hit**"');
   });
 
   it("prints newest listed comment or no comments yet after the flags, as postLine does", () => {
-    expect(compactPostLine(SHARD, NameRegistry.empty(), { newestListed: "2024-02-03T04:05:06.000Z" }).text).toContain(" · AF karma 42 · newest listed comment 2024-02-03 · tags");
-    expect(compactPostLine(SHARD, NameRegistry.empty(), { newestListed: null }).text).toContain(" · AF karma 42 · no comments yet · tags");
+    expect(compactPostLine(SHARD, { newestListed: "2024-02-03T04:05:06.000Z" })).toContain(" · AF karma 42 · newest listed comment 2024-02-03 · tags");
+    expect(compactPostLine(SHARD, { newestListed: null })).toContain(" · AF karma 42 · no comments yet · tags");
   });
 
   it("prints the links line", () => {

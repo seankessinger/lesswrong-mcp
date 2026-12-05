@@ -5,13 +5,12 @@
 // `resumesCut`, `CUT_ITEM_CHANGED`), minting a cursor, hand-off calls printed whole
 // (`list_posts {tag: "…", sort: "top", cursor: "c_…"}`), the position and `next:` texts, the date echo and the period
 // an empty template names, the two readers of a GraphQL answer's shape (`isRecord`, `rowsOf`), a search hit's id
-// (`searchHitId`), what a continuation resumes from (`resumedFrom`), and the names a Request line labels (`requestNames`).
+// (`searchHitId`) and what a continuation resumes from (`resumedFrom`).
 import { isEntityId, parseRef } from "../ids/parse";
 import { cachedResolution, readResolution, resolutionOps } from "../ids/resolve";
 import { checkCursorParams } from "../paging/cursor";
 import { renderPage } from "../render/layout";
 import { fmtInt, SHORT_PAGE_NOTE } from "../render/messages";
-import { NameRegistry, type Named } from "../render/names";
 import { clampNote, day, instant, isoMs } from "../text/dates";
 import type {
   CallContext, Consumed, CursorEntry, CursorState, DateRange, Footer, PageSpec, ParsedRef, Resolved, SearchHit, Services, ToolName, ToolOutput,
@@ -98,23 +97,6 @@ export async function resolveFilters(inputs: Partial<Record<FilterParam, string>
 
 /** A lens or summary given as `tag` filters by its page. */
 export const tagIdOf = (r: Resolved): string => (r.kind === "lens" || r.kind === "summary" ? r.pageId ?? r.id : r.id);
-
-/**
- * The registry of the names a Request line printed with a labelled id (spec §4), the seed for a page's items 1 and later:
- * each person, tag, post or sequence echoed as `"<name>" (<label> …)`; a lens or summary stands for its page, whose name
- * and ids the echo prints. Anything else (a comment, a collection) names no one here.
- */
-export function requestNames(...echoed: readonly (Resolved | undefined)[]): NameRegistry {
-  let names = NameRegistry.empty();
-  for (const r of echoed) {
-    if (r === undefined) continue;
-    const named: Named | undefined = r.kind === "user" || r.kind === "tag" || r.kind === "post" || r.kind === "sequence"
-      ? { kind: r.kind, id: r.id, name: r.name }
-      : (r.kind === "lens" || r.kind === "summary") && r.pageId !== undefined ? { kind: "tag", id: r.pageId, name: r.name } : undefined;
-    if (named !== undefined) names = names.introduce(named);
-  }
-  return names;
-}
 
 /** A `tag` filter as an empty template names it: `"<name>" (tag_slug …)`, or the lens or summary that stands for the page. */
 export function tagFilterText(r: Resolved): string {

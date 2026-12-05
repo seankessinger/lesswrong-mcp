@@ -31,7 +31,6 @@ import {
 import { FORUM_TEXT, P } from "../params/vocabulary";
 import { renderPage } from "../render/layout";
 import { DEPTH_HINT, emptyText, fmtInt, partialLine, postLinksLine } from "../render/messages";
-import { namedItems, type NameRegistry } from "../render/names";
 import { commentRefText, compactPostLine, counted, personText, postRefText, seqRefText, tagRefText, wikiEditPageText } from "../render/records";
 import { oneLine } from "../text/sanitize";
 import type {
@@ -40,7 +39,7 @@ import type {
   StreamState, ToolDef, ToolOutput, VisibleTagRef, WikiEditPage,
 } from "../types";
 import {
-  checkContinuation, givenArgs, isRecord, mint, nextText, openContinuation, positionText, reply, requestNames, resumedFrom, rowsOf, setting,
+  checkContinuation, givenArgs, isRecord, mint, nextText, openContinuation, positionText, reply, resumedFrom, rowsOf, setting,
 } from "./common";
 import { aliasData, cachedCollectionsListing, loadCollectionsListing, noPage } from "./loaders";
 import { inQuotes, SEP } from "../text/format";
@@ -207,8 +206,8 @@ async function tagSubject(input: string, ctx: CallContext, svc: Services): Promi
 /** One incoming list's page, whatever its kind: the printed items, the rows they came from and the state that continues after them. */
 interface Incoming {
   /**
-   * The printed items; `at` is the item's place among the page's rows (a hydrate can drop rows). `render` prints the item given
-   * the names its page has printed in full before it (a post is a compact record, spec §4); `post` marks a compact post record.
+   * The printed items; `at` is the item's place among the page's rows (a hydrate can drop rows); `post` marks a compact post
+   * record (spec §1).
    */
   items(hydrated: ReadonlyMap<string, RawPostCard>): InItem[];
   /** The posts of a `new` or `old` page, to hydrate with the outgoing links' request; none for the other lists. */
@@ -238,12 +237,12 @@ interface Incoming {
 }
 
 /** An incoming item: see `Incoming.items`. */
-interface InItem { render: (names: NameRegistry) => { text: string; names: NameRegistry }; at: number; post?: true }
+interface InItem { text: string; at: number; post?: true }
 
 /** A linking post as a compact record. */
 const postItem = (card: RawPostCard, at: number): InItem => {
   const rec = toPostRecord(card);
-  return { render: (names) => compactPostLine(rec, names), at, post: true };
+  return { text: compactPostLine(rec), at, post: true };
 };
 
 const POSTS_HEADING = (shown: number): string =>
@@ -392,7 +391,7 @@ async function incomingTag(subject: Subject, ask: Ask, start: StreamState | unde
   const page = listPage(set, start, ask.limit, (b) => b.id, () => 0);
   const first: ListState = start ?? { kind: "list", shown: 0, index: 0, fingerprint: fingerprint(set, () => 0) };
   return {
-    items: () => page.items.map((b, at) => ({ render: (names: NameRegistry) => ({ text: `• ${b.text}`, names }), at })),
+    items: () => page.items.map((b, at) => ({ text: `• ${b.text}`, at })),
     hydrate: [],
     rows: page.items.length,
     total: set.length,
@@ -856,10 +855,8 @@ async function linksPage(x: PageInput, maxTokens: number, ctx: CallContext, svc:
   const stopped = incoming?.stopped ?? outgoing.stopped;
 
   const inItems = incoming?.items(outgoing.hydrated) ?? [];
-  // The incoming items as printed, tag names once per page, people and titles always in full (spec §4): an incoming item is
-  // never resumed inside its text. The outgoing items (forum links named with their post_id) all come after them, so no
-  // compact record follows a title they print and they need not be seen.
-  const inTexts = namedItems(inItems, (item, names) => item.render(names), { firstFull: true, resumed: false, seed: requestNames(subject.resolved) });
+  // The incoming items as printed, every name in full (spec §4): an incoming item is never resumed inside its text.
+  const inTexts: PageItem[] = inItems.map((item) => ({ text: item.text }));
   // Where the outgoing part resumes: the stored place, moved past a block the edited text no longer reaches (as get_post's).
   const outStart = outgoing.outcome === "shown" ? sliceStart(outgoing.blocks.map((text) => ({ text })), start.outgoing.state).start : start.outgoing.state;
   const outItems = outgoing.outcome === "shown" ? outgoingItems(outgoing.blocks, outStart) : [];

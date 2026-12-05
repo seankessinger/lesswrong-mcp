@@ -8,7 +8,7 @@ import { estimateTokens } from "../../src/render/budget";
 import { createHarness, expectClean, type Harness } from "../support/harness";
 import { loadFamilies, type FixtureEntry } from "../support/fixtures";
 import { gqlEntry, longPostEntries, rawCommentRef, rawPostFull, rawUserRef } from "../support/builders";
-import { checkNamesOnce } from "../support/namesOnce";
+import { checkNamesFull } from "../support/namesFull";
 
 const FAMS = ["posts", "comments", "sequences", "users", "tags"] as const;
 const get = async (args: Record<string, unknown>, h = createHarness({ families: FAMS })) => ({ h, out: await h.call("get_post", args) });
@@ -165,7 +165,7 @@ describe("get_post", () => {
   it("the canonical sequence line's neighbour sequence prints its sequence_id, and the name check enforces it", async () => {
     const { out } = await get({ post: "pwLastPost0000001", include_body: false });
     expect(out.text).toContain('in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
-    expect(checkNamesOnce(out.text)).toEqual([]);
+    expect(checkNamesFull(out.text)).toEqual([]);
   });
   it("Q101 Q50.14 neighbours from the chapter list, across the collection boundary (request 3)", async () => {
     const { h, out } = await get({ post: "pwLastPost0000001", include_body: false });

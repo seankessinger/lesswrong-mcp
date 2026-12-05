@@ -6,11 +6,8 @@
 // and lens names), titles at 300 (posts, sequences), post and tag excerpts at 280 (a tag card's at its caller's cap: find's 100), sequence excerpts at 200, bios at 150,
 // snippets at 300. Block text (a comment body) is only
 // ever printed as a `> ` quote. Nothing here prints an id the caller did not hand in as a visible reference.
-// Names (spec §4): people and post and sequence titles always print in full (with their labelled id), every time. Name-once is
-// for tags only: the compact post line and the `…Shown` forms of the tag card (its parent) and sequence line take a
-// `NameRegistry`; a tag then prints in full once and by name after. The people and titles these forms print are registered
-// too, for collisions only. Without a registry, every name
-// prints in full. Masked people print their fixed wording and are never keyed.
+// Names (spec §4): people, tags and post and sequence titles always print in full (with their labelled id), every time.
+// Masked people print their fixed wording.
 // Pure: no I/O, never throws.
 import { CONFIG } from "../config";
 import { outlineText, type Heading, type MatchHit } from "../domain/markdown";
@@ -23,7 +20,6 @@ import type {
 } from "../types";
 import { estimateTokens, sliceText } from "./budget";
 import { FLAG, fmtInt, listCutMarker } from "./messages";
-import { NameRegistry, seenAll, shortable, type Named } from "./names";
 import { inQuotes, SEP } from "../text/format";
 
 const NEWLINE_CODE = 0x0a;
@@ -216,39 +212,6 @@ export interface CompactOpts {
   newestListed?: string | null;
 }
 
-/** A printed name that may ever print short: not empty, not cut, plain (`shortable`). */
-const keyable = (printed: string): boolean => printed !== "" && !printed.endsWith("…") && shortable(printed);
-
-/** A text and the registry after it: what a name-once renderer returns. */
-export type Shown = { text: string; names: NameRegistry };
-
-/**
- * `names` once `printed`, each a full labelled form some line printed (outside `mention`), are introduced, as `mention` would
- * introduce them: a name that is empty, cut or not plain is never registered.
- */
-export function introduceAll(names: NameRegistry, printed: Iterable<Named>): NameRegistry {
-  let r = names;
-  for (const n of printed) if (keyable(n.name)) r = r.introduce(n);
-  return r;
-}
-
-/**
- * An entity named inside a compact line: full labelled form on first mention (and registered), the quoted name alone after.
- * A name that prints empty or cut is never shortened and never registered.
- */
-function mention(names: NameRegistry, kind: Named["kind"], id: string, rawName: string, full: (name: string) => string, short: (name: string) => string): { text: string; names: NameRegistry } {
-  const printed = oneLine(rawName, CONFIG.render.caps.name);
-  if (!keyable(printed)) return { text: full(printed), names };
-  const n: Named = { kind, id, name: printed };
-  if (names.canShorten(n)) return { text: short(printed), names };
-  return { text: full(printed), names: names.introduce(n) };
-}
-
-/** A person always in full (`personText`, spec §4), registered for collisions; a masked person in its own words, never keyed. */
-export function personShown(p: Person, names: NameRegistry): Shown {
-  return { text: personText(p), names: introduceAll(names, personNames(p)) };
-}
-
 /** The post excerpt as its `> ` line prints it (capped, one line); empty when it has none or it prints empty, and then no line prints. */
 export function postExcerptText(r: PostRecord): string {
   return r.excerpt === undefined ? "" : oneLine(r.excerpt, CONFIG.render.excerptChars);
@@ -257,31 +220,23 @@ export function postExcerptText(r: PostRecord): string {
 /**
  * The post as one line for lists of many posts (spec §1): title, up to 3 authors and `+N`, post_id, date, karma with votes,
  * `~N comments`, AF field, status flags except front-page state and `pinned on front page`, the top 3 tags and `+N more`; then the optional
- * excerpt and snippet lines. The title (with post_id) and people print in full every time and count for collisions; tags in full once per page (`names`), short after; the returned
- * registry carries them on.
+ * excerpt and snippet lines. The title (with post_id), people and tags print in full every time (spec §4).
  */
-export function compactPostLine(r: PostRecord, names: NameRegistry, opts: CompactOpts = {}): { text: string; names: NameRegistry } {
+export function compactPostLine(r: PostRecord, opts: CompactOpts = {}): string {
   const prefix = opts.prefix ?? "• ";
   const indent = " ".repeat(/^ */.exec(prefix)![0].length + 2);
-  let reg = seenAll(names, postTitleNames(r));
   let head = `${prefix}${titleText(r.title)}`;
 
   const filtered = opts.filterUserId === undefined ? -1 : r.authors.findIndex((a) => a.kind === "user" && a.id === opts.filterUserId);
   if (filtered > 0) {
-    const primary = personShown(r.authors[0]!, reg);
-    reg = primary.names;
+    const primary = personText(r.authors[0]!);
     // The filtered person and the primary are accounted for; `+N` counts the rest, as the other branch does.
     const rest = r.authors.length - 2;
-    head += ` — ${FLAG.coauthorOf(primary.text)}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
+    head += ` — ${FLAG.coauthorOf(primary)}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
   } else if (!(filtered === 0 && r.authors.length === 1) && r.authors.length > 0) {
     // The filtered person as primary is left out of the list, which the `+N` still counts from the full record's first three.
     const listed = r.authors.slice(filtered === 0 ? 1 : 0, COMPACT_AUTHORS);
-    const shown: string[] = [];
-    for (const a of listed) {
-      const m = personShown(a, reg);
-      reg = m.names;
-      shown.push(m.text);
-    }
+    const shown = listed.map(personText);
     const rest = r.authors.length - COMPACT_AUTHORS;
     const list = `${shown.join(", ")}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
     head += ` — ${filtered === 0 ? FLAG.primaryWith(list) : list}`;
@@ -299,13 +254,10 @@ export function compactPostLine(r: PostRecord, names: NameRegistry, opts: Compac
   const pinned = opts.filterTagSlug === undefined ? undefined : r.tags.find((t) => t.tag.slug === opts.filterTagSlug);
   if (pinned !== undefined && !top.includes(pinned)) top[COMPACT_TAGS - 1] = pinned;
   if (top.length > 0) {
-    const shown: string[] = [];
-    for (const { tag, relevance } of top) {
+    const shown = top.map(({ tag, relevance }) => {
       const num = tag.slug === opts.filterTagSlug ? ` ${fmtInt(relevance)}` : "";
-      const m = mention(reg, "tag", tag.id, tag.name, (n) => `${inQuotes(n)}${num} (tag_slug ${tag.slug})`, (n) => `${inQuotes(n)}${num}`);
-      reg = m.names;
-      shown.push(m.text);
-    }
+      return `${nameText(tag.name)}${num} (tag_slug ${tag.slug})`;
+    });
     // The tags not shown are counted as the full record counts them (`tagsText`): `+N more`, never a bare `+N` after a relevance number.
     const rest = r.tags.length - top.length;
     facts.push(`tags ${shown.join(", ")}${rest > 0 ? ` +${fmtInt(rest)} more` : ""}`);
@@ -317,39 +269,7 @@ export function compactPostLine(r: PostRecord, names: NameRegistry, opts: Compac
     if (excerpt !== "") lines.push(`${indent}> ${excerpt}`);
   }
   if (opts.snippet !== undefined) lines.push(`${indent}${snippetText(opts.snippet)}`);
-  return { text: lines.join("\n"), names: reg };
-}
-
-// ---------- names printed in full outside compact records (spec §4: they count for collisions, `NameRegistry.seen`)
-
-/** The person as a full form prints them: none for a masked person. */
-export function personNames(p: Person): Named[] {
-  return p.kind === "user" ? [{ kind: "user", id: p.id, name: oneLine(p.name, CONFIG.render.caps.name) }] : [];
-}
-
-/** The tag (or wiki page) as `tagRefText` prints it. */
-export function tagNames(t: { id: string; name: string }): Named[] {
-  return [{ kind: "tag", id: t.id, name: oneLine(t.name, CONFIG.render.caps.name) }];
-}
-
-/** The post's title as a record prints it (with its post_id): never shortened, it counts for collisions. */
-export function postTitleNames(r: { id: string; title: string }): Named[] {
-  return [{ kind: "post", id: r.id, name: oneLine(r.title, CONFIG.render.caps.title) }];
-}
-
-/** The title, people and tags a full post record (`postLine`) prints with their labels: the title, every author, and the tags it lists. */
-export function postLineNames(r: PostRecord): Named[] {
-  return [...postTitleNames(r), ...r.authors.flatMap(personNames), ...r.tags.slice(0, TAGS_SHOWN).flatMap(({ tag }) => tagNames(tag))];
-}
-
-/** The people, title and wiki page a list-form comment header names in full: its author, its place's post or page and its parent's author. */
-export function commentNames(c: CommentRecord): Named[] {
-  return [
-    ...(c.placeholder === undefined ? personNames(c.author) : []),
-    ...(c.place?.kind === "post" ? postTitleNames(c.place.post) : []),
-    ...(c.place?.kind === "tag" ? tagNames(c.place.tag) : []),
-    ...(c.parent?.kind === "comment" ? personNames(c.parent.author) : []),
-  ];
+  return lines.join("\n");
 }
 
 // ---------- comments
@@ -611,49 +531,27 @@ export interface TagCardOpts {
 
 /** The tag card (its name at the name cap), its parent as a tag reference; `opts.excerpt` adds the `  > <excerpt>` line of the description. The post counter is the site's own and appears in cards only. */
 export function tagCard(t: TagRecord, opts: TagCardOpts = {}): string {
-  return tagCardShown(t, NameRegistry.empty(), opts).text;
-}
-
-/**
- * `tagCard`, names once per page (`names`): the card's own name is printed with its labels and counts for collisions (`seen`); its
- * parent prints in full once and by name after (an admin-only parent always in full, with its flag).
- */
-export function tagCardShown(t: TagRecord, names: NameRegistry, opts: TagCardOpts = {}): Shown {
-  let reg = names.seen({ kind: "tag", id: t.id, name: oneLine(t.name, CONFIG.render.caps.name) });
   const facts = [
     nameText(t.name), `tag_slug ${t.slug}`, `tag_id ${t.id}`, `page type: ${t.pageType}`,
     ...(t.adminOnly ? [FLAG.ADMIN_ONLY_PAGE] : []), `~${counted(t.postCount, "tagged post")} ${SITE_COUNTER}`,
   ];
-  const p = t.parent;
-  if (p !== undefined) {
-    const parent = p.adminOnly
-      ? { text: tagRefText(p), names: seenAll(reg, tagNames(p)) }
-      : mention(reg, "tag", p.id, p.name, (n) => `${inQuotes(n)} (tag_slug ${p.slug})`, inQuotes);
-    reg = parent.names;
-    facts.push(`parent: ${parent.text}`);
-  }
+  if (t.parent !== undefined) facts.push(`parent: ${tagRefText(t.parent)}`);
   const lines = [`• ${facts.join(SEP)}`];
   const excerpt = opts.excerpt ? oneLine(t.excerpt, opts.excerptChars ?? CONFIG.render.excerptChars) : "";
   if (excerpt !== "") lines.push(`  > ${excerpt}`);
-  return { text: lines.join("\n"), names: reg };
+  return lines.join("\n");
 }
 
 /** `"<title>" — <author> · sequence_id … · ~N posts (site counter) · created <date> · [collection_slug …] · AF | LW only[ · not in the site's sequence lists]`, then the description excerpt. */
 export function sequenceLine(s: SequenceRecord): string {
-  return sequenceLineShown(s, NameRegistry.empty()).text;
-}
-
-/** `sequenceLine` with a registry (`names`): the title and author always print in full (spec §4) and are registered, for collisions. */
-export function sequenceLineShown(s: SequenceRecord, names: NameRegistry): Shown {
-  const author = personShown(s.author, names.seen({ kind: "sequence", id: s.id, name: oneLine(s.title, CONFIG.render.caps.title) }));
-  const facts = [author.text, `sequence_id ${s.id}`, `~${counted(s.postsCount, "post")} ${SITE_COUNTER}`, `created ${day(s.createdAt)}`];
+  const facts = [personText(s.author), `sequence_id ${s.id}`, `~${counted(s.postsCount, "post")} ${SITE_COUNTER}`, `created ${day(s.createdAt)}`];
   if (s.collectionSlug) facts.push(`collection_slug ${oneLine(s.collectionSlug, CONFIG.render.caps.name)}`);
   facts.push(afWord(s.af));
   if (s.hiddenFromLists) facts.push(FLAG.HIDDEN_SEQUENCE);
   const lines = [`• ${titleText(s.title)} — ${facts.join(SEP)}`];
   const excerpt = oneLine(s.excerpt, CONFIG.render.sequenceExcerptChars);
   if (excerpt !== "") lines.push(`  > ${excerpt}`);
-  return { text: lines.join("\n"), names: author.names };
+  return lines.join("\n");
 }
 
 /**

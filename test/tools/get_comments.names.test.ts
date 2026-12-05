@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { GOLDEN } from "../support/goldenCases";
 import { createHarness, expectClean } from "../support/harness";
-import { checkNamesOnce } from "../support/namesOnce";
+import { checkNamesFull } from "../support/namesFull";
 import { forestEntries, gqlEntry, rawCommentTree, rawUserRef, smallAgiRuinForest } from "../support/builders";
 import type { FixtureEntry } from "../support/fixtures";
 
@@ -14,7 +14,7 @@ const AGI = "uMQ3cqWDPHhjtiesc";
 const GLM = "R5g8YT25G9DXJJ48n";
 const cursorOf = (text: string) => /cursor "(c_[A-Za-z0-9_-]{22})"/.exec(text)?.[1];
 
-const failures = checkNamesOnce;
+const failures = checkNamesFull;
 
 async function walk(h: ReturnType<typeof H>, args: Record<string, unknown>): Promise<string[]> {
   const size = args.max_tokens === undefined ? {} : { max_tokens: args.max_tokens };

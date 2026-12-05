@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { findSearchSpecs, largerLimitReadsMore, minimalCandLine } from "../../src/tools/find";
-import { NameRegistry } from "../../src/render/names";
 import { findHydrateOps } from "../../src/forum/templates/find";
 import { documentFor } from "../../src/forum/templates/op";
 import { buildSearch, estimateBytes } from "../../src/forum/search";
@@ -13,7 +12,7 @@ import {
 } from "../support/builders";
 import { gqlTexts, printedCursor } from "../support/requests";
 import { loadFamilies, type FixtureEntry } from "../support/fixtures";
-import { checkNamesOnce } from "../support/namesOnce";
+import { checkNamesFull } from "../support/namesFull";
 import { fiveTitlesBestMatch } from "../support/tokenFixtures";
 import { GOLDEN } from "../support/goldenCases";
 
@@ -1024,7 +1023,7 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     for (const l of minimalLines) expect(l, l).toMatch(/ · (?:AF|LW only)(?: \(|$)/);
     // One links line for the records that print no URL; the tags are labelled once, by the first full record; the person every time.
     expect(out.split("\n").filter((l) => l.startsWith("Post links: "))).toHaveLength(1);
-    expect(checkNamesOnce(out)).toEqual([]);
+    expect(checkNamesFull(out)).toEqual([]);
     // Every candidate names the person with their label (spec §4: people always print in full): 5 items × 10 candidates.
     expect(out.match(/\(user_slug tc-writer-1\)/g)).toHaveLength(50);
     expect(out.match(/"Writer One"/g)).toHaveLength(50);
@@ -1045,7 +1044,7 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     const out = (await h.call("find", { items: [{ kind: "post", query: "Lantern notes" }] })).text;
     expect(out).not.toContain("★");
     expect(candidates(out, 1).map(formOf)).toEqual(Array(9).fill("compact"));
-    expect(checkNamesOnce(out)).toEqual([]);
+    expect(checkNamesFull(out)).toEqual([]);
   });
 
   it("a continuation prints each candidate in the form page 1 stored for it", async () => {
@@ -1065,7 +1064,7 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     expect(pages.length).toBeGreaterThan(1);
     const formById = new Map<string, string>();
     for (const page of pages) {
-      expect(checkNamesOnce(page)).toEqual([]);
+      expect(checkNamesFull(page)).toEqual([]);
       for (let n = 1; n <= 5; n++) {
         if (!page.split("\n").some((l) => l.startsWith(`Item ${n} ·`))) continue;
         for (const block of candidates(page, n)) formById.set(/post_id (tcFind\dPost\d{6})/.exec(block)![1]!, formOf(block));
@@ -1082,10 +1081,10 @@ describe("find: the best match in full, three runners-up compact, the rest minim
       const h = createHarness({ families: c.families, extra: c.extra?.() });
       for (const max of [2000, 2600, 15000]) {
         let out = (await h.call("find", { ...c.args, max_tokens: max })).text;
-        expect(checkNamesOnce(out), `${c.name} at ${max}`).toEqual([]);
+        expect(checkNamesFull(out), `${c.name} at ${max}`).toEqual([]);
         for (let k = 0; k < 10 && printedCursor(out) !== undefined; k++) {
           out = (await h.call("find", { cursor: printedCursor(out), max_tokens: max })).text;
-          expect(checkNamesOnce(out), `${c.name} at ${max}, page ${k + 2}`).toEqual([]);
+          expect(checkNamesFull(out), `${c.name} at ${max}, page ${k + 2}`).toEqual([]);
         }
       }
     }
@@ -1110,11 +1109,12 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     for (let n = 1; n <= 5; n++) {
       expect(out).toContain(`Item ${n} · post "Lantern notes volume ${n}" · unmarked rows: "${CONTAINS}"\n  1. ★ best match (exact title) — `);
       const rows = candidates(out, n);
-      for (const row of rows.slice(1)) expect(row, row).not.toMatch(/\([^)]*\)$/);
+      // A row's reason is its last parenthesis; a compact row's last tag ends in its own `(tag_slug …)`, which is no reason.
+      for (const row of rows.slice(1)) expect(row, row).not.toMatch(/\((?!tag_slug )[^)]*\)$/);
     }
     expect(out.split(`(${CONTAINS})`)).toHaveLength(1);
     expect(out).toContain('  5. "Lantern notes volume 1, a reply 4" · post_id tcFind1Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-01-14 · LW only\n');
-    expect(out).toContain('  2. "Lantern notes volume 1, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind1Post000001 · 2024-01-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"\n');
+    expect(out).toContain('  2. "Lantern notes volume 1, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind1Post000001 · 2024-01-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)\n');
   });
 
   it("an item whose runners-up share no reason 3 times is unchanged, and does not take an earlier item's", async () => {
@@ -1128,14 +1128,14 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     expect(out).not.toMatch(/Item 2 · [^\n]*unmarked/);
     const two = candidates(out, 2);
     expect(two[0]).toContain("★ best match (exact title) — ");
-    expect(two.slice(1).map((b) => /\(([^()]*)\)$/.exec(b)?.[1])).toEqual([CONTAINS, CONTAINS, "search", "search"]);
+    expect(two.slice(1).map((b) => /\((?!tag_slug )([^()]*)\)$/.exec(b)?.[1])).toEqual([CONTAINS, CONTAINS, "search", "search"]);
   });
 
   it("two reasons shared equally by 3 or more runners-up: the one listed first is stated on the header", async () => {
     const h = mixed([{ query: "Lantern notes volume 1", ids: [id(1, 0), id(2, 1), id(1, 1), id(1, 2), id(2, 2), id(1, 3), id(2, 3)] }]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "Lantern notes volume 1" }] })).text;
     expect(out).toContain('Item 1 · post "Lantern notes volume 1" · unmarked rows: "search"\n');
-    const reasons = candidates(out, 1).slice(1).map((b) => /\(([^()]*)\)$/.exec(b)?.[1]);
+    const reasons = candidates(out, 1).slice(1).map((b) => /\((?!tag_slug )([^()]*)\)$/.exec(b)?.[1]);
     expect(reasons.filter((r) => r === CONTAINS)).toHaveLength(3);
     expect(reasons.filter((r) => r === undefined)).toHaveLength(3);
   });
@@ -1160,9 +1160,9 @@ describe("find: the best match in full, three runners-up compact, the rest minim
   it("a minimal line of a post with 3 authors names the first and counts the other 2", () => {
     const co = (n: number) => rawUserRef({ _id: `tcCoauthor${String(n).padStart(7, "0")}`, slug: `co-${n}`, displayName: `Co ${n}` });
     const doc = rawPostCard({ _id: "tcMinimalPost0001", title: "Three hands", af: false, postedAt: "2024-05-06T00:00:00.000Z", coauthors: [co(1), co(2)] });
-    const { text } = minimalCandLine({ kind: "post", doc }, NameRegistry.empty());
+    const text = minimalCandLine({ kind: "post", doc });
     expect(text).toMatch(/^"Three hands" · post_id tcMinimalPost0001 · "[^"]+" \(user_slug [^)]+\) \+2 · 2024-05-06 · LW only$/);
-    const solo = minimalCandLine({ kind: "post", doc: { ...doc, coauthors: [] } }, NameRegistry.empty()).text;
+    const solo = minimalCandLine({ kind: "post", doc: { ...doc, coauthors: [] } });
     expect(solo).not.toContain("+");
   });
 });

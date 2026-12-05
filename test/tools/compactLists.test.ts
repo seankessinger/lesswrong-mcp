@@ -1,12 +1,11 @@
-// test/tools/compactLists.test.ts — the list tools print compact post records (spec §1) with names once per page (spec §4).
-// Over every golden case of these tools: each page passes `checkNamesOnce` (people and titles always in full, tags in full before any short
-// mention); a page with a compact post record prints the `Post links:` line exactly once (none without); and the labelled ids of a
-// page are a subset of the ids the same call prints when its records are full (`renderFullRecords`): name-once only removes
-// labels, it never adds an id.
+// test/tools/compactLists.test.ts — the list tools print compact post records (spec §1), every name in full (spec §4).
+// Over every golden case of these tools: each page passes `checkNamesFull` (people, titles and tags always with their labels); a
+// page with a compact post record prints the `Post links:` line exactly once (none without); and the labelled ids of a page are a
+// subset of the ids the same call prints when its records are full (`renderFullRecords`): a compact record never adds an id.
 import { describe, expect, it, vi } from "vitest";
 import { GOLDEN } from "../support/goldenCases";
 import { createHarness, expectClean } from "../support/harness";
-import { checkNamesOnce } from "../support/namesOnce";
+import { checkNamesFull } from "../support/namesFull";
 import { renderFullRecords } from "../support/renderFullRecords";
 import { postLinksLine } from "../../src/render/messages";
 import { CAVEAT } from "../../src/render/messages";
@@ -46,17 +45,17 @@ describe("compact post records in the list tools", () => {
   });
 
   for (const c of CASES) {
-    it(`${c.name}: every page names each person and title in full and each tag in full before any short mention, and prints Post links once when it lists posts`, async () => {
+    it(`${c.name}: every page names each person, title and tag in full, and prints Post links once when it lists posts`, async () => {
       for (const page of await pages(c)) {
-        expect(checkNamesOnce(page), page).toEqual([]);
+        expect(checkNamesFull(page), page).toEqual([]);
         const links = page.split("\n").filter((l) => l === LINKS).length;
         expect(links, page).toBe(COMPACT.test(own(page)) ? 1 : 0);
       }
     });
 
-    it(`${c.name}: small pages also name each person in full and each tag in full first`, async () => {
+    it(`${c.name}: small pages also name each person, title and tag in full`, async () => {
       for (const max of [2000, 2600]) {
-        for (const page of await pages(c, { ...c.args, max_tokens: max })) expect(checkNamesOnce(page), page).toEqual([]);
+        for (const page of await pages(c, { ...c.args, max_tokens: max })) expect(checkNamesFull(page), page).toEqual([]);
       }
     });
 
@@ -71,8 +70,8 @@ describe("compact post records in the list tools", () => {
   it("the post echo labels its author, so the check needs no exemption", async () => {
     const [page] = await pages(CASES.find((c) => c.name === "search empty post filter")!);
     expect(page).toMatch(/post → "AGI Ruin: A List of Lethalities" \(post_id uMQ3cqWDPHhjtiesc\) by "Eliezer Yudkowsky" \(user_slug [^)]+\)/);
-    expect(checkNamesOnce(page!)).toEqual([]);
-    expect(checkNamesOnce(`${page}\n• "T" — "Eliezer Yudkowsky" · post_id X · 2024-01-01`)).toEqual(['person "Eliezer Yudkowsky" printed without its label']);
+    expect(checkNamesFull(page!)).toEqual([]);
+    expect(checkNamesFull(`${page}\n• "T" — "Eliezer Yudkowsky" · post_id X · 2024-01-01`)).toEqual(['person "Eliezer Yudkowsky" printed without its label']);
   });
 
   it("the full-record switch renders postLine records (the subset test compares against full forms)", async () => {
@@ -96,9 +95,9 @@ describe("compact post records in the list tools", () => {
     const h = createHarness({ families: ["posts", "lists", "users", "tags"], extra });
     const out = (await h.call("list_posts", { tag: "interpretability-ml-and-ai" })).text;
     expect(out).toContain(`tags "Alpha" (tag_slug alpha), "Beta" (tag_slug beta), "Interpretability (ML & AI)" 2 (tag_slug interpretability-ml-and-ai) +1 more\n`);
-    expect(out).toContain(`tags "Alpha", "Beta", "Interpretability (ML & AI)" 2 (tag_slug interpretability-ml-and-ai) +1 more\n`);
+    expect(out.split(`tags "Alpha" (tag_slug alpha), "Beta" (tag_slug beta), "Interpretability (ML & AI)" 2 (tag_slug interpretability-ml-and-ai) +1 more\n`)).toHaveLength(3);
     expect(out).not.toContain("Gamma");
-    expect(checkNamesOnce(out)).toEqual([]);
+    expect(checkNamesFull(out)).toEqual([]);
   });
 
   it("get_user: every section prints the person in full, a later one too", async () => {
@@ -112,7 +111,7 @@ describe("compact post records in the list tools", () => {
     expect(out).toContain(`• "Top one" — ${full} · post_id sampleTopPost0001`);
     expect(out).toContain(`• "Top two" — ${full} · post_id sampleTopPost0002`);
     expect(out.split("\n").filter((l) => l === LINKS)).toHaveLength(1);
-    expect(checkNamesOnce(out)).toEqual([]);
+    expect(checkNamesFull(out)).toEqual([]);
   });
 
   // Review Focus 4: the compact record shows neither front-page state nor AF karma on an all-LW, all-frontpaged page.
@@ -132,14 +131,13 @@ describe("compact post records in the list tools", () => {
   });
 });
 
-// Spec §4: a short form is allowed only while no other id in the same reply has printed the same name. Names printed in full
-// outside compact records (head lines, fixed items) count for that too: two ids sharing a name both print in full.
-describe("names printed outside compact records count for collisions", () => {
+// Spec §4: two ids sharing a name both print in full, with their labels, wherever they print.
+describe("two ids of the same name both print in full", () => {
   const ann1 = rawUserRef({ _id: "annOneUser0000001", slug: "ann-one", displayName: "Ann", deleted: false, deleteContent: false });
   const ann2 = rawUserRef({ _id: "annTwoUser0000001", slug: "ann-two", displayName: "Ann", deleted: false, deleteContent: false });
   const ANN2 = '"Ann" (user_slug ann-two)';
 
-  it("get_sequence: the header's author blocks the short form of another author of the same name", async () => {
+  it("get_sequence: the header's author and another author of the same name in the posts", async () => {
     const seq = "annSequence000001";
     const post = (id: string) => rawPostCard({ _id: id, title: `Title ${id}`, slug: id.toLowerCase(), af: false, user: ann2, userId: ann2._id });
     const chapters = [{ _id: "annChapter000001", title: null, subtitle: null, number: 1, posts: [post("annSeqPost0000001"), post("annSeqPost0000002")] }];
@@ -155,10 +153,10 @@ describe("names printed outside compact records count for collisions", () => {
     expect(out).toContain('"Ann" (user_slug ann-one)');
     expect(out).toContain(`"Title annSeqPost0000001" — ${ANN2} · post_id annSeqPost0000001`);
     expect(out).toContain(`"Title annSeqPost0000002" — ${ANN2} · post_id annSeqPost0000002`);
-    expect(checkNamesOnce(out)).toEqual([]);
+    expect(checkNamesFull(out)).toEqual([]);
   });
 
-  it("get_tag: the parent tag in the head blocks the short form of another tag of the same name", async () => {
+  it("get_tag: the parent tag in the head and another tag of the same name in the posts", async () => {
     const INTERP = "56yXXrcxRjrQs6z9R";
     const other = rawTagRef({ _id: "otherAiTag0000001", name: "AI", slug: "ai-other" });
     const rows = ["tagHeadPost000001", "tagHeadPost000002"].map((id) => rawPostCard({ _id: id, title: `Title ${id}`, slug: id.toLowerCase(), af: false,
@@ -169,10 +167,10 @@ describe("names printed outside compact records count for collisions", () => {
     expect(out).toContain('post_id tagHeadPost000001');
     expect(out).toContain('post_id tagHeadPost000002');
     expect(out.match(/"AI" \(tag_slug ai-other\)/g)).toHaveLength(2);
-    expect(checkNamesOnce(out)).toEqual([]);
+    expect(checkNamesFull(out)).toEqual([]);
   });
 
-  it("get_feed recent_discussion: a comment's author anywhere on the page blocks the short form of another person of the same name", async () => {
+  it("get_feed recent_discussion: a comment's author and a post author of the same name", async () => {
     const C1 = "2026-10-21T00:00:00.000Z";
     const item = (id: string, commenter: typeof ann1) => ({
       type: "postCommented", shortformCommented: null, tagDiscussed: null, tagRevised: null,
@@ -188,6 +186,6 @@ describe("names printed outside compact records count for collisions", () => {
     const out = (await h.call("get_feed", { feed: "recent_discussion", limit: 3 })).text;
     expect(out).toContain('"Ann" (user_slug ann-one)');
     for (const id of ["rdAnnPost00000001", "rdAnnPost00000002", "rdAnnPost00000003"]) expect(out).toContain(`"Title ${id}" — ${ANN2} · post_id ${id}`);
-    expect(checkNamesOnce(out)).toEqual([]);
+    expect(checkNamesFull(out)).toEqual([]);
   });
 });

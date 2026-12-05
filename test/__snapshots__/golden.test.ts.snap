@@ -98,7 +98,7 @@ Item 1 · post "AGI Ruin: A List of Lethalities"
      post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF (AF karma 156, ~145 AF comments) · curated 2022-06-07 · frontpage · Best of LessWrong 2022 (ai safety, #1 of the year)
      https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities
      tags (relevance): "AI Risk" 25 (tag_slug ai-risk) · "AI" 9 (tag_slug ai)
-  2. "Reevaluating 'AGI Ruin: A List of Lethalities' in 2026" — "Reeval Author" (user_slug reeval-author) · post_id reevalAgiRuin0001 · 2026-03-02 · karma 85 (40 votes) · ~12 comments · LW only · tags "AI Risk" (search; title contains the query)
+  2. "Reevaluating 'AGI Ruin: A List of Lethalities' in 2026" — "Reeval Author" (user_slug reeval-author) · post_id reevalAgiRuin0001 · 2026-03-02 · karma 85 (40 votes) · ~12 comments · LW only · tags "AI Risk" (tag_slug ai-risk) (search; title contains the query)
 Item 2 · user "Paul Christiano" (commenters of post_id uMQ3cqWDPHhjtiesc first)
   1. ★ best match (commented on this post 3 times) — "paulfchristiano" · user_slug paulfchristiano · user_id paulfchristianoId · karma 30,100 · AF karma 2,900 · AF member · member since 2011-01-01 · ~230 posts · ~2,100 comments
      > bio: A bio.
@@ -120,9 +120,9 @@ Item 1 · post "Lantern notes volume 1" · unmarked rows: "search; title contain
      post_id tcFind1Post000000 · 2024-01-10 · karma 100 (612 votes) · ~717 comments · LW only · frontpage
      https://www.lesswrong.com/posts/tcFind1Post000000/lantern-notes-volume-1
      tags (relevance): "Tc Topic 1" 2 (tag_slug tc-topic-1) · "Tc Topic 2" 2 (tag_slug tc-topic-2)
-  2. "Lantern notes volume 1, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind1Post000001 · 2024-01-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
-  3. "Lantern notes volume 1, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind1Post000002 · 2024-01-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
-  4. "Lantern notes volume 1, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind1Post000003 · 2024-01-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+  2. "Lantern notes volume 1, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind1Post000001 · 2024-01-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
+  3. "Lantern notes volume 1, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind1Post000002 · 2024-01-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
+  4. "Lantern notes volume 1, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind1Post000003 · 2024-01-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   5. "Lantern notes volume 1, a reply 4" · post_id tcFind1Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-01-14 · LW only
   6. "Lantern notes volume 1, a reply 5" · post_id tcFind1Post000005 · "Writer One" (user_slug tc-writer-1) · 2024-01-15 · LW only
   7. "Lantern notes volume 1, a reply 6" · post_id tcFind1Post000006 · "Writer One" (user_slug tc-writer-1) · 2024-01-16 · LW only
@@ -134,9 +134,9 @@ Item 2 · post "Lantern notes volume 2" · unmarked rows: "search; title contain
      post_id tcFind2Post000000 · 2024-02-10 · karma 100 (612 votes) · ~717 comments · LW only · frontpage
      https://www.lesswrong.com/posts/tcFind2Post000000/lantern-notes-volume-2
      tags (relevance): "Tc Topic 1" 2 (tag_slug tc-topic-1) · "Tc Topic 2" 2 (tag_slug tc-topic-2)
-  2. "Lantern notes volume 2, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind2Post000001 · 2024-02-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
-  3. "Lantern notes volume 2, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind2Post000002 · 2024-02-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
-  4. "Lantern notes volume 2, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind2Post000003 · 2024-02-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+  2. "Lantern notes volume 2, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind2Post000001 · 2024-02-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
+  3. "Lantern notes volume 2, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind2Post000002 · 2024-02-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
+  4. "Lantern notes volume 2, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind2Post000003 · 2024-02-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   5. "Lantern notes volume 2, a reply 4" · post_id tcFind2Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-02-14 · LW only
   6. "Lantern notes volume 2, a reply 5" · post_id tcFind2Post000005 · "Writer One" (user_slug tc-writer-1) · 2024-02-15 · LW only
   7. "Lantern notes volume 2, a reply 6" · post_id tcFind2Post000006 · "Writer One" (user_slug tc-writer-1) · 2024-02-16 · LW only
@@ -148,9 +148,9 @@ Item 3 · post "Lantern notes volume 3" · unmarked rows: "search; title contain
      post_id tcFind3Post000000 · 2024-03-10 · karma 100 (612 votes) · ~717 comments · LW only · frontpage
      https://www.lesswrong.com/posts/tcFind3Post000000/lantern-notes-volume-3
      tags (relevance): "Tc Topic 1" 2 (tag_slug tc-topic-1) · "Tc Topic 2" 2 (tag_slug tc-topic-2)
-  2. "Lantern notes volume 3, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind3Post000001 · 2024-03-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
-  3. "Lantern notes volume 3, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind3Post000002 · 2024-03-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
-  4. "Lantern notes volume 3, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind3Post000003 · 2024-03-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+  2. "Lantern notes volume 3, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind3Post000001 · 2024-03-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
+  3. "Lantern notes volume 3, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind3Post000002 · 2024-03-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
+  4. "Lantern notes volume 3, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind3Post000003 · 2024-03-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   5. "Lantern notes volume 3, a reply 4" · post_id tcFind3Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-03-14 · LW only
   6. "Lantern notes volume 3, a reply 5" · post_id tcFind3Post000005 · "Writer One" (user_slug tc-writer-1) · 2024-03-15 · LW only
   7. "Lantern notes volume 3, a reply 6" · post_id tcFind3Post000006 · "Writer One" (user_slug tc-writer-1) · 2024-03-16 · LW only
@@ -162,9 +162,9 @@ Item 4 · post "Lantern notes volume 4" · unmarked rows: "search; title contain
      post_id tcFind4Post000000 · 2024-04-10 · karma 100 (612 votes) · ~717 comments · LW only · frontpage
      https://www.lesswrong.com/posts/tcFind4Post000000/lantern-notes-volume-4
      tags (relevance): "Tc Topic 1" 2 (tag_slug tc-topic-1) · "Tc Topic 2" 2 (tag_slug tc-topic-2)
-  2. "Lantern notes volume 4, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind4Post000001 · 2024-04-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
-  3. "Lantern notes volume 4, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind4Post000002 · 2024-04-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
-  4. "Lantern notes volume 4, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind4Post000003 · 2024-04-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+  2. "Lantern notes volume 4, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind4Post000001 · 2024-04-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
+  3. "Lantern notes volume 4, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind4Post000002 · 2024-04-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
+  4. "Lantern notes volume 4, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind4Post000003 · 2024-04-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   5. "Lantern notes volume 4, a reply 4" · post_id tcFind4Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-04-14 · LW only
   6. "Lantern notes volume 4, a reply 5" · post_id tcFind4Post000005 · "Writer One" (user_slug tc-writer-1) · 2024-04-15 · LW only
   7. "Lantern notes volume 4, a reply 6" · post_id tcFind4Post000006 · "Writer One" (user_slug tc-writer-1) · 2024-04-16 · LW only
@@ -176,9 +176,9 @@ Item 5 · post "Lantern notes volume 5" · unmarked rows: "search; title contain
      post_id tcFind5Post000000 · 2024-05-10 · karma 100 (612 votes) · ~717 comments · LW only · frontpage
      https://www.lesswrong.com/posts/tcFind5Post000000/lantern-notes-volume-5
      tags (relevance): "Tc Topic 1" 2 (tag_slug tc-topic-1) · "Tc Topic 2" 2 (tag_slug tc-topic-2)
-  2. "Lantern notes volume 5, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind5Post000001 · 2024-05-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
-  3. "Lantern notes volume 5, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind5Post000002 · 2024-05-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
-  4. "Lantern notes volume 5, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind5Post000003 · 2024-05-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+  2. "Lantern notes volume 5, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind5Post000001 · 2024-05-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
+  3. "Lantern notes volume 5, a reply 2" — "Writer One" (user_slug tc-writer-1) · post_id tcFind5Post000002 · 2024-05-12 · karma 98 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
+  4. "Lantern notes volume 5, a reply 3" — "Writer One" (user_slug tc-writer-1) · post_id tcFind5Post000003 · 2024-05-13 · karma 97 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   5. "Lantern notes volume 5, a reply 4" · post_id tcFind5Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-05-14 · LW only
   6. "Lantern notes volume 5, a reply 5" · post_id tcFind5Post000005 · "Writer One" (user_slug tc-writer-1) · 2024-05-15 · LW only
   7. "Lantern notes volume 5, a reply 6" · post_id tcFind5Post000006 · "Writer One" (user_slug tc-writer-1) · 2024-05-16 · LW only
@@ -814,7 +814,7 @@ Notes: Approximates a first-time logged-out visitor's home page: the site shows 
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "Open Thread: Autumn 2026" — "Open Thread Host" (user_slug open-thread-host) · post_id openThreadPost001 · 2026-10-01 · karma 14 (9 votes) · ~64 comments · LW only
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
-• "GLM-5.3 Sometimes Considers How Train-Time Actions Shape Future Behavior" — "GLM Post Author" (user_slug glm-post-author) · post_id R5g8YT25G9DXJJ48n · 2026-09-30 · karma 142 (61 votes) · ~27 comments · LW only · curated 2026-10-02 · tags "AI"
+• "GLM-5.3 Sometimes Considers How Train-Time Actions Shape Future Behavior" — "GLM Post Author" (user_slug glm-post-author) · post_id R5g8YT25G9DXJJ48n · 2026-09-30 · karma 142 (61 votes) · ~27 comments · LW only · curated 2026-10-02 · tags "AI" (tag_slug ai)
 More available: call get_feed with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: items 4–6). Order can shift between pages as votes arrive.",
 }
 `;
@@ -2260,10 +2260,10 @@ An invented sequence.
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Chapter 1
 1. "Chapter 1 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000001 · 2023-03-01 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 3" (tag_slug tc-topic-3)
-2. "Chapter 2 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000002 · 2023-03-02 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 3"
-3. "Chapter 3 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000003 · 2023-03-03 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 3"
-4. "Chapter 4 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000004 · 2023-03-04 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 3"
-5. "Chapter 5 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000005 · 2023-03-05 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 3"
+2. "Chapter 2 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000002 · 2023-03-02 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 3" (tag_slug tc-topic-3)
+3. "Chapter 3 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000003 · 2023-03-03 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 3" (tag_slug tc-topic-3)
+4. "Chapter 4 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000004 · 2023-03-04 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 3" (tag_slug tc-topic-3)
+5. "Chapter 5 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000005 · 2023-03-05 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 3" (tag_slug tc-topic-3)
 End of results.",
 }
 `;
@@ -3586,23 +3586,23 @@ Notes: ~ marks the site's own counters, which can differ from what is listed. Ev
 Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "Invented essay number 1 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000001 · 2024-05-20 · karma 40 (20 votes) · ~5 comments · AF karma 12 · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 4" (tag_slug tc-topic-4) +1 more
   > An invented excerpt for essay 1: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 2 on lantern repair" — "Writer Two" (user_slug tc-writer-2) · post_id tcTenPosts0000002 · 2024-05-19 · karma 47 (23 votes) · ~7 comments · LW only · tags "Tc Topic 2", "Tc Topic 3" (tag_slug tc-topic-3), "Tc Topic 5" (tag_slug tc-topic-5)
+• "Invented essay number 2 on lantern repair" — "Writer Two" (user_slug tc-writer-2) · post_id tcTenPosts0000002 · 2024-05-19 · karma 47 (23 votes) · ~7 comments · LW only · tags "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 3" (tag_slug tc-topic-3), "Tc Topic 5" (tag_slug tc-topic-5)
   > An invented excerpt for essay 2: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 3 on lantern repair" — "Writer Three" (user_slug tc-writer-3), "Writer Four" (user_slug tc-writer-4) · post_id tcTenPosts0000003 · 2024-05-18 · karma 54 (26 votes) · ~9 comments · LW only · tags "Tc Topic 3", "Tc Topic 4", "Tc Topic 6" (tag_slug tc-topic-6) +1 more
+• "Invented essay number 3 on lantern repair" — "Writer Three" (user_slug tc-writer-3), "Writer Four" (user_slug tc-writer-4) · post_id tcTenPosts0000003 · 2024-05-18 · karma 54 (26 votes) · ~9 comments · LW only · tags "Tc Topic 3" (tag_slug tc-topic-3), "Tc Topic 4" (tag_slug tc-topic-4), "Tc Topic 6" (tag_slug tc-topic-6) +1 more
   > An invented excerpt for essay 3: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 4 on lantern repair" — "Writer Four" (user_slug tc-writer-4) · post_id tcTenPosts0000004 · 2024-05-17 · karma 61 (29 votes) · ~11 comments · AF karma 15 · tags "Tc Topic 4", "Tc Topic 5", "Tc Topic 1"
+• "Invented essay number 4 on lantern repair" — "Writer Four" (user_slug tc-writer-4) · post_id tcTenPosts0000004 · 2024-05-17 · karma 61 (29 votes) · ~11 comments · AF karma 15 · tags "Tc Topic 4" (tag_slug tc-topic-4), "Tc Topic 5" (tag_slug tc-topic-5), "Tc Topic 1" (tag_slug tc-topic-1)
   > An invented excerpt for essay 4: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 5 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000005 · 2024-05-16 · karma 68 (32 votes) · ~13 comments · LW only · tags "Tc Topic 5", "Tc Topic 6", "Tc Topic 2" +1 more
+• "Invented essay number 5 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000005 · 2024-05-16 · karma 68 (32 votes) · ~13 comments · LW only · tags "Tc Topic 5" (tag_slug tc-topic-5), "Tc Topic 6" (tag_slug tc-topic-6), "Tc Topic 2" (tag_slug tc-topic-2) +1 more
   > An invented excerpt for essay 5: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 6 on lantern repair" — "Writer Two" (user_slug tc-writer-2) · post_id tcTenPosts0000006 · 2024-05-15 · karma 75 (35 votes) · ~15 comments · LW only · tags "Tc Topic 6", "Tc Topic 1", "Tc Topic 3"
+• "Invented essay number 6 on lantern repair" — "Writer Two" (user_slug tc-writer-2) · post_id tcTenPosts0000006 · 2024-05-15 · karma 75 (35 votes) · ~15 comments · LW only · tags "Tc Topic 6" (tag_slug tc-topic-6), "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 3" (tag_slug tc-topic-3)
   > An invented excerpt for essay 6: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 7 on lantern repair" — "Writer Three" (user_slug tc-writer-3) · post_id tcTenPosts0000007 · 2024-05-14 · karma 82 (38 votes) · ~17 comments · AF karma 18 · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 4" +1 more
+• "Invented essay number 7 on lantern repair" — "Writer Three" (user_slug tc-writer-3) · post_id tcTenPosts0000007 · 2024-05-14 · karma 82 (38 votes) · ~17 comments · AF karma 18 · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 4" (tag_slug tc-topic-4) +1 more
   > An invented excerpt for essay 7: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 8 on lantern repair" — "Writer Four" (user_slug tc-writer-4), "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000008 · 2024-05-13 · karma 89 (41 votes) · ~19 comments · LW only · tags "Tc Topic 2", "Tc Topic 3", "Tc Topic 5"
+• "Invented essay number 8 on lantern repair" — "Writer Four" (user_slug tc-writer-4), "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000008 · 2024-05-13 · karma 89 (41 votes) · ~19 comments · LW only · tags "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 3" (tag_slug tc-topic-3), "Tc Topic 5" (tag_slug tc-topic-5)
   > An invented excerpt for essay 8: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 9 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000009 · 2024-05-12 · karma 96 (44 votes) · ~21 comments · LW only · tags "Tc Topic 3", "Tc Topic 4", "Tc Topic 6" +1 more
+• "Invented essay number 9 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000009 · 2024-05-12 · karma 96 (44 votes) · ~21 comments · LW only · tags "Tc Topic 3" (tag_slug tc-topic-3), "Tc Topic 4" (tag_slug tc-topic-4), "Tc Topic 6" (tag_slug tc-topic-6) +1 more
   > An invented excerpt for essay 9: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
-• "Invented essay number 10 on lantern repair" — "Writer Two" (user_slug tc-writer-2) · post_id tcTenPosts0000010 · 2024-05-11 · karma 103 (47 votes) · ~23 comments · AF karma 21 · tags "Tc Topic 4", "Tc Topic 5", "Tc Topic 1"
+• "Invented essay number 10 on lantern repair" — "Writer Two" (user_slug tc-writer-2) · post_id tcTenPosts0000010 · 2024-05-11 · karma 103 (47 votes) · ~23 comments · AF karma 21 · tags "Tc Topic 4" (tag_slug tc-topic-4), "Tc Topic 5" (tag_slug tc-topic-5), "Tc Topic 1" (tag_slug tc-topic-1)
   > An invented excerpt for essay 10: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
 More available: call list_posts with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: posts 11–20).",
 }
@@ -3992,19 +3992,19 @@ Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org fo
 8 post hits listed in all
 • "Lantern field note 1" · post_id tcFilterPost00001 · 2024-02-01 · karma 60 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   snippet: "A note about a **lantern**, number 1."
-• "Lantern field note 2" · post_id tcFilterPost00002 · 2024-02-02 · karma 59 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 2" · post_id tcFilterPost00002 · 2024-02-02 · karma 59 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   snippet: "A note about a **lantern**, number 2."
-• "Lantern field note 3" · post_id tcFilterPost00003 · 2024-02-03 · karma 58 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 3" · post_id tcFilterPost00003 · 2024-02-03 · karma 58 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   snippet: "A note about a **lantern**, number 3."
-• "Lantern field note 4" · post_id tcFilterPost00004 · 2024-02-04 · karma 57 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 4" · post_id tcFilterPost00004 · 2024-02-04 · karma 57 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   snippet: "A note about a **lantern**, number 4."
-• "Lantern field note 5" · post_id tcFilterPost00005 · 2024-02-05 · karma 56 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 5" · post_id tcFilterPost00005 · 2024-02-05 · karma 56 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   snippet: "A note about a **lantern**, number 5."
-• "Lantern field note 6" · post_id tcFilterPost00006 · 2024-02-06 · karma 55 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 6" · post_id tcFilterPost00006 · 2024-02-06 · karma 55 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   snippet: "A note about a **lantern**, number 6."
-• "Lantern field note 7" · post_id tcFilterPost00007 · 2024-02-07 · karma 54 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 7" · post_id tcFilterPost00007 · 2024-02-07 · karma 54 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   snippet: "A note about a **lantern**, number 7."
-• "Lantern field note 8" · post_id tcFilterPost00008 · 2024-02-08 · karma 53 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"
+• "Lantern field note 8" · post_id tcFilterPost00008 · 2024-02-08 · karma 53 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   snippet: "A note about a **lantern**, number 8."
 End of results.",
 }

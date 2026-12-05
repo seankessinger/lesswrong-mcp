@@ -7,7 +7,7 @@ import { estimateTokens } from "../../src/render/budget";
 import { fence } from "../../src/render/layout";
 import { gqlEntry, rawPostCard, rawPostFull, rawSeqCard, rawSeqRef } from "../support/builders";
 import { createHarness, expectClean } from "../support/harness";
-import { checkNamesOnce } from "../support/namesOnce";
+import { checkNamesFull } from "../support/namesFull";
 import { gqlTexts, printedCursor } from "../support/requests";
 
 const PW = "5g5TkQTe9rmPS5vvM";
@@ -123,8 +123,8 @@ describe("get_sequence: a marked post", () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_sequence", { sequence: PW, post: "pwLastPost0000001" });
     expect(out.text).toContain('in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
-    expect(checkNamesOnce(out.text)).toEqual([]);
-    expect(checkNamesOnce('get_sequence — x\n\nPosition: next: "T" (post_id a, LW only, in the next sequence of r: "Fake Beliefs")')).toEqual(['title "Fake Beliefs" printed without its id']);
+    expect(checkNamesFull(out.text)).toEqual([]);
+    expect(checkNamesFull('get_sequence — x\n\nPosition: next: "T" (post_id a, LW only, in the next sequence of r: "Fake Beliefs")')).toEqual(['title "Fake Beliefs" printed without its id']);
   });
 
   it("L4 the last post of a sequence in a numbered collection: next is the first post of the adjacent sequence (3 requests)", async () => {

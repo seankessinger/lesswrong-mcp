@@ -1,7 +1,6 @@
 // test/render/records.other.test.ts
 import { describe, expect, it } from "vitest";
-import { matchHitText, revisionLine, textOutlineLine, sequenceLine, sequenceLineShown, snippetText, tagCard, tagCardShown, userCard, wikiEditPageText } from "../../src/render/records";
-import { NameRegistry } from "../../src/render/names";
+import { matchHitText, revisionLine, textOutlineLine, sequenceLine, snippetText, tagCard, userCard, wikiEditPageText } from "../../src/render/records";
 import { estimateTokens } from "../../src/render/budget";
 import { seedId } from "../support/builders";
 import type { Person, RevisionRecord, SequenceRecord, TagRecord, UserRecord, VisibleTagRef } from "../../src/types";
@@ -204,38 +203,23 @@ describe("match hits (¶4.3 match; get_post, get_tag)", () => {
   });
 });
 
-describe("tag card and sequence line, names once per page (spec §2, §4: find's cards)", () => {
+describe("tag card and sequence line, every name in full (spec §2, §4: find's cards)", () => {
   const interp: TagRecord = { id: "56yXXrcxRjrQs6z9R", slug: "interpretability-ml-and-ai", name: "Interpretability (ML & AI)", pageType: "tag", postCount: 1608, parent: AI, excerpt: "z".repeat(400) };
   const pw: SequenceRecord = {
     id: "5g5TkQTe9rmPS5vvM", title: "Predictably Wrong", author: EY, af: false, hiddenFromLists: false, createdAt: "2015-03-11T00:00:00.000Z",
     postsCount: 21, curatedOrder: 1, collectionSlug: "rationality", excerpt: undefined,
   };
-  const aiNamed = { kind: "tag" as const, id: AI.id, name: AI.name };
-  const eyNamed = { kind: "user" as const, id: "nmk3nLpQE89dMRzzN", name: "Eliezer Yudkowsky" };
-  it("the parent prints in full and is introduced, then by name once introduced; an admin-only parent always in full", () => {
-    const first = tagCardShown(interp, NameRegistry.empty());
-    expect(first.text).toBe(tagCard(interp));
-    expect(first.names.canShorten(aiNamed)).toBe(true);
-    expect(tagCardShown(interp, first.names).text).toContain('· parent: "AI"');
-    expect(tagCardShown(interp, first.names).text).not.toContain("(tag_slug ai)");
-    expect(tagCardShown({ ...interp, parent: { ...AI, adminOnly: true } }, first.names).text).toContain('· parent: "AI" (tag_slug ai, admin-only');
-  });
-  it("the card's own name counts for collisions only", () => {
-    const named = tagCardShown({ ...interp, id: "otherPageId000001", name: "AI", parent: undefined }, NameRegistry.empty().introduce(aiNamed)).names;
-    expect(named.canShorten(aiNamed)).toBe(false);
-    expect(named.canShorten({ kind: "tag", id: "otherPageId000001", name: "AI" })).toBe(false);
+  it("the parent prints with its tag_slug on every card; an admin-only parent with its flag", () => {
+    expect(tagCard(interp)).toContain('· parent: "AI" (tag_slug ai)');
+    expect(tagCard({ ...interp, id: "otherPageId000001", slug: "other" })).toContain('· parent: "AI" (tag_slug ai)');
+    expect(tagCard({ ...interp, parent: { ...AI, adminOnly: true } })).toContain('· parent: "AI" (tag_slug ai, admin-only');
   });
   it("the excerpt cap can be set (find: 100)", () => {
     const lines = tagCard(interp, { excerpt: true, excerptChars: 100 }).split("\n");
     expect(lines[1]!.length).toBe("  > ".length + 100);
   });
-  it("a sequence's author prints in full every time, and is registered for collisions", () => {
-    const first = sequenceLineShown(pw, NameRegistry.empty());
-    expect(first.text).toBe(sequenceLine(pw));
-    expect(sequenceLineShown(pw, first.names).text).toBe(sequenceLine(pw));
-    expect(first.names.canShorten(eyNamed)).toBe(false);
-    const tag = { kind: "tag" as const, id: "tagNamedLikeEy001", name: eyNamed.name };
-    expect(first.names.introduce(tag).canShorten(tag)).toBe(false);
+  it("a sequence's author prints in full", () => {
+    expect(sequenceLine(pw)).toContain('— "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · sequence_id 5g5TkQTe9rmPS5vvM');
   });
 });
 

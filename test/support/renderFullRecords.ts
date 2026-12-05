@@ -7,7 +7,7 @@ import type * as Records from "../../src/render/records";
 
 const state = { full: false };
 
-/** Runs `f` with every `compactPostLine` call rendered by `postLine` (the registry is passed through unchanged). */
+/** Runs `f` with every `compactPostLine` call rendered by `postLine`. */
 export async function renderFullRecords<T>(f: () => Promise<T>): Promise<T> {
   state.full = true;
   try {
@@ -20,12 +20,12 @@ export async function renderFullRecords<T>(f: () => Promise<T>): Promise<T> {
 /** The records module with `compactPostLine` behind the switch. */
 export async function recordsWithSwitch(importOriginal: () => Promise<unknown>): Promise<typeof Records> {
   const actual = (await importOriginal()) as typeof Records;
-  const compactPostLine: typeof actual.compactPostLine = (r, names, opts = {}) => {
-    if (!state.full) return actual.compactPostLine(r, names, opts);
+  const compactPostLine: typeof actual.compactPostLine = (r, opts = {}) => {
+    if (!state.full) return actual.compactPostLine(r, opts);
     const lines = [actual.postLine(r, { ...(opts.excerpt !== undefined && { excerpt: opts.excerpt }), ...(opts.prefix !== undefined && { prefix: opts.prefix }),
       ...(opts.newestListed !== undefined && { newestListed: opts.newestListed }) })];
     if (opts.snippet !== undefined) lines.push(`${" ".repeat(/^ */.exec(opts.prefix ?? "")![0].length + 2)}${actual.snippetText(opts.snippet)}`);
-    return { text: lines.join("\n"), names };
+    return lines.join("\n");
   };
   return { ...actual, compactPostLine };
 }

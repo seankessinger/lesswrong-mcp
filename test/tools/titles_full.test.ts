@@ -1,15 +1,12 @@
 // test/tools/titles_full.test.ts — post and sequence titles always print with their id (spec §4): every mention of a title, on
-// every page and in every item, keeps its `post_id` (sequence: `sequence_id`) label, as people do. Name-once is for tags only.
-// A title printed anywhere still counts for collisions, so a tag never prints short beside a post or sequence of the same name.
+// every page and in every item, keeps its `post_id` (sequence: `sequence_id`) label, as people and tags do.
 import { describe, expect, it } from "vitest";
 import { createHarness, expectClean } from "../support/harness";
 import { rawCommentList, rawPostRef, rawTagRef, rawUserRef } from "../support/builders";
 import { loadFamilies } from "../support/fixtures";
-import { toCommentRecord } from "../../src/domain/comments";
-import { commentNames, compactPostLine, sequenceLineShown } from "../../src/render/records";
-import { NameRegistry, seenAll } from "../../src/render/names";
-import { checkNamesOnce } from "../support/namesOnce";
-import type { Person, PostRecord, SequenceRecord, StatusFlags } from "../../src/types";
+import { compactPostLine } from "../../src/render/records";
+import { checkNamesFull } from "../support/namesFull";
+import type { Person, PostRecord, StatusFlags } from "../../src/types";
 
 const ALICE = rawUserRef({ _id: "aliceUser00000001", slug: "alice", displayName: "Alice", deleted: false, deleteContent: false });
 const P1 = "titlesFullPost001";
@@ -39,7 +36,7 @@ describe("list_comments: a post title repeated in list-form comments prints its 
       expect(on[0]).toContain(`on "Alignment" (post_id ${P1}`);
       expect(on[1]).toContain(`(post_id ${P2}`);
       expect(on[2]).toContain(`on "Alignment" (post_id ${P1}`);
-      expect(checkNamesOnce(out)).toEqual([]);
+      expect(checkNamesFull(out)).toEqual([]);
     });
   }
 
@@ -59,54 +56,22 @@ const POST: PostRecord = {
   af: false, afKarma: null, commentCount: 1, afCommentCount: 0, status: FLAGS,
   tags: [tag("Alignment", "alignment", "alignmentTag00001")], excerpt: undefined,
 } as PostRecord;
-const ALIGNMENT_TAG = { kind: "tag" as const, id: "alignmentTag00001", name: "Alignment" };
 
-describe("compact post line: titles are never shortened and count for collisions", () => {
+describe("compact post line: titles are never shortened", () => {
   it("the same post on two lines prints its title and post_id both times", () => {
-    const a = compactPostLine(POST, NameRegistry.empty());
-    const b = compactPostLine(POST, a.names.introduce({ kind: "post", id: P1, name: "A Post" }));
-    expect(b.text).toMatch(new RegExp(`^• "A Post" — "Ann" \\(user_slug ann\\) · post_id ${P1} · `));
+    const line = new RegExp(`^• "A Post" — "Ann" \\(user_slug ann\\) · post_id ${P1} · `);
+    expect(compactPostLine(POST)).toMatch(line);
+    expect(compactPostLine(POST)).toMatch(line);
   });
 
-  it("a post titled like a tag keeps that tag in full on later lines", () => {
-    const a = compactPostLine(POST, NameRegistry.empty());
-    expect(a.text).toContain('tags "Alignment" (tag_slug alignment)');
-    const b = compactPostLine({ ...POST, id: P2, title: "Alignment", tags: [] }, a.names);
-    expect(b.names.canShorten(ALIGNMENT_TAG)).toBe(false);
-    const c = compactPostLine({ ...POST, id: "titlesFullPost003" }, b.names);
-    expect(c.text).toContain('tags "Alignment" (tag_slug alignment)');
+  it("a post titled like a tag leaves that tag in full on later lines", () => {
+    expect(compactPostLine({ ...POST, id: P2, title: "Alignment", tags: [] })).toContain('"Alignment" — "Ann" (user_slug ann) · post_id titlesFullPost002');
+    expect(compactPostLine({ ...POST, id: "titlesFullPost003" })).toContain('tags "Alignment" (tag_slug alignment)');
   });
 });
 
-describe("sequence line: the title keeps its sequence_id and counts for collisions", () => {
-  const seq: SequenceRecord = {
-    id: "titlesFullSeq0001", title: "Alignment", author: ANN, af: false, hiddenFromLists: false, createdAt: "2015-03-11T00:00:00.000Z",
-    postsCount: 3, curatedOrder: null,
-  };
-  it("a sequence titled like a tag stops that tag from printing short", () => {
-    const shown = sequenceLineShown(seq, NameRegistry.empty().introduce(ALIGNMENT_TAG));
-    expect(shown.text).toContain('• "Alignment" — "Ann" (user_slug ann) · sequence_id titlesFullSeq0001');
-    expect(shown.names.canShorten(ALIGNMENT_TAG)).toBe(false);
-  });
-});
-
-describe("a title printed outside a compact record counts for collisions", () => {
-  const onPost = (title: string) => toCommentRecord(rawCommentList({
-    _id: "TitlesFullCmnt001", userId: ALICE._id, user: ALICE, postId: P2,
-    post: { ...rawPostRef({ _id: P2, title, slug: "alignment" }), debate: false },
-  }));
-
-  it("a list-form comment's place names its post: get_feed's comments see it, so a same-named tag stays in full", () => {
-    const rec = onPost("Alignment");
-    expect(commentNames(rec)).toContainEqual({ kind: "post", id: P2, name: "Alignment" });
-    // get_feed seeds every page with what its comment blocks print (seenAll), then threads compact records through it.
-    const seed = seenAll(NameRegistry.empty(), commentNames(rec));
-    const a = compactPostLine(POST, seed);
-    const b = compactPostLine({ ...POST, id: "titlesFullPost003" }, a.names);
-    expect(b.text).toContain('tags "Alignment" (tag_slug alignment)');
-  });
-
-  it("get_sequence: a sequence the position line names stops a same-named tag from printing short in the posts below", async () => {
+describe("a title printed outside a compact record", () => {
+  it("get_sequence: a sequence the position line names leaves a same-named tag in full in the posts below", async () => {
     const fams = loadFamilies("sequences", "posts", "users", "tags");
     const tagRow = rawTagRef({ _id: "fakeBeliefsTag001", name: "Fake Beliefs", slug: "fake-beliefs" });
     let tagged = 0;

@@ -34,7 +34,6 @@ import {
 import { FORUM_TEXT, listPostsDefaultSort, P } from "../params/vocabulary";
 import { CAVEAT, DEPTH_HINT, emptyText, END_SEARCH_DEPTH, FLAG, fmtInt, partialLine, postLinksLine, SHORT_PAGE_NOTE } from "../render/messages";
 import { renderPage } from "../render/layout";
-import { NameRegistry, namedItems } from "../render/names";
 import { compactPostLine, personText } from "../render/records";
 import { effectiveDate, isoMs, parseRange, toViewTerms } from "../text/dates";
 import { queryTermsIn, sanitizeQuery } from "../text/phrases";
@@ -45,7 +44,7 @@ import type {
 } from "../types";
 import {
   checkContinuation, dateEchoes, givenArgs, isRecord, mint, nextText, openContinuation, periodText, positionText, reply,
-  requestNames, resolveFilters, resumedFrom, rowsOf, searchHitId, setting, tagFilterText, tagIdOf, type Filters,
+  resolveFilters, resumedFrom, rowsOf, searchHitId, setting, tagFilterText, tagIdOf, type Filters,
 } from "./common";
 import { aliasData } from "./loaders";
 import { inQuotes, SEP } from "../text/format";
@@ -731,19 +730,18 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   // Under `active` a post the counter calls uncommented says so; no post shows the forum's stored last-comment date, which orders the
   // list: a draft comment moves it too, and no page prints it (commentsNewOperations, PostsItemDate).
   const active = ask.sort === "active";
-  // Compact records, tag names once per page, people always in full (spec §4): the filtered tag (matched by id, so a lens filters by its page) prints its relevance;
+  // Compact records, every name in full (spec §4): the filtered tag (matched by id, so a lens filters by its page) prints its relevance;
   // the filtered person, whom the Request line names, is never named again (spec §5: no author field, or whose coauthor they are).
   const tagId = filters.tag === undefined ? undefined : tagIdOf(filters.tag);
   const rows = records.map((rec, j) => ({ rec, j }));
-  const pageItems: PageItem[] = namedItems(rows, ({ rec, j }, names: NameRegistry) => {
+  const pageItems: PageItem[] = rows.map(({ rec, j }) => {
     const filterTagSlug = tagId === undefined ? undefined : rec.tags.find((t) => t.tag.id === tagId)?.tag.slug;
-    const line = compactPostLine(rec, names, {
+    const line = compactPostLine(rec, {
       excerpt: true, ...(filterTagSlug !== undefined && { filterTagSlug }), ...(active && rec.commentCount === 0 && { newestListed: null }),
       ...(filters.user !== undefined && { filterUserId: filters.user.id }),
     });
-    return { text: m > 0 && j === m ? `${heading}\n${line.text}` : line.text, names: line.names };
-  }, { firstFull: true, resumed: (input.from ?? 0) > 0, seed: requestNames(filters.user, filters.tag) })
-    .map((item, j) => ({ ...item, ...(j === 0 && input.from !== undefined && { from: input.from }) }));
+    return { text: m > 0 && j === m ? `${heading}\n${line}` : line, ...(j === 0 && input.from !== undefined && { from: input.from }) };
+  });
   const position = records.length === 0 ? undefined : (c: Consumed): string => {
     const touched = Math.max(1, Math.min(c.items, records.length) + (c.sliceTo === undefined ? 0 : 1));
     const inMain = Math.min(touched, m);

@@ -1,7 +1,7 @@
 // test/tools/people_full.test.ts — people always print in full (spec §4): every mention of a person, on every page and in every
-// item, is the name with its labelled id, as the first mention prints it. Name-once (a short quoted name after an earlier
-// labelled form) is for tags only (titles: titles_full.test.ts). Regression for the 1.1.0 review's "Important 1": a look-alike display
-// name (a Cyrillic letter, a zero-width space) between a person's full form and their short form captured the short form.
+// item, is the name with its labelled id, as the first mention prints it (titles: titles_full.test.ts; tags: tags_full.test.ts).
+// Regression for the 1.1.0 review's "Important 1": a look-alike display name (a Cyrillic letter, a zero-width space) between a
+// person's full form and their short form captured the short form.
 import { describe, expect, it } from "vitest";
 import { createHarness, expectClean } from "../support/harness";
 import { gqlEntry, rawCommentList, rawCommentRef, rawPostFull, rawPostRef, rawUserRef, smallAgiRuinForest } from "../support/builders";

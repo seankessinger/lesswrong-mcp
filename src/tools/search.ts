@@ -24,7 +24,6 @@ import { searchPageAllowed } from "../paging/pager";
 import { renderPage } from "../render/layout";
 import { FORUM_TEXT, P, searchSorts } from "../params/vocabulary";
 import { CAVEAT, emptyText, END_SEARCH_DEPTH, FLAG, fmtInt, partialLine, postLinksLine, searchCaveat, SHORT_PAGE_NOTE } from "../render/messages";
-import { NameRegistry, namedItems } from "../render/names";
 import { afWord, commentBlock, compactPostLine, personText, sequenceLine, snippetText, tagCard, userCard, type CommentOpts } from "../render/records";
 import { effectiveDate, parseRange } from "../text/dates";
 import { classify, contains, normalizeText, onlyStopWords, plainForm, queryTermsIn, queryWordsInHandle, sanitizeQuery, stopWordsRefusal } from "../text/phrases";
@@ -36,7 +35,7 @@ import type {
 } from "../types";
 import {
   checkContinuation, dateEchoes, FILTER_PARAMS, givenArgs, isRecord, mint, nextText, openContinuation, periodText, positionText,
-  reply, requestNames, resolveFilters, resumedFrom, searchHitId, setting, tagFilterText, tagIdOf, type FilterParam, type Filters,
+  reply, resolveFilters, resumedFrom, searchHitId, setting, tagFilterText, tagIdOf, type FilterParam, type Filters,
 } from "./common";
 import { aliasData } from "./loaders";
 import { inQuotes, SEP } from "../text/format";
@@ -349,9 +348,8 @@ function withSnippet(record: string, snippet: string, labels: readonly string[])
   return lines.join("\n");
 }
 
-/** How a hit prints given the names its page has printed in full so far: only a post hit (a compact record) names anyone once. */
-type Show = (names: NameRegistry) => { text: string; names: NameRegistry };
-const fixed = (text: string): Show => (names) => ({ text, names });
+/** How a hit prints. */
+type Show = string;
 
 /**
  * A post hit: the compact record, its snippet line and its phrase-form label line. Under a user filter the person, whom the Request
@@ -361,10 +359,8 @@ function postShow(d: RawPostCard, snippet: string, labels: readonly string[], fi
   const rec = toPostRecord(d);
   const text = oneLine(snippet, SNIPPET_CAP);
   const opts = { ...(text !== "" && { snippet: text }), ...(filterUserId !== undefined && { filterUserId }) };
-  return (names) => {
-    const line = compactPostLine(rec, names, opts);
-    return { text: labels.length > 0 ? `${line.text}\n  ${labels.join(SEP)}` : line.text, names: line.names };
-  };
+  const line = compactPostLine(rec, opts);
+  return labels.length > 0 ? `${line}\n  ${labels.join(SEP)}` : line;
 }
 
 /** The fields a person's hit is checked on and snippeted from. */
@@ -437,18 +433,18 @@ function shownText(plan: Plan, f: Filters, h: Checked, doc: Record<string, unkno
       const snippet = rec.placeholder !== undefined ? "" : h.forumSnippet ?? h.localSnippet;
       // Under a user filter the person's own comments print no author (spec §5): the Request line names them.
       const opts: CommentOpts = { form: "list", ...(f.user !== undefined && { filterUserId: f.user.id }) };
-      return fixed(withSnippet(commentBlock({ ...rec, body: undefined }, opts), snippet, h.labels));
+      return withSnippet(commentBlock({ ...rec, body: undefined }, opts), snippet, h.labels);
     }
     case "tag": {
       const d = doc as RawTagCard | undefined;
       // The site's Tags index leaves admin-only pages out, so a hit hydrated as one is dropped like a hidden one.
       if (!tagSurfaced(d)) return undefined;
-      return fixed(withSnippet(tagCard(toTagRecord(d)), h.forumSnippet ?? h.localSnippet, h.labels));
+      return withSnippet(tagCard(toTagRecord(d)), h.forumSnippet ?? h.localSnippet, h.labels);
     }
     case "sequence": {
       const d = doc as RawSeqCard | undefined;
       if (d === undefined || !sequenceListable(d) || (afOnly && !d.af)) return undefined;
-      return fixed(withSnippet(sequenceLine(toSequenceRecord(d)), h.forumSnippet ?? h.localSnippet, h.labels));
+      return withSnippet(sequenceLine(toSequenceRecord(d)), h.forumSnippet ?? h.localSnippet, h.labels);
     }
     case "user":
       throw internalError("search", "a user hit reached the post rules");
@@ -474,7 +470,7 @@ function judgeUser(plan: Plan, doc: Record<string, unknown> | undefined, exclude
   }
   const contained = labels.length === 0;
   if (excludeLocally && excludedIn(fields, plan.exclude)) return { contained };
-  return { contained, show: fixed(withSnippet(userCard(toUserRecord(d)), localSnippet(fields, plan), labels)) };
+  return { contained, show: withSnippet(userCard(toUserRecord(d)), localSnippet(fields, plan), labels) };
 }
 
 /**
@@ -770,10 +766,9 @@ async function searchPage(input: PageInput, maxTokens: number, ctx: CallContext,
     return head;
   };
 
-  // Post hits print compact records, tag names once per page, people always in full (spec §4); the user filter's person is named on the Request line.
+  // Post hits print compact records, every name in full (spec §4); the user filter's person is named on the Request line.
   const pageItemsOf = (list: readonly Item[]): PageItem[] =>
-    namedItems(list, (it, names) => it.show(names), { firstFull: true, resumed: (input.from ?? 0) > 0, seed: requestNames(filters.user, filters.tag, filters.post) })
-      .map((item, j) => ({ ...item, ...(j === 0 && input.from !== undefined && { from: input.from }) }));
+    list.map((it, j) => ({ text: it.show, ...(j === 0 && input.from !== undefined && { from: input.from }) }));
   const positionOf = (list: readonly Item[]) => list.length === 0 ? undefined : (c: Consumed): string =>
     positionText("hits", shown0 + 1, shown0 + Math.max(1, Math.min(c.items, list.length) + (c.sliceTo === undefined ? 0 : 1)));
   // The position line is left out only when the page is the whole result (one hit of a longer list keeps it).

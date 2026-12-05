@@ -74,9 +74,10 @@ Findings that shape the fixes:
 
 ## Approaches considered
 
-- **A. Render-side compaction with a per-reply name registry (chosen).** Records get a compact form; a registry that
-  lives for one page decides full versus short names. Pure rendering; fetch untouched. Cost: more moving parts in
-  `records.ts`, and snapshot churn.
+- **A. Render-side compaction with a per-reply name registry (chosen, then narrowed).** Records get a compact form; a
+  registry that lives for one page decides full versus short names. Pure rendering; fetch untouched. Cost: more moving
+  parts in `records.ts`, and snapshot churn. Later reviews made people, titles and then tags always print in full, so
+  the registry was removed (§4); the compact record stayed.
 - **B. A legend block per reply** ("People: A = "Name" (user_slug …); Tags: …") with records referring to short keys.
   Smallest output, but adds a new indirection a model must resolve, and the legend is a block that could be cut by the
   budget while records referring to it still print. Rejected.
@@ -99,7 +100,7 @@ Form (one line, plus the existing `> excerpt` or `snippet:` line where the list 
 
 Keeps (decision 2): title; up to 3 authors, each with its id label every time (people always print in full, §4), and `+N` for the rest; post_id; date; karma
 with its vote count (the karma-to-votes ratio is the only controversy signal a post record has); `~N comments`; `AF karma N` (or `AF` when unknown) or `LW only`; every status flag in `statusTexts` except frontpage state
-and `pinned on front page`; the top 3 visible tags by relevance, by name with tag_slug at first mention; under a `tag` filter (list_posts, get_tag)
+and `pinned on front page`; the top 3 visible tags by relevance, by name with tag_slug every time (§4); under a `tag` filter (list_posts, get_tag)
 that tag's relevance number, which separates a real topic post from a relevance-1 tag; excerpt/snippet as today.
 
 Drops: the per-post URL, AF comment count, frontpage / not frontpaged, pinned, tag relevance numbers (except the
@@ -131,8 +132,7 @@ that depend on budget cuts will move.
   same split.
 - Tag and wiki-page candidates in find: the description excerpt is cut at 100 characters instead of 280.
 
-People, tags and sequences candidates keep their current cards (already one or two lines) except that name-once applies
-to tags (people and titles always print in full, §4).
+People, tags and sequences candidates keep their current cards (already one or two lines); every name prints in full (§4).
 
 Estimated saving: five post titles about 12,750 → about 3,500.
 
@@ -155,56 +155,38 @@ outline. Drops: tags, the slugged URL, reviews, reactions, glossary, counters. C
 
 Confirmed: `include_body: false` prints the full header and the outline (get_post.ts:593).
 
-### 4. Name once per reply
+### 4. Every name in full
 
-People and titles always print in full (Sean's decision after the 1.1.0 review, for predictable behaviour): every mention
-of a person (an author, a commenter, a coauthor, a debate turn's author, a list-form parent's author, a sequence's author,
-a person in an outline line or a find candidate) prints the name with its `user_slug` (or `user_id`) label, and every
-mention of a post or sequence title (also written by forum users, so open to the same look-alikes) keeps its `post_id`
-(`sequence_id`) label, the same form as the first mention, on every page and in every item. Name-once is for tags only.
-This closes the review's finding that a look-alike display name (a Cyrillic letter, a zero-width space) printed between a
-person's full form and their short form captured the short form; no skeleton or confusables rule is needed for people or
-titles. Masked people and hidden items print exactly as before. The subject or message line that names the requested
-person (`posts by "Ann"`, `sequences by "Ann"`, `comments by "Ann"`, an empty result's `publicly visible comments by
-"Ann"`, `wiki edits by "Ann"`: list_posts, list_sequences, list_comments, get_history) may name them without a label,
-because the Request line on the same page labels them.
+Every name prints in full, with its labelled id, every time it appears (Sean's decisions after the 1.1.0 review and
+on 2026-12-05, for predictable behaviour): every mention of a person (an author, a commenter, a coauthor, a debate
+turn's author, a list-form parent's author, a sequence's author, a person in an outline line or a find candidate) prints
+the name with its `user_slug` (or `user_id`) label; every mention of a post or sequence title keeps its `post_id`
+(`sequence_id`) label; and every mention of a tag (in a compact or full post record, a tag card's parent, a find row,
+a head line) keeps its `tag_slug` label; the same form as the first mention, on every page and in every item. There is no
+name registry and no short form.
 
-A per-page registry decides whether a tag prints in full (name plus labelled id) or by name only; `canShorten` is false
-for every person, post and sequence. The people and titles the page prints (compact and full post records, sequence
-lines, the Request line's echo) are still registered, so a tag never goes short beside a person, post or sequence of the
-same name. Rules (also the safety argument):
+Why: names are written by forum users, so a look-alike name can stand between two mentions. The 1.1.0 review found
+that a look-alike display name (a Cyrillic letter, a zero-width space) printed between a person's full form and their
+short form captured the short form; people and titles were made always-full for that. The same trap remained for tags:
+a tag whose name held a non-ASCII look-alike letter or a zero-width character always printed in full but was never
+registered, so the real tag "Alignment" could then print as bare `"Alignment"` right after `"Аlignment" (tag_slug
+mallory)`, and a reader could not tell which tag the bare name meant. Printing every tag with its `tag_slug` closes it
+without a skeleton or confusables rule.
 
-- Keyed by entity id. A short form is allowed only while no other id in the same reply has printed the same display
-  name (compared case-folded, spaces collapsed); once two ids share a name, every later mention of either prints in full.
-- Only plain names may go short: printable ASCII, without `(`, `"`, `\` or an id-label word (`user_slug`, `post_id`, …).
-  Any other name always prints with its label, so a look-alike name (a Cyrillic letter, a bidi trick, a name cut at 60
-  characters) or a name that embeds a fake `(tag_slug …)` can never stand in for a real tag's short form.
-- Masked people (`Person.kind === "none"`) and hidden posts, tags and sequences are never keyed; they print their fixed
-  wording exactly as today. `+N` counts only authors the full record lists.
-- Only removes labels. Every id in a shortened reply is an id the same reply would have printed with full forms. (A
-  property test checks: ids in the new reply ⊆ ids in the full-form rendering of the same page.)
-- A name is introduced only by a printed full form that carries the labelled id. The post echo `post → "…" (post_id
-  …) by "Author" (user_slug a)` labels the author like any other person mention (a masked author keeps its wording, with
-  no id). The registry is fed rendered forms, not "this entity was mentioned".
-- Each page stands alone. Only item 0 of a page is ever sliced (layout.ts:258). So: item 0 is always rendered with full
-  forms throughout, never shortened, whether or not it will be sliced; a resumed item 0 (`from > 0`) introduces nothing,
-  because its full forms may lie before the cut; items 1 and later may shorten names introduced by the Request line, by
-  earlier whole items, and by their own earlier full forms. Item 0's text is then the same on every page, so cursor
-  offsets stay valid. Head lines are not used as introductions for items, because several tools print different head
-  lines on continuation pages (get_user, get_post, get_tag, get_comments, list_posts).
-- Capped blocks never introduce a name for anything else. The trailing outline of `get_comments` names only people, so it
-  prints every name in full.
-- The registry is a pure function of the page's items and `Consumed`, because `trailing.lines`, `position` and the
-  `figureNotes` trial render are called more than once.
-- Short forms are still `inQuotes(oneLine(name, cap))`.
-- Tests: ids in the new reply ⊆ ids in the full-form reply (no new ids); and, for every page of every golden case and
-  for slices cut at every offset, every person slot and every title slot (a record's title, a comment's `on "…"` place)
-  carries its label and each short tag name is preceded on the same page by its labelled full form (no missing ids).
+Masked people and hidden items print exactly as before. The subject or message line that names the requested person
+(`posts by "Ann"`, `sequences by "Ann"`, `comments by "Ann"`, an empty result's `publicly visible comments by "Ann"`,
+`wiki edits by "Ann"`: list_posts, list_sequences, list_comments, get_history) may name them without a label, because
+the Request line on the same page labels them. A compact record still prints no id its full record would not (a test
+checks: ids in the compact reply ⊆ ids in the full-form rendering of the same page).
 
-Targets: get_sequence (36 % restated names), get_post (post id six times, title three), and the tags of compact post
-records. (Comment headers in get_comments and list_comments, and repeated authors in lists, were targets before people
-were made always-full; they keep their labels. Titles were never printed short by the 1.1.0 code, so making them always
-full changed no reply.)
+Tests: for every page of every golden case of the list tools, and at small `max_tokens`, every person slot, title slot (a
+record's title, a comment's `on "…"` place) and tag slot (a record's `tags …` list, a tag card's `parent: "…"`) carries
+its label (`test/support/namesFull.ts`); a look-alike tag followed by the real tag prints both with their `tag_slug`
+(`test/tools/tags_full.test.ts`).
+
+Targets: get_sequence (36 % restated names) and get_post (post id six times, title three). (Comment headers in
+get_comments and list_comments, repeated authors in lists, and repeated tags in compact post records were targets
+before names were made always-full; they keep their labels.)
 
 ### 5. Drop lines that restate the same reply
 
@@ -327,7 +309,8 @@ Three fresh reviewers read this design and the code. What changed:
 
 - **Name-once (safety review).** Introductions now need a printed labelled id; item 0 never shortens and a resumed item
   introduces nothing (a cut comment or feed item would otherwise leave a short name with no id on the page); look-alike
-  and label-forging names never go short; the registry is pure; a second property test catches missing ids.
+  and label-forging names never go short; the registry is pure; a second property test catches missing ids. (Superseded:
+  after the 1.1.0 review people and titles, and on 2026-12-05 tags too, always print in full; the registry is gone, §4.)
 - **Diff hunks (safety and research reviews).** Whole sentences instead of ±8 words; one fence per hunk with the
   location in the label.
 - **Compact record (research review).** Keeps up to 3 authors, the vote count and the filtered tag's relevance; adds
