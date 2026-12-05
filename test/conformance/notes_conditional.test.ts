@@ -29,12 +29,6 @@ const NOT_FRONTPAGED = /\bnot frontpaged\b/;
 
 /** Expected failures, each fixed by a later task; anything else failing is a defect and is not listed here. */
 const EXPECTED: Record<string, string> = {
-  // Task 2 (figure notes decided by what the page shows): find pushes C-COUNTER / C-KARMA unconditionally.
-  "find collection 1 C-COUNTER": "Task 2",
-  "find collection 1 C-KARMA": "Task 2",
-  "find continuation 1 C-KARMA": "Task 2",
-  "find continuation 2 C-KARMA": "Task 2",
-  "find five titles best match 1 C-KARMA": "Task 2",
   // Task 3 (C-SEARCH worded per search kind): post searches say the comment clauses, user searches carry the note at all.
   "search phrases 1 C-SEARCH": "Task 3",
   "search phrases 2 C-SEARCH": "Task 3",

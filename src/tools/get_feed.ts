@@ -721,14 +721,14 @@ function listingFor(feed: ListingFeed, plan: Plan, start: StreamState | undefine
 /** The caveats a feed's page always carries; a listing adds the ones its items call for. */
 function caveatsOf(feed: ListingFeed, afOnly: boolean): string[] {
   switch (feed) {
-    case "frontpage": return [CAVEAT["C-FRONTPAGE-APPROX"], CAVEAT["C-COUNTER"]];
+    case "frontpage": return [CAVEAT["C-FRONTPAGE-APPROX"]];
     case "quick_takes": return [];
-    case "recent_discussion": return [CAVEAT["C-COUNTER"]];
+    case "recent_discussion": return [];
     case "wiki_activity": return [];
     case "popular_comments": return [staleCacheCaveat(5), ...(afOnly ? [POPULAR_AF_WINDOW] : [])];
     case "this_week":
-    case "best_of": return [CAVEAT["C-COUNTER"]];
-    case "dialogues": return [staleCacheCaveat(10), CAVEAT["C-COUNTER"]];
+    case "best_of": return [];
+    case "dialogues": return [staleCacheCaveat(10)];
   }
 }
 

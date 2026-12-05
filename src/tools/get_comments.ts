@@ -1074,8 +1074,6 @@ async function discussionPage(input: PageInput, maxTokens: number, ctx: CallCont
   // A post's header fields are known once the forest has been read (`checked.post`, set by the companion).
   const subjectLine = subjectLineOf(checked);
   const notesOf = (forest: Forest, labelled: boolean): string[] => [
-    ...(checked.post !== undefined ? [CAVEAT["C-COUNTER"]] : []),
-    ...(checked.post?.af === true || checked.joinedPost?.af === true || forest.afCount > 0 ? [CAVEAT["C-KARMA"]] : []),
     ...(labelled ? [CAVEAT["C-LABELS"]] : []),
   ];
   const headOf = (forest: Forest, scope: Scope, drift: string | undefined): string[] => {

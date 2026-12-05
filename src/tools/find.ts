@@ -1323,8 +1323,7 @@ function render(input: PageInput, maxTokens: number, svc: Services): ToolOutput 
     // Collections and books have no AF status and are never removed.
     if (items.some((it) => it.kind === "sequence")) request.push("af_only does not apply to collections and books");
   }
-  const anyCandidate = page.items.some((r) => r.kind !== "none" && r.kind !== "also");
-  const notes = [...(anyCandidate ? [CAVEAT["C-COUNTER"], CAVEAT["C-KARMA"]] : []), ...(page.driftNote === undefined ? [] : [page.driftNote])];
+  const notes = [...(page.driftNote === undefined ? [] : [page.driftNote])];
 
   const nextFor = (j: number): string => {
     const r = page.items[j]!;

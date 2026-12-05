@@ -1,7 +1,7 @@
 // test/render/layout.test.ts
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { fence, fitsWhole, renderPage } from "../../src/render/layout";
+import { COUNTER_MARK, fence, fitsWhole, renderPage } from "../../src/render/layout";
 import { estimateTokens } from "../../src/render/budget";
 import { CAVEAT, END_DEPTH, cutMarker } from "../../src/render/messages";
 import { quote } from "../../src/render/records";
@@ -478,4 +478,21 @@ describe("renderPage: the notes of the figures a page shows", () => {
     const out = render({ notes: [CAVEAT["C-COUNTER"]], head: ["~3 posts"] });
     expect(out.split(CAVEAT["C-COUNTER"]).length).toBe(2);
   });
+});
+
+describe("COUNTER_MARK: every counter form this server prints", () => {
+  it.each([
+    "Counted: 12 publicly visible comments in 3 threads, 4 people (site counter ~717)",
+    "Counted: 2 AF comments; site counter ~145 AF comments",
+    "~145 AF comments",
+    "~1 comment",
+    "~9 posts (excludes coauthored)",
+    "~30 comments (site counters)",
+    "~7 tagged posts (site counter)",
+    "~12 posts (site counter)",
+    "Comments: ~1,204 (site counter) — get_comments",
+    "~12 min reading (site figures)",
+    "~3,400 words",
+  ])("matches %s", (text) => expect(COUNTER_MARK.test(text)).toBe(true));
+  it.each(["about ~10 billion people", "a ~5 steps plan", "karma 717"])("ignores %s", (text) => expect(COUNTER_MARK.test(text)).toBe(false));
 });

@@ -156,10 +156,10 @@ function cutToFit(frame: readonly string[], rest: readonly string[], footer: str
 
 /**
  * The figures as this server prints them: a site counter `~N <what>` (`~N comments`, `~N AF comments`, `~N posts`,
- * `~N tagged posts`, `~N words`, `~N min reading`, `~N (site counter)`), and `AF karma N`. Other `~` numbers (an author's
+ * `~N tagged posts`, `~N words`, `~N min reading`, `~N (site counter)`, `(site counter ~N)`), and `AF karma N`. Other `~` numbers (an author's
  * "~10 billion", a heading's "~5 steps") are not the site's counters.
  */
-const COUNTER_MARK = /~[\d,−]+ (?:\(site counter\)|AF comments?\b|comments?\b|posts?\b|tagged posts?\b|words?\b|min reading\b)/;
+export const COUNTER_MARK = /site counter ~[\d,−]|~[\d,−]+ (?:\(site counter\)|AF comments?\b|comments?\b|posts?\b|tagged posts?\b|words?\b|min reading\b)/;
 const AF_KARMA = /\bAF karma [\d−]/;
 /** The status flag `not frontpaged` (a personal-blog post, or one not yet frontpaged). */
 const NOT_FRONTPAGED = /\bnot frontpaged\b/;
