@@ -29,7 +29,7 @@ import { FORUM_TEXT, P } from "../params/vocabulary";
 import { fitsWhole } from "../render/layout";
 import { CAVEAT, FLAG, fmtInt, matchLine } from "../render/messages";
 import { IMPORTED_BEFORE_MS } from "../domain/revisions";
-import { afBlock, commentRefText, counted, matchHitItem, personText, postRefText, quote, statusTexts, tagsText, textOutlineLine } from "../render/records";
+import { afBlock, afWord, commentRefText, counted, matchHitItem, personText, postRefText, quote, statusTexts, tagsText, textOutlineLine } from "../render/records";
 import { compareMs, day, minute } from "../text/dates";
 import { blockText, oneLine } from "../text/sanitize";
 import type {
@@ -316,14 +316,17 @@ const SLIM_AUTHORS = 3;
 
 /**
  * The first line of the slim header of a `section` or `match` call (spec §3): version, the section's place in the outline (a
- * section call only), the labelled authors (the Request line's post echo has none), and the way to the full header.
+ * section call only), the post's URL, published date and AF status as the full header prints them (so a quote can be cited
+ * from this reply alone), the labelled authors (the Request line's post echo has none), and the way to the full header.
  */
-function slimHeader(rec: PostRecord, id: PublicPostId, version: string | undefined, section: { n: number; of: number } | undefined): string {
+function slimHeader(
+  doc: RawPostFull, rec: PostRecord, id: PublicPostId, version: string | undefined, section: { n: number; of: number } | undefined,
+): string {
   const shown = rec.authors.slice(0, SLIM_AUTHORS).map(personText).join(", ");
   const rest = rec.authors.length - SLIM_AUTHORS;
   const by = shown === "" ? undefined : `by ${shown}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
   const parts = [`v${oneLine(version, VERSION_CAP)}`, ...(section === undefined ? [] : [`section ${fmtInt(section.n)} of ${fmtInt(section.of)}`]),
-    ...(by === undefined ? [] : [by]), `full header: get_post {post: "${id}", include_body: false}`];
+    rec.url, `Published ${day(doc.postedAt)}`, afWord(rec.af), ...(by === undefined ? [] : [by]), `full header: get_post {post: "${id}", include_body: false}`];
   return parts.join(SEP);
 }
 
@@ -567,7 +570,7 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
   const edited = start?.version !== undefined && version !== undefined && start.version !== version;
   // A section or match call of a readable text gets the slim header instead (spec §3).
   const lead = slimCall && body !== undefined
-    ? [slimHeader(toPostRecord(doc), id, body.version, ask.section === undefined ? undefined : { n: ask.section, of: body.headings.length })]
+    ? [slimHeader(doc, toPostRecord(doc), id, body.version, ask.section === undefined ? undefined : { n: ask.section, of: body.headings.length })]
     : first
     ? contextLines({ doc, rec: toPostRecord(doc), id, ...(body !== undefined && { body }), ...(sequenceLine !== undefined && { sequenceLine }) })
     : [];

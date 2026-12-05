@@ -92,7 +92,7 @@ exports[`golden outputs > golden find example 2 1`] = `
   "text": "find — 2 items
 Request: items 1–2 · limit 10 (default)
 Notes: ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Item 1 · post "AGI Ruin: A List of Lethalities"
   1. ★ best match (exact title) — "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)
      post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF (AF karma 156, ~145 AF comments) · curated 2022-06-07 · frontpage · Best of LessWrong 2022 (ai safety, #1 of the year)
@@ -114,7 +114,7 @@ exports[`golden outputs > golden find five titles best match 1`] = `
   "text": "find — 5 items
 Request: items 1–5 · limit 10 (default)
 Notes: ~ marks the site's own counters, which can differ from what is listed.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Item 1 · post "Lantern notes volume 1"
   1. ★ best match (exact title) — "Lantern notes volume 1" — "Writer One" (user_slug tc-writer-1)
      post_id tcFind1Post000000 · 2024-01-10 · karma 100 (612 votes) · ~717 comments · LW only · frontpage
@@ -769,7 +769,7 @@ exports[`golden outputs > golden get_feed best_of 1`] = `
 Request: feed best_of · sort new (default) · limit 10 (default) · Best of LessWrong (Annual Review) winners from 2018 on
 Position: items 1–4
 Notes: ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
 • "Simulators" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id bestOf2022Post002 · 2022-09-02 · karma 640 (240 votes) · ~135 comments · AF karma 90 · Best of LessWrong 2022 (modeling, #2 of the year)
 • "The Costly Coordination Mechanism" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id bestOf2019Post001 · 2019-04-10 · karma 154 (70 votes) · ~55 comments · LW only · Best of LessWrong 2019 (practical, #1 of the year)
@@ -785,7 +785,7 @@ exports[`golden outputs > golden get_feed best_of old 2022 1`] = `
 Request: feed best_of · sort old · date_from 2022-01-01T00:00:00.000Z · date_to 2022-12-31T23:59:59.999Z · limit 10 (default) · Best of LessWrong (Annual Review) winners from 2018 on
 Position: items 1–2
 Notes: ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
 • "Simulators" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id bestOf2022Post002 · 2022-09-02 · karma 640 (240 votes) · ~135 comments · AF karma 90 · Best of LessWrong 2022 (modeling, #2 of the year)
 End of results.",
@@ -798,7 +798,7 @@ exports[`golden outputs > golden get_feed dialogues 1`] = `
   "text": "get_feed — dialogues
 Request: feed dialogues · limit 10 (default) · the 100 newest dialogues by posting or dialogue message
 Notes: The forum may serve a copy of this feed up to 10 minutes old, and this server keeps it for up to 2 more, so it can be up to about 12 minutes old. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "A Dialogue on Corrigibility" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id dialoguePost00001 · 2026-10-18 · karma 48 (21 votes) · ~9 comments · AF karma 12 · dialogue
 End of results.",
 }
@@ -811,7 +811,7 @@ exports[`golden outputs > golden get_feed frontpage 1`] = `
 Request: feed frontpage · limit 3 · an approximation of the logged-out home page's post list: the site's "hot" ranking with its default settings, pinned posts first, posts over about 90 days old and event posts excluded
 Position: items 1–3
 Notes: Approximates a first-time logged-out visitor's home page: the site shows its welcome post and 2 curated posts (pinned first, then newest) above its list and leaves them out of it; this list can include those curated posts. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "Open Thread: Autumn 2026" — "Open Thread Host" (user_slug open-thread-host) · post_id openThreadPost001 · 2026-10-01 · karma 14 (9 votes) · ~64 comments · LW only
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
 • "GLM-5.3 Sometimes Considers How Train-Time Actions Shape Future Behavior" — "GLM Post Author" (user_slug glm-post-author) · post_id R5g8YT25G9DXJJ48n · 2026-09-30 · karma 142 (61 votes) · ~27 comments · LW only · curated 2026-10-02 · tags "AI"
@@ -826,7 +826,7 @@ exports[`golden outputs > golden get_feed frontpage af_only 1`] = `
 Request: feed frontpage · af_only true · limit 3 · an approximation of the logged-out home page's post list: the site's "hot" ranking with its default settings, pinned posts first, posts over about 90 days old and event posts excluded
 Position: items 1–2
 Notes: Approximates a first-time logged-out visitor's home page: the site shows its welcome post and 2 curated posts (pinned first, then newest) above its list and leaves them out of it; this list can include those curated posts. af_only kept 2 of the 6 posts checked; continue with the cursor. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
 • "Cat-Belling Problems" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id SwYBLQvo8MddDcCwz · 2026-03-10 · karma 85 (17 votes) · ~116 comments · AF karma 31 · curated 2026-03-12
 More available: call get_feed with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: items 3–5). Order can shift between pages as votes arrive.",
@@ -874,7 +874,7 @@ exports[`golden outputs > golden get_feed recent_discussion 1`] = `
 Request: feed recent_discussion · limit 3 · posts, quick takes and wiki pages ordered by the forum's date of their latest comment or edit, each with its latest comments
 Position: items 1–3
 Notes: ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · newest listed comment 2026-10-22 · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
 ▶ "paulfchristiano" (user_slug paulfchristiano) · 2026-10-22 10:30Z · karma 12 (5 votes) · AF karma 6 · comment_id rdPaulComment0001
 > A recent reply.
@@ -894,7 +894,7 @@ exports[`golden outputs > golden get_feed recent_discussion 2`] = `
 Request: feed recent_discussion · limit 3 · posts, quick takes and wiki pages ordered by the forum's date of their latest comment or edit, each with its latest comments
 Position: items 4–4
 Notes: ~ marks the site's own counters, which can differ from what is listed.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "GLM-5.3 Sometimes Considers How Train-Time Actions Shape Future Behavior" — "GLM Post Author" (user_slug glm-post-author) · post_id R5g8YT25G9DXJJ48n · 2026-09-30 · karma 142 (61 votes) · ~0 comments · LW only · curated 2026-10-02 · no comments yet · tags "AI" (tag_slug ai)
 End of results.",
 }
@@ -907,7 +907,7 @@ exports[`golden outputs > golden get_feed recent_discussion same post 1`] = `
 Request: feed recent_discussion · limit 1 · posts, quick takes and wiki pages ordered by the forum's date of their latest comment or edit, each with its latest comments
 Position: items 1–1
 Notes: ~ marks the site's own counters, which can differ from what is listed.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "A post that people keep discussing" — "Writer One" (user_slug tc-writer-1) · post_id tcRecentDiscPost1 · 2026-10-01 · karma 64 (30 votes) · ~12 comments · LW only · newest listed comment 2026-10-22
 ▶ "Writer Two" (user_slug tc-writer-2) · 2026-10-22 08:00Z · karma 4 (3 votes) · LW only · comment_id tcRecentCmnt00001
 > An invented remark from a reader.
@@ -941,7 +941,7 @@ exports[`golden outputs > golden get_feed this_week 1`] = `
 Request: feed this_week · limit 10 (default) · posts curated in the last 7 days, plus posts frontpaged in the last 7 days that were never curated
 Position: items 1–2
 Notes: ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "Cat-Belling Problems" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id SwYBLQvo8MddDcCwz · 2026-03-10 · karma 85 (17 votes) · ~116 comments · AF karma 31 · curated 2026-03-12
 • "GLM-5.3 Sometimes Considers How Train-Time Actions Shape Future Behavior" — "GLM Post Author" (user_slug glm-post-author) · post_id R5g8YT25G9DXJJ48n · 2026-09-30 · karma 142 (61 votes) · ~27 comments · LW only · curated 2026-10-02 · tags "AI" (tag_slug ai)
 End of results.",
@@ -1235,7 +1235,7 @@ exports[`golden outputs > golden get_links post both 1`] = `
 Request: post → "A post full of links" (post_id LinkHubPost000001) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · direction both (default) · sort top (default) · limit 10 (default)
 Position: incoming 1–10 · outgoing 1–16 of 16
 Notes: ~ marks the site's own counters, which can differ from what is listed.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Incoming (10 shown; the forum's link index: linking posts with positive karma, as of each one's last edit; it can miss a link made through a comment's link or an old #anchor)
 • "A post linking to the hub (1)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000001 · 2024-03-01 · karma 200 (40 votes) · ~12 comments · LW only
 • "A post linking to the hub (2)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000002 · 2025-01-01 · karma 190 (38 votes) · ~12 comments · LW only
@@ -1275,7 +1275,7 @@ exports[`golden outputs > golden get_links post both 2`] = `
 Request: post → "A post full of links" (post_id LinkHubPost000001) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · direction both (default) · sort top (default) · limit 10 (default)
 Position: incoming 11–20
 Notes: ~ marks the site's own counters, which can differ from what is listed.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Incoming (10 shown; the forum's link index: linking posts with positive karma, as of each one's last edit; it can miss a link made through a comment's link or an old #anchor)
 • "A post linking to the hub (11)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000011 · 2022-08-15 · karma 100 (20 votes) · ~12 comments · LW only
 • "A post linking to the hub (12)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000012 · 2022-09-15 · karma 90 (18 votes) · ~12 comments · LW only
@@ -1298,7 +1298,7 @@ exports[`golden outputs > golden get_links post incoming 1`] = `
 Request: post → "A post full of links" (post_id LinkHubPost000001) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · direction incoming · sort top (default) · limit 10 (default)
 Position: incoming 1–10
 Notes: ~ marks the site's own counters, which can differ from what is listed.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Incoming (10 shown; the forum's link index: linking posts with positive karma, as of each one's last edit; it can miss a link made through a comment's link or an old #anchor)
 • "A post linking to the hub (1)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000001 · 2024-03-01 · karma 200 (40 votes) · ~12 comments · LW only
 • "A post linking to the hub (2)" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LinkingPost000002 · 2025-01-01 · karma 190 (38 votes) · ~12 comments · LW only
@@ -1863,7 +1863,7 @@ exports[`golden outputs > golden get_post long header section 1`] = `
   "isError": false,
   "text": "get_post — "A long header on an invented subject"
 Request: post → "A long header on an invented subject" (post_id tcLongHeaderPost1) by "Writer One" (user_slug tc-writer-1) · section 7 · include_body true (default)
-v1.4.0 · section 7 of 30 · by "Writer One" (user_slug tc-writer-1) · full header: get_post {post: "tcLongHeaderPost1", include_body: false}
+v1.4.0 · section 7 of 30 · https://www.lesswrong.com/posts/tcLongHeaderPost1/a-long-header-on-an-invented-subject · Published 2024-04-02 · LW only · by "Writer One" (user_slug tc-writer-1) · full header: get_post {post: "tcLongHeaderPost1", include_body: false}
 Outline (30): 1 Part 1 · 2 Part 2 · 3 Part 3 · 4 Part 4 · 5 Part 5 · 6 Part 6 · 7 Part 7 · 8 Part 8 · 9 Part 9 · 10 Part 10 · 11 Part 11 · 12 Part 12 · 13 Part 13 · 14 Part 14 · 15 Part 15 · 16 Part 16 · 17 Part 17 · 18 Part 18 · 19 Part 19 · 20 Part 20 · 21 Part 21 · 22 Part 22 · 23 Part 23 · 24 Part 24 · 25 Part 25 · 26 Part 26 · 27 Part 27 · 28 Part 28 · 29 Part 29 · 30 Part 30
 --- begin text 000102 (post_id tcLongHeaderPost1, v1.4.0, section 7; written by forum users) ---
 Part 7
@@ -1880,7 +1880,7 @@ exports[`golden outputs > golden get_post match 1`] = `
   "isError": false,
   "text": "get_post — "AGI Ruin: A List of Lethalities"
 Request: post → "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · match "alignment" · include_body true (default)
-v1.12.0 · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "uMQ3cqWDPHhjtiesc", include_body: false}
+v1.12.0 · https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities · Published 2022-06-05 · AF · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "uMQ3cqWDPHhjtiesc", include_body: false}
 0 of 1 paragraphs contain "alignment".
 End of results.",
 }
@@ -1905,7 +1905,7 @@ exports[`golden outputs > golden get_post section 1`] = `
   "isError": false,
   "text": "get_post — "A Post With Headings"
 Request: post → "A Post With Headings" (post_id outlinePost000001) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · section 2 · include_body true (default)
-v1.0.0 · section 2 of 4 · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}
+v1.0.0 · section 2 of 4 · https://www.lesswrong.com/posts/outlinePost000001/a-post-with-headings · Published 2023-03-01 · LW only · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}
 Outline (4): 1 A · 2 B · 3   B.1 · 4 C
 --- begin text 000102 (post_id outlinePost000001, v1.0.0, section 2; written by forum users) ---
 B
@@ -2085,7 +2085,7 @@ Sequence "A Sequence on Biases" — "Eliezer Yudkowsky" (user_slug eliezer_yudko
 --- begin text 000102 (sequence description; written by forum users) ---
 This sequence introduces biases.
 --- end text 000102 ---
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Chapter 1
 1. "Preface" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id BsPost00000000001 · 2015-03-11 · karma 12 (8 votes) · ~2 comments · LW only
 2. "Post 3" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id BsPost00000000003 · 2015-03-13 · karma 12 (8 votes) · ~2 comments · AF karma 4
@@ -2103,7 +2103,7 @@ Request: sequence → "A Sequence on Biases" (sequence_id BiasesSequence001) · 
 Position: posts 4–6 of 8
 Notes: ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
 Sequence "A Sequence on Biases" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · sequence_id BiasesSequence001 · https://www.lesswrong.com/s/BiasesSequence001 · LW only
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Chapter 2 · "Biases"
 4. "Post 5" — author not publicly visible · post_id BsPost00000000005 · 2015-03-15 · karma 12 (8 votes) · ~2 comments · LW only
 5. "Post 6" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id BsPost00000000006 · 2015-03-16 · karma 12 (8 votes) · ~2 comments · LW only · question · sub-question (not in the site's main lists)
@@ -2126,7 +2126,7 @@ af_only removed 6 posts not on the Alignment Forum
 --- begin text 000102 (sequence description; written by forum users) ---
 This sequence introduces biases.
 --- end text 000102 ---
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Chapter 1
 1. "Post 3" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id BsPost00000000003 · 2015-03-13 · karma 12 (8 votes) · ~2 comments · AF karma 4
 Chapter 3
@@ -2223,7 +2223,7 @@ Sequence "Predictably Wrong" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsk
 --- begin text 000102 (sequence description; written by forum users) ---
 This sequence introduces biases.
 --- end text 000102 ---
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Chapter 1
 1. "Preface" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id pwFirstPost000001 · 2015-03-11 · karma 12 (8 votes) · ~2 comments · LW only
 → 2. "The Last Post of Predictably Wrong" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id pwLastPost0000001 · 2015-03-12 · karma 12 (8 votes) · ~2 comments · LW only
@@ -2257,7 +2257,7 @@ Sequence "The shared work" — "Writer One" (user_slug tc-writer-1) · sequence_
 --- begin text 000102 (sequence description; written by forum users) ---
 An invented sequence.
 --- end text 000102 ---
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Chapter 1
 1. "Chapter 1 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000001 · 2023-03-01 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 3" (tag_slug tc-topic-3)
 2. "Chapter 2 of the shared work" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +2 · post_id tcSeqPost00000002 · 2023-03-02 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2", "Tc Topic 3"
@@ -2320,7 +2320,7 @@ Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untag
 Wiki page "Interpretability (ML & AI)" · tag_slug interpretability-ml-and-ai · tag_id 56yXXrcxRjrQs6z9R · https://www.lesswrong.com/w/interpretability-ml-and-ai
 Page type: tag · parent: "AI" (tag_slug ai) · subtags: "Sparse Autoencoders" (tag_slug sparse-autoencoders), "Admin Subtag" (tag_slug admin-subtag, admin-only (left off posts and out of search)) · likes 23 · about 1,137 posts (the forum's count) · 3 discussion comments (get_comments {tag: "interpretability-ml-and-ai"}) · last updated 2025-03-01, as the site dates it (wiki text now v1.6.0)
 Lenses: none
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Top tagged posts (by karma):
 • "Interpretability post 1" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000001 · 2025-06-01 · karma 300 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 1.
@@ -2391,7 +2391,7 @@ Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untag
 Wiki page "Long page" · tag_slug long-wiki-page · tag_id LongWikiPage00001 · https://www.lesswrong.com/w/long-wiki-page
 Page type: tag · likes 0 · 0 discussion comments · last updated 2025-01-01, as the site dates it (wiki text now v1.0.0)
 Lenses: none
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Top tagged posts (by karma):
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id LongPagePost00001 · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · LW only
   > Excerpt of LongPagePost00001.
@@ -2727,10 +2727,8 @@ Paragraph 162 of the long page has a few more words in it.
 Paragraph 163 of the long page has a few more words in it.
 
 Paragraph 164 of the long page has a few more words in it.
-
-Paragraph 165 of the long page has a few more words in it.
 --- end text 000102 ---
-[… continues: about 36,855 more words; use the cursor]
+[… continues: about 36,868 more words; use the cursor]
 More available: call get_tag with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: text from 5 %).",
 }
 `;
@@ -2743,6 +2741,8 @@ Request: tag → "Long page" (tag_slug long-wiki-page, tag_id LongWikiPage00001)
 Position: text 5–8 %
 Wiki page "Long page" · tag_slug long-wiki-page · tag_id LongWikiPage00001 · https://www.lesswrong.com/w/long-wiki-page
 --- begin text 131415 (wiki, v1.0.0, edited 2025-01-01; written by forum users) ---
+Paragraph 165 of the long page has a few more words in it.
+
 Paragraph 166 of the long page has a few more words in it.
 
 Paragraph 167 of the long page has a few more words in it.
@@ -2904,10 +2904,8 @@ Paragraph 244 of the long page has a few more words in it.
 Paragraph 245 of the long page has a few more words in it.
 
 Paragraph 246 of the long page has a few more words in it.
-
-Paragraph 247 of the long page has a few more words in it.
 --- end text 131415 ---
-[… continues: about 35,789 more words; use the cursor]
+[… continues: about 35,802 more words; use the cursor]
 More available: call get_tag with cursor "c_FhcYGRobHB0eHyAhIiMkJQ" (next: text from 8 %).",
 }
 `;
@@ -2921,7 +2919,7 @@ Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untag
 Wiki page "Interpretability (ML & AI)" · tag_slug interpretability-ml-and-ai · tag_id 56yXXrcxRjrQs6z9R · https://www.lesswrong.com/w/interpretability-ml-and-ai
 Page type: tag · parent: "AI" (tag_slug ai) · subtags: "Sparse Autoencoders" (tag_slug sparse-autoencoders), "Admin Subtag" (tag_slug admin-subtag, admin-only (left off posts and out of search)) · likes 23 · about 1,137 posts (the forum's count) · 3 discussion comments (get_comments {tag: "interpretability-ml-and-ai"}) · last updated 2025-03-01, as the site dates it (wiki text now v1.6.0)
 Lenses: none
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Top tagged posts (by karma):
 • "Interpretability post 1" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id InterpPost0000001 · 2025-06-01 · karma 300 (40 votes) · ~5 comments · LW only · tags "Interpretability (ML & AI)" 5 (tag_slug interpretability-ml-and-ai)
   > Excerpt of post 1.
@@ -2995,7 +2993,7 @@ How others can help me:
 > Send me papers.
 How I can help others:
 > I can review drafts.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Pinned posts:
 • "Start here: my research agenda" — "Axel Højmark" (user_slug axel-hojmark) · post_id AxelPinnedPost001 · 2025-01-01 · karma 64 (20 votes) · ~2 comments · AF karma 12
 Top posts (by karma):
@@ -3034,7 +3032,7 @@ How others can help me:
 > Send me papers.
 How I can help others:
 > I can review drafts.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Pinned posts:
 • "Start here: my research agenda" — "Axel Højmark" (user_slug axel-hojmark) · post_id AxelPinnedPost001 · 2025-01-01 · karma 64 (20 votes) · ~2 comments · AF karma 12
 • "A pinned sub-question" — "Axel Højmark" (user_slug axel-hojmark) · post_id AxelSubQPin00001x · 2025-01-01 · karma 10 (5 votes) · ~2 comments · LW only · question · sub-question (not in the site's main lists)
@@ -3102,7 +3100,7 @@ Member since 2023-02-01 · karma 120 · AF karma 56 · AF member · ~4 posts (ex
 Bio sentence 1 about research interests. Bio sentence 2 about research interests. Bio sentence 3 about research interests. Bio sentence 4 about research interests. Bio sentence 5 about research interests. Bio sentence 6 about research interests. Bio sentence 7 about research interests. Bio sentence 8 about research interests. Bio sentence 9 about research interests. Bio sentence 10 about research interests. Bio sentence 11 about research interests. Bio sentence 12 about research interests. Bio sentence 13 about research interests. Bio sentence 14 about research interests. Bio sentence 15 about research interests. Bio sentence 16 about research interests. Bio sentence 17 about research interests. Bio sentence 18 about research interests. Bio sentence 19 about research interests. Bio sentence 20 about research interests. Bio sentence 21 about research interests. Bio sentence 22 about research interests. Bio sentence 23 about research interests. Bio sentence 24 about research interests. Bio sentence 25 about research interests. Bio sentence 26 about research interests. Bio sentence 27 about research interests. Bio sentence 28 about research interests. Bio sentence 29 about research interests. Bio sentence 30 about research interests. Bio sentence 31 about research interests. Bio sentence 32 about research interests. Bio sentence 33 about research interests. Bio sentence 34 about research interests. Bio sentence 35 about research interests. Bio sentence 36 about research interests. Bio sentence 37 about research interests. Bio sentence 38 about research interests. Bio sentence 39 about research interests. Bio sentence 40 about research interests. Bio sentence 41 about research interests. Bio sentence 42 about research interests. Bio sentence 43 about research interests. Bio sentence 44 about research interests. Bio sentence 45 about research interests. Bio sentence 46 about research interests. Bio sentence 47 about research interests. Bio sentence 48 about research interests. Bio sentence 49 about research interests. Bio sentence 50 about research interests. Bio sentence 51 about research interests. Bio sentence 52 about research interests. Bio sentence 53 about research interests. Bio sentence 54 about research interests. Bio sentence 55 about research interests. Bio sentence 56 about research interests. Bio sentence 57 about research interests. Bio sentence 58 about research interests. Bio sentence 59 about research interests. Bio sentence 60 about research interests. Bio sentence 61 about research interests. Bio sentence 62 about research interests. Bio sentence 63 about research interests. Bio sentence 64 about research interests. Bio sentence 65 about research interests. Bio sentence 66 about research interests. Bio sentence 67 about research interests. Bio sentence 68 about research interests. Bio sentence 69 about research interests. Bio sentence 70 about research interests. Bio sentence 71 about research interests. Bio sentence 72 about research interests. Bio sentence 73 about research interests. Bio sentence 74 about research interests. Bio sentence 75 about research interests. Bio sentence 76 about research interests. Bio sentence 77 about research interests. Bio sentence 78 about research interests. Bio sentence 79 about research interests. Bio sentence 80 about research interests. Bio sentence 81 about research interests. Bio sentence 82 about research interests. Bio sentence 83 about research interests. Bio sentence 84 about research interests. Bio sentence 85 about research interests. Bio sentence 86 about research interests. Bio sentence 87 about research interests. Bio sentence 88 about research interests. Bio sentence 89 about research interests. Bio sentence 90 about research interests. Bio sentence 91 about research interests. Bio sentence 92 about research interests. Bio sentence 93 about research interests. Bio sentence 94 about research interests. Bio sentence 95 about research interests. Bio sentence 96 about research interests. Bio sentence 97 about research interests. Bio sentence 98 about research interests. Bio sentence 99 about research interests. Bio sentence 100 about research interests. Bio sentence 101 about research interests. Bio sentence 102 about research interests. Bio sentence 103 about research interests. Bio sentence 104 about research interests. Bio sentence 105 about research interests. Bio sentence 106 about research interests. Bio sentence 107 about research interests. Bio sentence 108 about research interests. Bio sentence 109 about research interests. Bio sentence 110 about research interests. Bio sentence 111 about research interests. Bio sentence 112 about research interests. Bio sentence 113 about research interests. Bio sentence 114 about research interests. Bio sentence 115 about research interests. Bio sentence 116 about research interests. Bio sentence 117 about research interests. Bio sentence 118 about research interests. Bio sentence 119 about research interests. Bio sentence 120 about research interests. Bio sentence 121 about research interests. Bio sentence 122 about research interests. Bio sentence 123 about research interests. Bio sentence 124 about research interests. Bio sentence 125 about research interests. Bio sentence 126 about research interests. Bio sentence 127 about research interests. Bio sentence 128 about research interests. Bio sentence 129 about research interests. Bio sentence 130 about research interests. Bio sentence 131 about research interests. Bio sentence 132 about research interests. Bio sentence 133 about research interests. Bio sentence 134 about research interests. Bio sentence 135 about research interests. Bio sentence 136 about research interests. Bio sentence 137 about research interests. Bio sentence 138 about research interests. Bio sentence 139 about research interests. Bio sentence 140 about research interests. Bio sentence 141 about research interests. Bio sentence 142 about research interests. Bio sentence 143 about research interests. Bio sentence 144 about research interests. Bio sentence 145 about research interests. Bio sentence 146 about research interests. Bio sentence 147 about research interests. Bio sentence 148 about research interests. Bio sentence 149 about research interests. Bio sentence 150 about research interests. Bio sentence 151 about research interests. Bio sentence 152 about research interests. Bio sentence 153 about research interests. Bio sentence 154 about research interests. Bio sentence 155 about research interests. Bio sentence 156 about research interests. Bio sentence 157 about research interests. Bio sentence 158 about research interests. Bio sentence 159 about research interests. Bio sentence 160 about research interests. Bio sentence 161 about research interests. Bio sentence 162 about research interests. Bio sentence 163 about research interests. Bio sentence 164 about research interests. Bio sentence 165 about research interests. Bio sentence 166 about research interests. Bio sentence 167 about research interests. Bio sentence 168 about research interests. Bio sentence 169 about research interests. Bio sentence 170 about research interests. Bio sentence 171 about research interests. Bio sentence 172 about research interests. Bio sentence 173 about research interests. Bio sentence 174 about research interests. Bio sentence 175 about research interests. Bio sentence 176 about research interests. Bio sentence 177 about research interests. Bio sentence 178 about research interests. Bio sentence 179 about research interests. Bio sentence 180 about research interests. Bio sentence 181 about research interests. Bio sentence 182 about research interests. Bio sentence 183 about research interests. Bio sentence 184 about research interests. Bio sentence 185 about research interests. Bio sentence 186 about research interests. Bio sentence 187 about research interests. Bio sentence 188 about research interests. Bio sentence 189 about research interests. Bio sentence 190 about research interests. Bio sentence 191 about research interests. Bio sentence 192 about research interests. Bio sentence 193 about research interests. Bio sentence 194 about research interests. Bio sentence 195 about research interests. Bio sentence 196 about research interests. Bio sentence 197 about research interests. Bio sentence 198 about research interests. Bio sentence 199 about research interests. Bio sentence 200 about research interests. Bio sentence 201 about research interests. Bio sentence 202 about research interests. Bio sentence 203 about research interests. Bio sentence 204 about research interests. Bio sentence 205 about research interests. Bio sentence 206 about research interests. Bio sentence 207 about research interests. Bio sentence 208 about research interests. Bio sentence 209 about research interests. Bio sentence 210 about research interests. Bio sentence 211 about research interests. Bio sentence 212 about research interests. Bio sentence 213 about research interests. Bio sentence 214 about research interests. Bio sentence 215 about research interests. Bio sentence 216 about research interests. Bio sentence 217 about research interests. Bio sentence 218 about research interests. Bio sentence 219 about research interests. Bio sentence 220 about research interests. Bio sentence 221 about research interests. Bio sentence 222 about research interests. Bio sentence 223 about research interests. Bio sentence 224 about research interests. Bio sentence 225 about research interests. Bio sentence 226 about research interests. Bio sentence 227 about research interests. Bio sentence 228 about research interests.
 --- end text 505152 ---
 [… continues: about 16,632 more words; use the cursor]
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Pinned posts: none listed here
 Top posts (by karma):
 • "Evaluating evaluations" — "Axel Højmark" (user_slug axel-hojmark) · post_id AxelTop0000000001 · 2025-03-01 · karma 300 (120 votes) · ~2 comments · LW only
@@ -3172,7 +3170,7 @@ How others can help me:
 > Send me papers.
 How I can help others:
 > I can review drafts.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 Partial: pinned posts unavailable (forum_error: Something went wrong).
 Top posts (by karma):
 • "Evaluating evaluations" — "Axel Højmark" (user_slug axel-hojmark) · post_id AxelTop0000000001 · 2025-03-01 · karma 300 (120 votes) · ~2 comments · LW only
@@ -3379,7 +3377,7 @@ exports[`golden outputs > golden list_posts af_top 1`] = `
 Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469) · sort af_top · limit 2
 Position: posts 1–2
 Notes: ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "A Highly Rated AF Post" · post_id eyAfPostHigh00001 · 2023-02-01 · karma 90 (40 votes) · ~12 comments · AF karma 120
   > An AF post with the most AF karma.
 • "A Middling AF Post" · post_id eyAfPostMid000001 · 2022-07-01 · karma 150 (40 votes) · ~12 comments · AF karma 80
@@ -3395,7 +3393,7 @@ exports[`golden outputs > golden list_posts af_top 2`] = `
 Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469) · sort af_top · limit 2
 Position: posts 3–4
 Notes: ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "A Quiet AF Post" · post_id eyAfPostLow000001 · 2021-03-01 · karma 60 (40 votes) · ~12 comments · AF karma 40
   > An AF post few people read.
 • "A Popular LessWrong Post" · post_id eyLwPostHigh00001 · 2020-05-01 · karma 200 (40 votes) · ~12 comments · LW only
@@ -3429,7 +3427,7 @@ exports[`golden outputs > golden list_posts example 3 1`] = `
 Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469) · tag → "Interpretability (ML & AI)" (tag_slug interpretability-ml-and-ai, tag_id 56yXXrcxRjrQs6z9R) · date_from 2024-01-01T00:00:00.000Z · date_to 2024-12-31T23:59:59.999Z · query "interpretability" · sort top · limit 20
 Position: posts 1–4 · untagged matches 1–2
 Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. ~ marks the site's own counters, which can differ from what is listed. Search knows only primary authors; coauthored posts are missed. Events and meetups aren't listed here; they open by id and can appear in search.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "Title ey2024Post0000001" · post_id ey2024Post0000001 · 2024-05-01 · karma 90 (612 votes) · ~717 comments · LW only
   > An excerpt.
 • "Title ey2024Coauthor001" — coauthor; primary "Habryka" (user_slug habryka) · post_id ey2024Coauthor001 · 2024-05-01 · karma 80 (612 votes) · ~717 comments · LW only
@@ -3454,7 +3452,7 @@ exports[`golden outputs > golden list_posts example 3 tagged part 1`] = `
 Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469) · tag → "Interpretability (ML & AI)" (tag_slug interpretability-ml-and-ai, tag_id 56yXXrcxRjrQs6z9R) · date_from 2024-01-01T00:00:00.000Z · date_to 2024-12-31T23:59:59.999Z · sort top · limit 10 (default)
 Position: posts 1–4
 Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "Title ey2024Post0000001" · post_id ey2024Post0000001 · 2024-05-01 · karma 90 (612 votes) · ~717 comments · LW only
   > An excerpt.
 • "Title ey2024Coauthor001" — coauthor; primary "Habryka" (user_slug habryka) · post_id ey2024Coauthor001 · 2024-05-01 · karma 80 (612 votes) · ~717 comments · LW only
@@ -3474,7 +3472,7 @@ exports[`golden outputs > golden list_posts new 1`] = `
 Request: sort new (default) · limit 10 (default)
 Position: posts 1–10
 Notes: ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "Title newRow00000000000" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id newRow00000000000 · 2026-10-21 · karma 50 (612 votes) · ~717 comments · LW only
   > An excerpt.
 • "Title newRow00000000001" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id newRow00000000001 · 2026-10-20 · karma 50 (612 votes) · ~717 comments · LW only
@@ -3506,7 +3504,7 @@ exports[`golden outputs > golden list_posts tag top 1`] = `
 Request: tag → "Interpretability (ML & AI)" (tag_slug interpretability-ml-and-ai, tag_id 56yXXrcxRjrQs6z9R) · sort top (default) · limit 10 (default)
 Position: posts 1–10
 Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 about 1,137 posts (the forum's count)
 • "Title tagRow00000000000" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000000 · 2024-05-01 · karma 200 (612 votes) · ~717 comments · LW only
   > An excerpt.
@@ -3539,7 +3537,7 @@ exports[`golden outputs > golden list_posts tag top 2`] = `
 Request: tag → "Interpretability (ML & AI)" (tag_slug interpretability-ml-and-ai, tag_id 56yXXrcxRjrQs6z9R) · sort top (default) · limit 10 (default)
 Position: posts 11–20
 Notes: Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list. ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "Title tagRow00000000010" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000010 · 2024-05-01 · karma 190 (612 votes) · ~717 comments · LW only
   > An excerpt.
 • "Title tagRow00000000011" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id tagRow00000000011 · 2024-05-01 · karma 189 (612 votes) · ~717 comments · LW only
@@ -3571,7 +3569,7 @@ exports[`golden outputs > golden list_posts ten authors 1`] = `
 Request: sort new (default) · limit 1
 Position: posts 1–1
 Notes: ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "A study by many hands" — "Writer One" (user_slug tc-writer-1), "Writer Two" (user_slug tc-writer-2), "Writer Three" (user_slug tc-writer-3) +7 · post_id tcTenAuthorsPost1 · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 3" (tag_slug tc-topic-3) +4 more
   > An invented excerpt.
 More available: call list_posts with cursor "c_AwQFBgcICQoLDA0ODxAREg" (next: posts 2–2).",
@@ -3585,7 +3583,7 @@ exports[`golden outputs > golden list_posts ten posts 1`] = `
 Request: sort new (default) · limit 10
 Position: posts 1–10
 Notes: ~ marks the site's own counters, which can differ from what is listed. Events and meetups aren't listed here; they open by id and can appear in search. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 • "Invented essay number 1 on lantern repair" — "Writer One" (user_slug tc-writer-1) · post_id tcTenPosts0000001 · 2024-05-20 · karma 40 (20 votes) · ~5 comments · AF karma 12 · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2), "Tc Topic 4" (tag_slug tc-topic-4) +1 more
   > An invented excerpt for essay 1: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.
 • "Invented essay number 2 on lantern repair" — "Writer Two" (user_slug tc-writer-2) · post_id tcTenPosts0000002 · 2024-05-19 · karma 47 (23 votes) · ~7 comments · LW only · tags "Tc Topic 2", "Tc Topic 3" (tag_slug tc-topic-3), "Tc Topic 5" (tag_slug tc-topic-5)
@@ -3775,7 +3773,7 @@ exports[`golden outputs > golden search af_only 1`] = `
   "text": "search — post hits for "AGI Ruin: A List of Lethalities"
 Request: kind post (default) · af_only true · sort relevance (default) · limit 10 (default)
 Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 about 1 match (the forum's loose count)
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
   snippet: "AGI Ruin: A List of Lethalities"
@@ -3846,7 +3844,7 @@ exports[`golden outputs > golden search filters only by user 1`] = `
   "text": "search — post hits (filters only)
 Request: kind post (default) · user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469) · sort new · limit 10 (default)
 Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. Search knows only primary authors; coauthored posts are missed. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 1 post hit listed in all
 • "AGI Ruin: A List of Lethalities" · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
   snippet: "A list of reasons to expect that building AGI goes badly"
@@ -3888,7 +3886,7 @@ exports[`golden outputs > golden search loose 1`] = `
   "text": "search — post hits for "GPT-4.5"
 Request: kind post (default) · searched as: GPT 4.5 · sort relevance (default) · limit 10 (default)
 Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. ~ marks the site's own counters, which can differ from what is listed.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 about 2 matches (the forum's loose count)
 1 of the first 2 hits contain the exact phrase
 • "GPT-4.5 Is Out" — "A Commenter" (user_slug a-commenter) · post_id gpt45Exact0000001 · 2025-02-28 · karma 42 (20 votes) · ~5 comments · LW only
@@ -3945,7 +3943,7 @@ exports[`golden outputs > golden search phrases 1`] = `
 Request: kind post (default) · searched as: "inner alignment" · sort relevance (default) · limit 1
 Position: hits 1–1
 Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 about 569 matches (the forum's loose count)
 • "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
   snippet: "the **inner alignment** problem"
@@ -3960,7 +3958,7 @@ exports[`golden outputs > golden search phrases 2`] = `
 Request: kind post (default) · searched as: "inner alignment" · sort relevance (default) · limit 1
 Position: hits 2–2
 Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 about 569 matches (the forum's loose count)
 1 hit matched the search but not the phrase in its own text and was dropped
 • "Inner Alignment Explained" — "A Commenter" (user_slug a-commenter) · post_id innerAlignPost001 · 2021-04-01 · karma 88 (41 votes) · ~9 comments · AF karma 40
@@ -3975,7 +3973,7 @@ exports[`golden outputs > golden search user filter 1`] = `
   "text": "search — post hits for "lethalities"
 Request: kind post (default) · user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469) · sort relevance (default) · limit 10 (default)
 Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. Search knows only primary authors; coauthored posts are missed. ~ marks the site's own counters, which can differ from what is listed. karma is LessWrong's; AF karma is the Alignment Forum's.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 1 post hit listed in all
 • "AGI Ruin: A List of Lethalities" · post_id uMQ3cqWDPHhjtiesc · 2022-06-05 · karma 1,055 (612 votes) · ~717 comments · AF karma 156 · curated 2022-06-07 · Best of LessWrong 2022 (ai safety, #1 of the year) · tags "AI Risk" (tag_slug ai-risk), "AI" (tag_slug ai)
   snippet: "A list of **lethalities**."
@@ -3990,7 +3988,7 @@ exports[`golden outputs > golden search user filter many hits 1`] = `
 Request: kind post (default) · user → "Filter User" (user_slug tc-filter-user, user_id tcFilterUser00001, karma 4,200) · sort relevance (default) · limit 10 (default)
 Position: hits 1–8
 Notes: Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts. Search knows only primary authors; coauthored posts are missed. ~ marks the site's own counters, which can differ from what is listed.
-Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)
+Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}
 8 post hits listed in all
 • "Lantern field note 1" · post_id tcFilterPost00001 · 2024-02-01 · karma 60 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1" (tag_slug tc-topic-1), "Tc Topic 2" (tag_slug tc-topic-2)
   snippet: "A note about a **lantern**, number 1."

@@ -69,13 +69,13 @@ describe("get_links: the outgoing text edited shorter than the cursor's place", 
     const sites = Array.from({ length: 150 }, (_, i) => `https://site${i}.example.org/page-${i}`);
     const h = harness(sites, 20);
     const p1 = (await h.call("get_links", { post: BIG, max_tokens: 2000 })).text;
-    expect(p1).toMatch(/^Position: incoming 1–10 · outgoing 1–30 of 150$/m);
+    expect(p1).toMatch(/^Position: incoming 1–10 · outgoing 1–29 of 150$/m);
     editTo(h, sites.slice(0, 140));
     const p2 = (await h.call("get_links", { cursor: printedCursor(p1), max_tokens: 2000 })).text;
     expect(p2).toContain("The text changed since the previous page (now v1.1.0)");
-    expect(p2).toMatch(/next: incoming \d+–\d+, outgoing 31–140\)/);
+    expect(p2).toMatch(/next: incoming \d+–\d+, outgoing 30–140\)/);
     const p3 = (await h.call("get_links", { cursor: printedCursor(p2), max_tokens: 2000 })).text;
-    expect(p3).toMatch(/^Position: incoming 18–20 · outgoing 31–\d+ of 140$/m);
+    expect(p3).toMatch(/^Position: incoming 18–20 · outgoing 30–\d+ of 140$/m);
     expect(p3).not.toContain("The text changed since the previous page");
   });
 });

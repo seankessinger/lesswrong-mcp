@@ -9,7 +9,7 @@ import { CONFIG } from "../config";
 import type { ToolError } from "../errors";
 import { VOCAB } from "../params/vocabulary";
 import { oneLine } from "../text/sanitize";
-import { inQuotes } from "../text/format";
+import { inQuotes, SEP } from "../text/format";
 import type { Drift, Footer, KindValue } from "../types";
 
 const MINUS = "−";   // U+2212
@@ -331,5 +331,6 @@ export function listCutMarker(commentId: string): string {
 
 /** The one line a reply with compact post records prints, once, so every listed post can be cited without another call. */
 export function postLinksLine(): string {
-  return "Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)";
+  return `Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)${SEP}`
+    + 'full record without the body: get_post {post: "<post_id>", include_body: false}';
 }

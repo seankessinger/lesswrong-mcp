@@ -579,6 +579,6 @@ describe("compactPostLine", () => {
   });
 
   it("prints the links line", () => {
-    expect(postLinksLine()).toBe("Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)");
+    expect(postLinksLine()).toBe('Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · full record without the body: get_post {post: "<post_id>", include_body: false}');
   });
 });
