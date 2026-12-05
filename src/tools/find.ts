@@ -33,7 +33,7 @@ import { parseLink, parseRef, slugify } from "../ids/parse";
 import { readResolution, rememberResolution, resolutionOps, resolvedFrom } from "../ids/resolve";
 import { fingerprint, listPage } from "../paging/pager";
 import { FORUM_TEXT, LIMIT_MAX, P } from "../params/vocabulary";
-import { CAVEAT, emptyText, errorText, FLAG, fmtInt, partialLine, postLinksLine } from "../render/messages";
+import { emptyText, errorText, FLAG, fmtInt, partialLine, postLinksLine } from "../render/messages";
 import {
   afWord, compactPostLine, counted, personText, postLine, seqRefText, sequenceLine, tagCard, userCard,
 } from "../render/records";
@@ -1288,18 +1288,18 @@ function render(input: PageInput, maxTokens: number, svc: Services): ToolOutput 
   // Each item's shared reason (`sharedReasons`), over all its candidates, so that every page of the item states the same one.
   const shared = sharedReasons(rows);
   // The reason is quoted: a label can hold its own `;` (`search; title contains the query`), which unquoted reads as two facts.
-  const unmarked = (n: number): string => (shared.has(n) ? `${SEP}other rows: ${inQuotes(shared.get(n)!)}` : "");
+  const otherRows = (n: number): string => (shared.has(n) ? `${SEP}other rows: ${inQuotes(shared.get(n)!)}` : "");
   const header = (n: number): string => {
     const it = items[n - 1]!;
     const post = heads[n - 1]?.post;
-    return `Item ${n} · ${it.kind} ${queryText(it.query)}${post === undefined ? "" : ` (commenters of post_id ${post} first)`}${unmarked(n)}`;
+    return `Item ${n} · ${it.kind} ${queryText(it.query)}${post === undefined ? "" : ` (commenters of post_id ${post} first)`}${otherRows(n)}`;
   };
-  const continued = (n: number): string => `Item ${n} · ${items[n - 1]!.kind} ${queryText(items[n - 1]!.query)} (continued)${unmarked(n)}`;
+  const continued = (n: number): string => `Item ${n} · ${items[n - 1]!.kind} ${queryText(items[n - 1]!.query)} (continued)${otherRows(n)}`;
   const body = (r: Row, i: number): string => {
     if (r.kind === "none") return `  ${input.failures.get(r.item) ?? (r.partial === undefined ? emptyLine(items[r.item - 1]!, r) : unreadLine(r.partial))}`;
     if (r.kind === "also") return input.expansions.map((x) => `Also searched: ${inQuotes(x.long)} for ${queryText(x.short)} (item ${x.item})`).join("\n");
     const [first = "", ...more] = candLines(docs.get(`${r.kind}:${r.id}`)!, formOf(r));
-    // Every form says how the candidate matched: that is how a model chooses among them. A reason the item's header states (`unmarked`) is not repeated.
+    // Every form says how the candidate matched: that is how a model chooses among them. A reason the item's header states (`other rows`) is not repeated.
     const lead = `  ${numbers[i]}. ${r.best ? `★ best match (${r.label}) — ` : ""}`;
     const tail = r.best || shared.get(r.item) === r.label ? "" : ` (${r.label})`;
     return [`${lead}${first}${tail}`, ...more.map((line) => RECORD_INDENT + line.trimStart())].join("\n");
