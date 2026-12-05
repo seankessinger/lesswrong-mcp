@@ -9,6 +9,7 @@
 // posts, flagged; wiki edits come from `loadUserWikiEdits`. Only counts of what was dropped are logged. Fields
 // outside USER_PROFILE (`profileUpdatedAt` and `bio` among them) are never fetched. AF membership is the only group
 // shown.
+// Posts print as compact records, every name in full (spec §4), with one `Post links:` head line.
 // The page is the profile (the head) and one item per section; each section ends with the call that continues it in its own
 // tool, with a minted cursor that starts after the items shown (a hand-off). A page over the budget continues with a `slice`
 // cursor at the next section; a bio or help text longer than about 3,000 tokens (or its share of a small page) is cut on page 1,
@@ -31,12 +32,12 @@ import { boundaryAfter, fingerprint, sliceAfter } from "../paging/pager";
 import { FORUM_TEXT, P } from "../params/vocabulary";
 import { Budget, estimateTokens, sliceText } from "../render/budget";
 import { fence, renderPage } from "../render/layout";
-import { CAVEAT, CUT_IN_CODE, cutMarker, FLAG, fmtInt, partialLine } from "../render/messages";
-import { commentBlock, counted, postLine, quote, revisionLine, sequenceLine } from "../render/records";
+import { CAVEAT, CUT_IN_CODE, cutMarker, FLAG, fmtInt, partialLine, postLinksLine } from "../render/messages";
+import { commentBlock, compactPostLine, counted, quote, revisionLine, sequenceLine } from "../render/records";
 import { day } from "../text/dates";
 import { oneLine } from "../text/sanitize";
 import type {
-  AliasResult, AliasResults, CallContext, Consumed, CursorEntry, CursorState, Footer, GqlOp, PageItem, ParsedRef, RawCommentLight,
+  AliasResult, AliasResults, CallContext, Consumed, CursorEntry, CursorState, Footer, GqlOp, PageItem, ParsedRef, PostRecord, RawCommentLight,
   RawCommentList, RawPostCard, RawSeqCard, RawUserProfile, Resolved, RevisionRecord, Services, StreamState, ToolDef,
   ToolOutput, UserProfile,
 } from "../types";
@@ -54,7 +55,8 @@ type SliceState = Extract<StreamState, { kind: "slice" }>;
 
 const TITLE = "Who is this, and what have they done lately?";
 /** The tool description, verbatim. */
-const DESCRIPTION_QUOTE = `A person's public profile and recent activity in one call. user = id, profile URL or exact slug (case-sensitive). Returns display name, ids, member since, karma and AF karma (read from the forum, kept up to 5 minutes; karma includes votes on their wiki edits and is not the sum of their items' scores), AF membership, post and comment counts (site counters, approximate; the post count excludes coauthored posts), the bio and the "how I can help / how others can help me" texts, job, organization and links, pinned posts, and limit items in each of: top posts by karma, latest posts, latest comments (each with its post and who it replies to), sequences, and recent wiki edits. Coauthored posts are included. Event and meetup posts are not listed here; they open by id and can appear in search. af_only limits the post, comment and sequence sections to AF items (the profile and wiki edits are unchanged; the comment section then checks the person's latest 500 comments). A section with more to show ends with the call that continues it (list_posts, list_comments, list_sequences or get_history, with a cursor that starts after the items shown).`;
+const DESCRIPTION_QUOTE =
+  "A person's public profile and recent activity in one call. user = id, profile URL or exact slug (case-sensitive). Returns the profile with karma and AF karma (read from the forum, kept up to 5 minutes; karma includes votes on their wiki edits and is not the sum of their items' scores), counts, bio, links, pinned posts, and limit items in each of: top posts by karma, latest posts, latest comments, sequences, recent wiki edits. Coauthored posts are included. af_only limits the post, comment (among the latest 500) and sequence sections to AF items.";
 
 const MAIN_TASK = "reading the profile and recent activity";
 const FOLLOWUP_TASK = "reading the pinned posts, wiki edits and AF comments";
@@ -202,12 +204,19 @@ function secondWikiPageNeeded(we: AliasResult | undefined): boolean {
 // the sections
 
 /** One section as printed (its item's text), the caveats it needs, and how many of its rows the visibility rules or a re-check dropped. */
-interface Built { text: string; notes: string[]; dropped: number }
+interface Built {
+  text: string; notes: string[]; dropped: number;
+  /** A post section, with at least one compact post record. */
+  posts?: true;
+}
 
 /** What every section reads beyond its own part. */
 interface SectionCtx { x: PageInput; userId: string; ctx: CallContext; svc: Services }
 
 const partialSection = (partial: string): Built => ({ text: partial, notes: [], dropped: 0 });
+
+/** Compact post lines, every name in full (spec §4). */
+const postLines = (records: readonly PostRecord[]): string[] => records.map((r) => compactPostLine(r));
 
 /**
  * A section's text: the heading, the item lines, the lines after them and the hand-off. With no items it is "none listed here"
@@ -262,12 +271,12 @@ function pinnedSection(part: Part<RawPostCard> | undefined, pinnedIds: readonly 
     const shown = postPublic(row) && !row.unlisted && !row.isEvent && !row.shortform && !row.hideAuthor && (!s.x.ask.afOnly || row.af);
     return shown ? [row] : [];
   });
-  const lines = kept.map((row) => postLine(toPostRecord(row)));
+  const records = kept.map((row) => toPostRecord(row));
   // One line whether nothing is pinned or every pinned post was left out: a different line would tell that the person pinned an
   // anonymous post, and an event or unlisted post is public, only left out of lists.
   const none = s.x.ask.afOnly ? "none on AF listed here" : "none listed here";
-  const text = lines.length > 0 ? sectionText("pinned", lines, [], undefined, s.x.ask.afOnly) : `${HEADING.pinned}: ${none}`;
-  return { text, notes: lines.length > 0 ? [CAVEAT["C-COUNTER"]] : [], dropped: part.rows.length - kept.length };
+  if (records.length === 0) return { text: `${HEADING.pinned}: ${none}`, notes: [], dropped: part.rows.length - kept.length };
+  return { text: sectionText("pinned", postLines(records), [], undefined, s.x.ask.afOnly), posts: true, notes: [CAVEAT["C-COUNTER"]], dropped: part.rows.length - kept.length };
 }
 
 /**
@@ -294,10 +303,11 @@ function postsSection(key: "top" | "latest", part: Part<RawPostCard>, s: Section
     const effective = listPostsEffective(listPostsTool.schema.parse(args) as ListPostsParams, { userId: s.userId });
     handOff = handOffLine(s, "list_posts", args, effective, state);
   }
-  const lines = shown.map(({ row }) => postLine(toPostRecord(row)));
+  const records = shown.map(({ row }) => toPostRecord(row));
   return {
     // Like the site's profile, the lists leave events out (excludeEvents), while the post counter counts them.
-    text: sectionText(key, lines, [], handOff, s.x.ask.afOnly), notes: [...(lines.length > 0 ? [CAVEAT["C-COUNTER"]] : []), CAVEAT["C-EVENTS"]],
+    text: sectionText(key, postLines(records), [], handOff, s.x.ask.afOnly), ...(records.length > 0 && { posts: true as const }),
+    notes: [...(records.length > 0 ? [CAVEAT["C-COUNTER"]] : []), CAVEAT["C-EVENTS"]],
     dropped: part.rows.length - passing.length,
   };
 }
@@ -551,9 +561,11 @@ async function userPage(x: PageInput, maxTokens: number, ctx: CallContext, svc: 
   const textOf: Readonly<Record<TextKey, string | undefined>> = { bio: profile.bio, helpMe: profile.helpMe, helpOthers: profile.helpOthers };
   const texts = TEXTS.map((key) => ({ key, ...(first ? textLines(key, textOf[key], nonce, maxTokens) : { lines: [], restFrom: x.restFrom?.[key] }) }));
   const job = jobLine(profile);
+  // One links line when a post section is among the items.
+  const links = built.some((b, i) => i >= startBlock && b?.posts !== undefined) ? [postLinksLine()] : [];
   const head = first
-    ? [userLine(profile), memberLine(profile, seq.ok ? listableSequences(seq).length : undefined), ...(job === undefined ? [] : [job]), ...texts.flatMap((t) => t.lines)]
-    : [userLine(profile)];
+    ? [userLine(profile), memberLine(profile, seq.ok ? listableSequences(seq).length : undefined), ...(job === undefined ? [] : [job]), ...texts.flatMap((t) => t.lines), ...links]
+    : [userLine(profile), ...links];
 
   // The stream's blocks: the six sections, then the rest of each text cut on page 1, which only a continuation shows.
   const tails = texts.filter((t): t is typeof t & { restFrom: number } => t.restFrom !== undefined);

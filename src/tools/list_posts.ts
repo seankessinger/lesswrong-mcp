@@ -32,9 +32,9 @@ import {
   type PagedSource, type RawPage,
 } from "../paging/pager";
 import { FORUM_TEXT, listPostsDefaultSort, P } from "../params/vocabulary";
-import { CAVEAT, DEPTH_HINT, emptyText, END_SEARCH_DEPTH, FLAG, fmtInt, partialLine, SHORT_PAGE_NOTE } from "../render/messages";
+import { CAVEAT, DEPTH_HINT, emptyText, END_SEARCH_DEPTH, FLAG, fmtInt, partialLine, postLinksLine, SHORT_PAGE_NOTE } from "../render/messages";
 import { renderPage } from "../render/layout";
-import { personText, postLine } from "../render/records";
+import { compactPostLine, personText } from "../render/records";
 import { effectiveDate, isoMs, parseRange, toViewTerms } from "../text/dates";
 import { queryTermsIn, sanitizeQuery } from "../text/phrases";
 import { oneLine } from "../text/sanitize";
@@ -57,7 +57,8 @@ export type ListPostsParams = {
 
 const TITLE = "What did X post about T in a period, best first?";
 /** The tool description, verbatim. */
-const DESCRIPTION_QUOTE = "List posts with filters, best first or by date. limit counts posts. Filters: user (their own and coauthored posts; sub-questions and group posts that the site lists only under their author are included, flagged), tag (only posts tagged with it, relevance 1 or more), date_from/date_to (posting date), af_only, curated_only, frontpage_only, questions_only, min_karma (karma at least N, checked here on each post's current karma; a high one over a long period can take several pages). Dates are UTC; date_to includes the whole day, month or year it names. sort: top (karma; the default when tag is given), new (the default otherwise), old, active (the forum's latest-comment date first, as the site's \"Recent Comments\" sort; that date isn't printed: a draft comment moves it too, and uncommented posts, like some commented ones, count their posting date), tag_relevance (needs tag: the tag's relevance score on the post, not quality), curated_date (needs curated_only), af_top (AF posts by AF karma, then the others by karma; needs user or tag, and at most 2,000 matching posts). query (only with tag): after the tagged posts, posts the forum's search finds for these words (of two words, either is enough) that pass every other filter but are not tagged (site search by karma; it knows only primary authors, so coauthored posts are missed, and has no negative-karma or unlisted posts); the first page shows up to 10 of them, and the cursor continues them once the tagged list ends. Event and meetup posts are not listed here; they open by id and can appear in search. Quick-take containers and posts that are not publicly visible are never listed; negative-karma posts are included unless min_karma excludes them (not in query's untagged section). Each post shows ids, title, authors, date, karma and votes, comment count (~), AF and curated/frontpage/pinned-on-front-page/Best-of status, tags with relevance, and an excerpt. With tag and no user, the header also gives the forum's count of the listed posts when every filter was applied by the forum and the first page it read was full (so a short list has no count). Paging: new and old go back without limit (site-wide lists filtered by nothing but af_only stop after 500 posts). For the other sorts, this server reads up to about the 2,000th result in this order (narrow the dates to go further); under top, tag_relevance and af_top rankings can shift between pages as votes arrive, and under active as comments arrive.";
+const DESCRIPTION_QUOTE =
+  "List posts with filters, best first or by date. limit counts posts. Filters: user (own and coauthored posts), tag, date_from/date_to (posting date), af_only, curated_only, frontpage_only, questions_only, min_karma (current karma at least N). Dates are UTC; date_to includes the whole day, month or year it names. sort: top (karma; default with tag), new (default otherwise), old, active (the forum's latest-comment date first, as the site's \"Recent Comments\" sort; that date isn't printed: a draft comment moves it too, and uncommented posts, like some commented ones, count their posting date), tag_relevance (needs tag: the tag's relevance score on the post, not quality), curated_date, af_top (AF posts by AF karma, then the rest by karma). query (only with tag): after the tagged posts, untagged ones passing every other filter that the forum's search finds for these words (of two, either is enough), by karma (no negative-karma or unlisted posts); up to 10 on the first page, the cursor continues them after the tagged list. Quick-take containers are never listed; negative-karma posts are, unless min_karma excludes them. With tag and no user, the header gives the forum's count when every filter was applied by the forum and the first page it read was full (so a short list has no count).";
 
 const LIST_TASK = "listing posts";
 const SCAN_TASK = "scanning posts";
@@ -697,12 +698,11 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   const notes: string[] = [];
   if (filters.tag !== undefined) notes.push(CAVEAT["C-TAGGED"]);
   if (records.length > 0) notes.push(CAVEAT["C-COUNTER"]);
-  if (records.some((r) => !r.status.frontpage)) notes.push(CAVEAT["C-FRONTPAGE"]);
-  if (records.some((r) => r.af)) notes.push(CAVEAT["C-KARMA"]);
   if ((sectionRows.length > 0 || sectionOnly) && filters.user !== undefined) notes.push(CAVEAT["C-COAUTHOR-SEARCH"]);
   notes.push(CAVEAT["C-EVENTS"]);
 
-  const head: string[] = [];
+  // One links line for every compact record the page lists.
+  const head: string[] = records.length > 0 ? [postLinksLine()] : [];
   // The forum's count of a tag's posts, from page 1's first raw page when it was full, only when every filter
   // was the forum's; with `query` it covers the tagged list only.
   const countable = filters.tag !== undefined && filters.user === undefined && !ask.curatedOnly && !ask.frontpageOnly && ask.minKarma === undefined;
@@ -730,10 +730,17 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   // Under `active` a post the counter calls uncommented says so; no post shows the forum's stored last-comment date, which orders the
   // list: a draft comment moves it too, and no page prints it (commentsNewOperations, PostsItemDate).
   const active = ask.sort === "active";
-  const pageItems: PageItem[] = records.map((rec, j) => {
-    const line = postLine(rec, { excerpt: true, ...(active && rec.commentCount === 0 && { newestListed: null }) });
-    const text = m > 0 && j === m ? `${heading}\n${line}` : line;
-    return { text, ...(j === 0 && input.from !== undefined && { from: input.from }) };
+  // Compact records, every name in full (spec §4): the filtered tag (matched by id, so a lens filters by its page) prints its relevance;
+  // the filtered person, whom the Request line names, is never named again (spec §5: no author field, or whose coauthor they are).
+  const tagId = filters.tag === undefined ? undefined : tagIdOf(filters.tag);
+  const rows = records.map((rec, j) => ({ rec, j }));
+  const pageItems: PageItem[] = rows.map(({ rec, j }) => {
+    const filterTagSlug = tagId === undefined ? undefined : rec.tags.find((t) => t.tag.id === tagId)?.tag.slug;
+    const line = compactPostLine(rec, {
+      excerpt: true, ...(filterTagSlug !== undefined && { filterTagSlug }), ...(active && rec.commentCount === 0 && { newestListed: null }),
+      ...(filters.user !== undefined && { filterUserId: filters.user.id }),
+    });
+    return { text: m > 0 && j === m ? `${heading}\n${line}` : line, ...(j === 0 && input.from !== undefined && { from: input.from }) };
   });
   const position = records.length === 0 ? undefined : (c: Consumed): string => {
     const touched = Math.max(1, Math.min(c.items, records.length) + (c.sliceTo === undefined ? 0 : 1));

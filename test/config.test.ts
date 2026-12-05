@@ -5,16 +5,16 @@ import { CONFIG, httpConfigWith } from "../src/config";
 describe("config constants (¶7, ¶2.3, ¶3.6, ¶3.7, D12, D13)", () => {
   it("D12 User-Agent names the project and its version, which equals package.json's", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
-    expect(CONFIG.version).toBe("1.0.0");
+    expect(CONFIG.version).toBe("1.1.0");
     expect(CONFIG.version).toBe(pkg.version);
     expect(CONFIG.http.userAgent).toBe(
-      "lesswrong-mcp/1.0.0 (read-only research extension for Claude Desktop; single user; one request at a time)",
+      "lesswrong-mcp/1.1.0 (read-only research extension for Claude Desktop; single user; one request at a time)",
     );
   });
 
   it("D13 and ¶7 transport values", () => {
     expect(CONFIG.http).toEqual({
-      userAgent: "lesswrong-mcp/1.0.0 (read-only research extension for Claude Desktop; single user; one request at a time)",
+      userAgent: "lesswrong-mcp/1.1.0 (read-only research extension for Claude Desktop; single user; one request at a time)",
       spacingMs: 3000,
       maxSpacingMs: 30000,
       halveAfterSuccesses: 10,
@@ -76,9 +76,9 @@ describe("config constants (¶7, ¶2.3, ¶3.6, ¶3.7, D12, D13)", () => {
 
   it("¶3.7 budget, shares and caps", () => {
     expect(CONFIG.render).toEqual({
-      fill: 0.95, shares: { outline: 0.25, signals: 0.15, replyMap: 0.25 }, getTagTextMinShare: 0.4,
+      fill: 0.95, shares: { outline: 0.25, signals: 0.15, replyMap: 0.25 }, getTagTextMinShare: 0.4, getCommentsSmallPage: { below: 10_000, outlineShare: 0.15 },
       listCommentCapTokens: 1500, bioCapTokens: 3000, excerptChars: 280, sequenceExcerptChars: 200, bioCardChars: 150,
-      signalsMax: 10, cruxMax: 10, mindChangeMax: 10, reactsShown: 6, replyBackIdsMax: 5,
+      signalsMax: 10, cruxMax: 10, mindChangeMax: 10, reactsShown: 6, replyBackIdsMax: 5, diffHunkWords: 60,
       caps: { name: 60, title: 300, snippet: 300, reactQuote: 200, signalQuote: 100, message: 200, version: 40 },
     });
   });

@@ -1,7 +1,8 @@
 // Layer 3. A post's text and the body pipeline (`pageText`, then `processBody`; `get_tag` runs `processBody` on a wiki page's
 // text too): `pageText`, a post's page as Markdown, with a dialogue's speakers from the page; widget fences replaced by a size
 // note and `data:` images omitted, the heading outline (ATX, setext h1/h2, whole-line bold paragraphs) with its numbered
-// one-line form, `section = n` slicing, and `match` with section and paragraph numbers. The only module that imports turndown.
+// one-line form, `section = n` slicing, and `match` with section and paragraph numbers (`blocksOf`, which numbers the paragraphs of
+// `get_history`'s diff too). The only module that imports turndown.
 // Pure; only `sliceSection` throws (`bad_input`); caches nothing.
 import TurndownService from "turndown";
 import { CONFIG } from "../config";
@@ -193,16 +194,17 @@ export function sliceSection(md: string, n: number, noun: "post" | "page", label
 export type MatchHit = { section: number | null; paragraph: number; text: string };
 
 /**
- * `match`: the paragraphs (blocks between blank lines; in a dialogue a speaker's label is not one) that contain `needle` as
- * whole words once both are folded (case and accents ignored, punctuation read as a space). `section` is the heading the paragraph
- * starts under (`null` before the first one); `paragraph` counts from 1 among all `total` paragraphs. A needle that folds to nothing
- * matches nothing.
+ * One block of a text (lines between blank lines): its text and first and last line; `label` when it is a dialogue speaker's
+ * label (a line of `labels`), which is no paragraph; `section`, the heading it starts under (`null` before the first one);
+ * `paragraph`, its number counted from 1 among the paragraphs, or for a label the number of the paragraph before it (0 at the start).
  */
-export function matchInText(md: string, needle: string, labels?: ReadonlySet<number>): { total: number; hits: MatchHit[] } {
+export interface Block { text: string; first: number; last: number; label: boolean; section: number | null; paragraph: number }
+
+/** The blocks of `md`, numbered as `match` numbers its paragraphs (and `get_history`'s diff its hunks). */
+export function blocksOf(md: string, labels?: ReadonlySet<number>): Block[] {
   const lines = md.split("\n");
   const found = findHeadings(lines, labels);
-  const folded = foldForMatch(needle);
-  const hits: MatchHit[] = [];
+  const blocks: Block[] = [];
   let total = 0;
   let i = 0;
   while (i < lines.length) {
@@ -212,14 +214,25 @@ export function matchInText(md: string, needle: string, labels?: ReadonlySet<num
     }
     const first = i;
     while (i < lines.length && !BLANK.test(lines[i])) i++;
-    const text = lines.slice(first, i).join("\n");
-    if (labels?.has(first) === true) continue;
-    total++;
-    if (!matchesText(text, folded)) continue;
+    const label = labels?.has(first) === true;
+    if (!label) total++;
     const under = found.findLastIndex((h) => h.line <= first);
-    hits.push({ section: under === -1 ? null : under + 1, paragraph: total, text });
+    blocks.push({ text: lines.slice(first, i).join("\n"), first, last: i - 1, label, section: under === -1 ? null : under + 1, paragraph: total });
   }
-  return { total, hits };
+  return blocks;
+}
+
+/**
+ * `match`: the paragraphs (blocks between blank lines; in a dialogue a speaker's label is not one) that contain `needle` as
+ * whole words once both are folded (case and accents ignored, punctuation read as a space). `section` is the heading the paragraph
+ * starts under (`null` before the first one); `paragraph` counts from 1 among all `total` paragraphs. A needle that folds to nothing
+ * matches nothing.
+ */
+export function matchInText(md: string, needle: string, labels?: ReadonlySet<number>): { total: number; hits: MatchHit[] } {
+  const folded = foldForMatch(needle);
+  const paragraphs = blocksOf(md, labels).filter((b) => !b.label);
+  const hits = paragraphs.filter((b) => matchesText(b.text, folded)).map(({ section, paragraph, text }) => ({ section, paragraph, text }));
+  return { total: paragraphs.length, hits };
 }
 
 /** The few DOM members the turndown rules read (turndown parses with domino; its types name the browser's `HTMLElement`). */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { excerptOf, toPostRecord } from "../../src/domain/posts";
 import { postStatus } from "../../src/domain/status";
-import { postUrl, sequenceUrl, tagUrl, userUrl } from "../../src/domain/urls";
+import { postIdUrl, postUrl, sequenceUrl, tagUrl, userUrl } from "../../src/domain/urls";
 import type { Person, RawTagRef } from "../../src/types";
 import { SAMPLE_PERSON, rawPostCard, rawPostFull, rawTagRef, rawUserRef, seedId, withExtra } from "../support/builders";
 
@@ -242,6 +242,12 @@ describe("urls (¶3.1.3)", () => {
       .toBe("https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities");
     expect(postUrl({ _id: "zHhGa3iQBQcdSifFL", slug: "a-critical-look-at-lean4-1", af: false }))
       .toBe("https://www.lesswrong.com/posts/zHhGa3iQBQcdSifFL/a-critical-look-at-lean4-1");
+  });
+
+  it("the slugless post URL: the AF host for AF posts, LessWrong otherwise, the id percent-encoded", () => {
+    expect(postIdUrl("uMQ3cqWDPHhjtiesc", true)).toBe("https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc");
+    expect(postIdUrl("zHhGa3iQBQcdSifFL", false)).toBe("https://www.lesswrong.com/posts/zHhGa3iQBQcdSifFL");
+    expect(postIdUrl("a/b c", false)).toBe("https://www.lesswrong.com/posts/a%2Fb%20c");
   });
 
   it("user, tag and sequence URLs", () => {

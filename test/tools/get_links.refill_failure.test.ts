@@ -38,7 +38,7 @@ describe("get_links: an incoming top list's refill failing", () => {
 
   it("the Partial line is printed exactly when the page shows every incoming post it read, whatever max_tokens cuts", async () => {
     const seen = { with: 0, without: 0 };
-    for (let mt = 4000; mt <= 6000; mt += 100) {
+    for (let mt = 2000; mt <= 6000; mt += 100) {
       const out = (await harness(100, 45).call("get_links", { post: HUB, direction: "incoming", limit: 50, max_tokens: mt })).text;
       const all = out.includes("Incoming (45 shown;");
       expect(out.includes("Partial: incoming posts after 45 unavailable"), `max_tokens ${mt}`).toBe(all);

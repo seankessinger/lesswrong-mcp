@@ -1,7 +1,7 @@
 // test/render/layout.test.ts
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { fence, fitsWhole, renderPage } from "../../src/render/layout";
+import { COUNTER_MARK, fence, fitsWhole, renderPage } from "../../src/render/layout";
 import { estimateTokens } from "../../src/render/budget";
 import { CAVEAT, END_DEPTH, cutMarker } from "../../src/render/messages";
 import { quote } from "../../src/render/records";
@@ -25,7 +25,7 @@ describe("layout (D3, ¶3.7)", () => {
       "list_posts — posts",
       'Request: user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · sort new (default)',
       "Position: items 1–2",
-      "Notes: Numbers marked ~ are the site's own counters and can differ from what is listed.",
+      "Notes: ~ marks the site's own counters, which can differ from what is listed.",
       "Counted: 3", "• one", "• two", "End of results.",
     ].join("\n"));
     expect(r.consumed).toEqual({ items: 2, blocks: {} });
@@ -438,6 +438,31 @@ describe("renderPage: the notes of the figures a page shows", () => {
     const out = render({ items: [{ text: "1. Post · karma 10 · AF karma 4 · ~12 comments" }] });
     expect(out).toContain(`Notes: ${CAVEAT["C-COUNTER"]} ${CAVEAT["C-KARMA"]}`);
   });
+  it("a bare AF flag on a line with a karma figure brings C-KARMA: compact rows, AF blocks with no AF score, debate turns, review lines", () => {
+    for (const line of [
+      "1. \"T\" · post_id x · 2024-01-01 · karma 100 (612 votes) · ~717 comments · AF · curated 2024-01-02",
+      "1. \"T\" · post_id x · 2024-01-01 · karma 100 (612 votes) · ~717 comments · AF",
+      "  post_id x · 2024-01-01 · karma 100 (612 votes) · ~717 comments · AF (~3 AF comments) · frontpage",
+      "▶ ◆ \"A\" (user_slug a) · 2023-04-02 12:00Z · karma 6 · AF · debate turn · comment_id x",
+      "  review (2023) by \"A\" (user_slug a) · karma −2 · comment_id x (AF)",
+    ]) expect(render({ items: [{ text: line }] }), line).toContain(CAVEAT["C-KARMA"]);
+  });
+  it("AF in other words, or with no karma figure on its line, brings no C-KARMA", () => {
+    for (const line of [
+      "1. comment_id x · karma 5 · not on AF",
+      "1. \"T\" · post_id x · karma 5 · LW only",
+      "• \"P\" (user_slug p) · karma 5 · AF member",
+      "1. \"T\" · post_id x · karma 5 · LW only · AF only: 0 AF comments counted",
+      "Latest posts: none on AF listed here · karma 5",
+      "Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts) · karma 5",
+      "1. comment_id x · karma hidden on this post · AF",
+      "Post: AF · https://www.alignmentforum.org/posts/x/y · comments not on AF are marked",
+      "Subject: \"T\" (post_id x, AF)\n1. comment_id y · karma 5 · not on AF",
+      "1. \"T\" · sequence_id x · ~7 posts (site counter) · AF\n2. post_id y · karma 5 · LW only",
+      "Error (bad_input): af_only: wiki pages have no AF status · karma 5",
+      "> my karma 5 · AF",
+    ]) expect(render({ items: [{ text: line }] }), line).not.toContain(CAVEAT["C-KARMA"]);
+  });
   it("the 'not frontpaged' flag brings C-FRONTPAGE from any tool's lines, but not from forum text", () => {
     expect(render({ items: [{ text: "1. Post · karma 10 · not frontpaged" }] })).toContain(`Notes: ${CAVEAT["C-FRONTPAGE"]}`);
     expect(render({ items: [{ text: '1. post "Why I am not frontpaged" · karma 3 · frontpage' }] })).not.toContain("Notes:");
@@ -478,4 +503,21 @@ describe("renderPage: the notes of the figures a page shows", () => {
     const out = render({ notes: [CAVEAT["C-COUNTER"]], head: ["~3 posts"] });
     expect(out.split(CAVEAT["C-COUNTER"]).length).toBe(2);
   });
+});
+
+describe("COUNTER_MARK: every counter form this server prints", () => {
+  it.each([
+    "Counted: 12 publicly visible comments in 3 threads, 4 people (site counter ~717)",
+    "Counted: 2 AF comments; site counter ~145 AF comments",
+    "~145 AF comments",
+    "~1 comment",
+    "~9 posts (excludes coauthored)",
+    "~30 comments (site counters)",
+    "~7 tagged posts (site counter)",
+    "~12 posts (site counter)",
+    "Comments: ~1,204 (site counter) — get_comments",
+    "~12 min reading (site figures)",
+    "~3,400 words",
+  ])("matches %s", (text) => expect(COUNTER_MARK.test(text)).toBe(true));
+  it.each(["about ~10 billion people", "a ~5 steps plan", "karma 717"])("ignores %s", (text) => expect(COUNTER_MARK.test(text)).toBe(false));
 });

@@ -11,7 +11,7 @@ import { loadFamilies } from "../support/fixtures";
 const FAMILIES = ["search", "posts", "comments", "revisions", "users"] as const;
 const FORMS = ["mesa optimizer", "mesa optimizers", "mesa optimization"];
 const NEWCOMB_QUERY = "Newcomb's problem Newcomb's problem Newcomb's problem Newcomb's problem";
-const SEARCH = "Search matches each item's current text only, dated by its original posting date, and leaves out posts with negative karma, unlisted posts, retracted comments and comments by authors the site never approved.";
+const SEARCH = "Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments.";
 
 describe("first_use templates", () => {
   it("the hydrate: posts by id with POST_CARD, comments one alias each with their post and tag joins", () => {
@@ -138,8 +138,12 @@ describe("first_use: example 4", () => {
   it("P7 P16 rejected earlier-looking hits: re-dated by their edit history, or named with the reason, never from search fields", async () => {
     const { out } = await mesa();
     expect(out.text).toContain("Earlier-looking hits ruled out:");
-    expect(out.text).toContain('"Embedded Agency (full-text version)" (post_id EmbAgencyFullText, AF, dated 2018-11-15): phrase added by an edit on 2020-08-29 (v1.1.0, revision_id EaRevision0000002)');
-    expect(out.text).toContain('"Imitation learning considered unsafe?" (post_id ImitationUnsafe01, LW only, dated 2019-01-06): phrase added by an edit on 2019-09-18 (v1.1.0, revision_id IlRevision0000002)');
+    // Spec §5: a re-dated candidate printed on this page is named by its place in the list; its line above holds the edit.
+    expect(out.text).toContain('\n  5. post "Embedded Agency (full-text version)" — "abramdemski" (user_slug abramdemski) · post_id EmbAgencyFullText · AF · 2018-11-15 · added by an edit on 2020-08-29 (v1.1.0, revision_id EaRevision0000002)\n');
+    expect(out.text).toContain('\n  3. post "Imitation learning considered unsafe?" — "capybaralet" (user_slug capybaralet) · post_id ImitationUnsafe01 · LW only · 2019-01-06 · added by an edit on 2019-09-18 (v1.1.0, revision_id IlRevision0000002)\n');
+    expect(out.text).toContain("Earlier-looking hits ruled out:\n  - candidate 5: phrase added by an edit (above)\n  - candidate 3: phrase added by an edit (above)\n");
+    // Each re-dated post is named once, in its candidate line.
+    for (const id of ["EmbAgencyFullText", "ImitationUnsafe01", "EaRevision0000002", "IlRevision0000002"]) expect(out.text.split(id)).toHaveLength(2);
     expect(out.text).toContain('"Words present elsewhere" (post_id WordsNotPhrase001, LW only, dated 2019-02-01): its text does not hold the phrase');
     // Its search hit matched on its author's name only, and the name it is shown with comes from the hydrate.
     expect(out.text).toContain('"Mesa optimizer" (post_id MesaTitleShell001, LW only, dated 2019-03-01): its text does not hold the phrase');
@@ -183,8 +187,8 @@ describe("first_use: example 4", () => {
     const h = createHarness({ families: FAMILIES, extra });
     const out = await h.call("first_use", { forms: FORMS, limit: 5 });
     expect(out.isError).toBe(false);
-    const ruledOut = out.text.split("Earlier-looking hits ruled out:\n")[1]!.split("\n").filter((l) => l.startsWith("  - ")).map((l) => /post_id (\w+)/.exec(l)?.[1]);
-    expect(ruledOut).toEqual(["EmbAgencyFullText", "ImitationUnsafe01", "MesaTitleShell001", "WordsNotPhrase001"]);
+    const ruledOut = out.text.split("Earlier-looking hits ruled out:\n")[1]!.split("\n").filter((l) => l.startsWith("  - ")).map((l) => /post_id (\w+)/.exec(l)?.[1] ?? /candidate \d+/.exec(l)?.[0]);
+    expect(ruledOut).toEqual(["candidate 5", "candidate 3", "MesaTitleShell001", "WordsNotPhrase001"]);
     expect(out.text).toContain('"Words present elsewhere" (post_id WordsNotPhrase001, LW only, date unknown): its text does not hold the phrase');
     expect(out.text).not.toContain("dated date unknown");
   });

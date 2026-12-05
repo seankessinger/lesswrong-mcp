@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "lesswrong-mcp",
   "display_name": "LessWrong and Alignment Forum Research",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Read-only research tools for LessWrong and the Alignment Forum: posts, discussions, people, wiki tags, sequences, links, reactions, edit history and search.",
   "long_description": "Reads only what the forums show to logged-out visitors. Never writes, votes or logs in. Requests are spaced, cached and capped to stay polite to the forum.",
   "author": { "name": "Sean Kessinger" },

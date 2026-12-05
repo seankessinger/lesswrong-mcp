@@ -32,6 +32,13 @@ describe("manifest (¶10, D5, D16)", () => {
     expect(conn.client.getServerVersion()).toEqual({ name: manifest.name, version: manifest.version });
     await conn.close();
   });
+  it("every locked dependency's resolved URL is its own version's tarball (no blind version replace)", () => {
+    const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
+    const bad = Object.entries(lock.packages as Record<string, { version?: string; resolved?: string }>)
+      .filter(([k, e]) => k.startsWith("node_modules/") && e.resolved !== undefined && !e.resolved.endsWith(`-${e.version}.tgz`))
+      .map(([k, e]) => `${k} ${e.version} vs ${e.resolved}`);
+    expect(bad).toEqual([]);
+  });
 });
 
 describe("pack and icon (¶10)", () => {

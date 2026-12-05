@@ -156,11 +156,27 @@ function cutToFit(frame: readonly string[], rest: readonly string[], footer: str
 
 /**
  * The figures as this server prints them: a site counter `~N <what>` (`~N comments`, `~N AF comments`, `~N posts`,
- * `~N tagged posts`, `~N words`, `~N min reading`, `~N (site counter)`), and `AF karma N`. Other `~` numbers (an author's
+ * `~N tagged posts`, `~N words`, `~N min reading`, `~N (site counter)`, `(site counter ~N)`), and `AF karma N`. Other `~` numbers (an author's
  * "~10 billion", a heading's "~5 steps") are not the site's counters.
  */
-const COUNTER_MARK = /~[\d,−]+ (?:\(site counter\)|AF comments?\b|comments?\b|posts?\b|tagged posts?\b|words?\b|min reading\b)/;
+export const COUNTER_MARK = /site counter ~[\d,−]|~[\d,−]+ (?:\(site counter\)|AF comments?\b|comments?\b|posts?\b|tagged posts?\b|words?\b|min reading\b)/;
 const AF_KARMA = /\bAF karma [\d−]/;
+const KARMA = /\bkarma [\d−]/;
+/**
+ * The bare `AF` status flag: `· AF ·`, `AF (~N AF comments)`, `(AF)`, `, AF)`. Not `AF` before a word (`AF karma`, `AF comments`,
+ * `AF member`, `AF only`, `AF posts`, `AF status`), and not `on AF` (`not on AF` marks a comment that is not on the AF).
+ */
+const AF_FLAG = /(?<!\bon )\bAF\b(?! [A-Za-z])/;
+
+/**
+ * C-KARMA's figure, in server text: `AF karma N`, or a bare `AF` flag on a line that also shows `karma N` (an AF post or
+ * comment with no AF score shown, such as a compact row `karma 100 (612 votes) · ~717 comments · AF` or a debate turn
+ * `karma 6 · AF`), where the one karma figure could be read as the AF score. An `AF` with no karma on its line (a reference
+ * `(post_id …, AF)`, a sequence row, `karma hidden on this post · AF`) shows no karma to misread.
+ */
+export function showsKarmaFigure(own: string): boolean {
+  return AF_KARMA.test(own) || own.split("\n").some((line) => AF_FLAG.test(line) && KARMA.test(line));
+}
 /** The status flag `not frontpaged` (a personal-blog post, or one not yet frontpaged). */
 const NOT_FRONTPAGED = /\bnot frontpaged\b/;
 /** Forum text between fence lines, the page's own nonce or a head line's (to the page's end when a cut left it open). */
@@ -170,9 +186,8 @@ const QUOTED_LINE = /^[ \t]*>.*$/gm;
 const QUOTED_SPAN = /"(?:[^"\\\n]|\\.)*"/g;
 
 /**
- * The notes that explain a figure the page shows: C-COUNTER for a `~N` site counter, C-KARMA for `AF karma`, C-FRONTPAGE
- * for the `not frontpaged` flag. One rule for
- * every tool: a trial render finds the figures on the page as it would print, in the forms this server prints them, outside
+ * The notes that explain a figure the page shows: C-COUNTER for a `~N` site counter, C-KARMA for an AF flag beside karma (`showsKarmaFigure`), C-FRONTPAGE
+ * for the `not frontpaged` flag. One rule for every tool: a trial render finds the figures on the page as it would print, in the forms this server prints them, outside
  * forum text (fenced text, quoted lines and double-quoted spans are not read), and the page is then rendered with their notes.
  */
 function figureNotes(spec: PageSpec, maxTokens: number, nonce: string): string[] {
@@ -181,7 +196,7 @@ function figureNotes(spec: PageSpec, maxTokens: number, nonce: string): string[]
   const own = trial.replace(FENCED, "").replace(QUOTED_LINE, "").replace(QUOTED_SPAN, "");
   const notes = [
     ...(COUNTER_MARK.test(own) ? [CAVEAT["C-COUNTER"]] : []),
-    ...(AF_KARMA.test(own) ? [CAVEAT["C-KARMA"]] : []),
+    ...(showsKarmaFigure(own) ? [CAVEAT["C-KARMA"]] : []),
     ...(NOT_FRONTPAGED.test(own) ? [CAVEAT["C-FRONTPAGE"]] : []),
   ];
   return notes.filter((n) => !spec.notes.includes(n));

@@ -77,7 +77,7 @@ describe("get_links: a post, both directions", () => {
     expect(out.text).toContain("Incoming (10 shown; the forum's link index: linking posts with positive karma, as of each one's last edit; it can miss a link made through a comment's link or an old #anchor)");
     expect(out.text.indexOf("post_id LinkingPost000001")).toBeLessThan(out.text.indexOf("post_id LinkingPost000002"));
     expect(out.text).toContain("event");
-    expect(out.text).toContain("Rankings can shift between pages as votes arrive.");
+    expect(out.text).toContain("Order can shift between pages as votes arrive.");
     expect(out.text).toContain("Outgoing: 14 forum links, 3 external links (2 sites)");
     expectClean(h);
   });
@@ -100,11 +100,11 @@ describe("get_links: a post, both directions", () => {
     expect(out.text).toContain("Incoming (10 shown;");
     expect(out.text).not.toContain("Outgoing:");
     // ¶3.6 Drift, ¶4.13 Paging: the cursor continues a `top` (offset) list, so the stopped footer carries C-DRIFT as the `more` footer does.
-    expect(out.text).toMatch(/Stopped early \(time limit\); call get_links with cursor "c_[A-Za-z0-9_-]{22}" to continue\. Rankings can shift between pages as votes arrive\.$/);
+    expect(out.text).toMatch(/Stopped early \(time limit\); call get_links with cursor "c_[A-Za-z0-9_-]{22}" to continue\. Order can shift between pages as votes arrive\.$/);
   });
 
   it("¶3.6 Drift: a stopped page has no C-DRIFT sentence when its cursor does not continue an offset incoming list", async () => {
-    const DRIFT = "Rankings can shift between pages as votes arrive.";
+    const DRIFT = "Order can shift between pages as votes arrive.";
     // A wiki-page backlink list is not vote-driven: the stopped page ends without the sentence.
     const tag = createHarness({ families: FAMILIES });
     tag.forum.inject({ endpoint: "graphql", when: (b) => b.includes("pingbackWikiPages"), delayMs: 41_000, times: 1 });
@@ -149,7 +149,8 @@ describe("get_links: a post, both directions", () => {
       "arxiv.org (2): https://arxiv.org/abs/1 · https://arxiv.org/abs/2",
       "example.com (1): https://example.com/x",
     ];
-    const at = lines.map((l) => out.text.indexOf(l));
+    const body = out.text.indexOf("\n", out.text.indexOf("\nRequest: ") + 1); // the Request line labels the post's author too
+    const at = lines.map((l) => out.text.indexOf(l, body));
     expect(at.every((i, k) => i > 0 && (k === 0 || i > at[k - 1]))).toBe(true);
     expect(out.text).not.toMatch(/privDeletedCmnt01|HiddenDraftPost01|deletedSeq0000001|i\.png/);
     expect(h.forum.requests).toHaveLength(3);
@@ -187,14 +188,15 @@ describe("get_links: a post, both directions", () => {
     expect(out.text).toContain("Only links in post bodies of posts with positive karma are counted.");
   });
 
-  it("a linking post shown 'not frontpaged' brings the frontpage note (one rule for every tool, in renderPage)", async () => {
+  it("a linking post that is not frontpaged prints no front-page state, so the page has no frontpage note (the compact record, spec §1)", async () => {
     const oldOrder = ["LinkingPost000003", "LinkingPost000001", "LinkingPost000002"];
     const hydrate = gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: oldOrder } },
       { results: oldOrder.map((id) => rawPostCard({ _id: id, title: `Linking ${id.slice(-1)}`, slug: `linking-${id.slice(-1)}`, af: false, frontpageDate: null })) }, "§12");
     const h = createHarness({ families: FAMILIES, extra: [hydrate] });
     const out = await h.call("get_links", { post: HUB, direction: "incoming", sort: "old" });
-    expect(out.text).toContain("not frontpaged");
-    expect(out.text).toContain(CAVEAT["C-FRONTPAGE"]);
+    expect(out.text).toContain("post_id LinkingPost000003");
+    expect(out.text).not.toContain("not frontpaged");
+    expect(out.text).not.toContain(CAVEAT["C-FRONTPAGE"]);
   });
   it("sort new: a POST_LIGHT light scan sorted locally; only the page hydrated", async () => {
     const { h, out } = await hub({ direction: "incoming", sort: "new" });
@@ -267,6 +269,28 @@ describe("get_links: a wiki page", () => {
       .toBe("Error (bad_input): af_only: wiki pages have no AF status. Leave af_only out, or use direction outgoing or both.");
     expect((await h.call("get_links", { post: HUB, tag: "ai" })).text).toBe("Error (bad_input): give exactly one of post, tag (got: post, tag).");
     expect(h.forum.requests).toHaveLength(0);
+  });
+
+  it("K3 sort with outgoing links only is echoed as not applied (given), and not echoed at all when it was not given", async () => {
+    const h = createHarness({ families: FAMILIES });
+    const given = await h.call("get_links", { post: HUB, direction: "outgoing", sort: "new" });
+    expect(given.isError).toBe(false);
+    expect(given.text).toContain("sort new (not applied to outgoing links)");
+    expect(given.text).not.toMatch(/sort new(?! \(not)/);
+    const plain = await h.call("get_links", { post: HUB, direction: "outgoing" });
+    expect(plain.text).not.toMatch(/\bsort\b.*(top|new|old)/);
+    // With a tag, any given sort is already bad_input (the case above), so a tag never reaches the echo.
+    expect((await h.call("get_links", { tag: "ai", direction: "outgoing", sort: "new" })).isError).toBe(true);
+  });
+
+  it("sort given with direction incoming or both is echoed as plain `sort new`, with no not-applied note (pins current behaviour)", async () => {
+    for (const direction of ["incoming", "both"] as const) {
+      const h = createHarness({ families: FAMILIES });
+      const out = await h.call("get_links", { post: HUB, direction, sort: "new" });
+      expect(out.isError).toBe(false);
+      expect(out.text).toContain("sort new");
+      expect(out.text).not.toContain("not applied");
+    }
   });
 });
 
@@ -460,7 +484,7 @@ describe("get_links: the incoming list", () => {
     const first = await h.call("get_links", { post: HUB, direction: "incoming", sort: "new", limit: 2 });
     expect(first.text).toContain("Incoming (2 shown;");
     expect(first.text).toMatch(/\(next: incoming 3–3\)\.$/);
-    expect(first.text).not.toContain("Rankings can shift");
+    expect(first.text).not.toContain("Order can shift between pages as votes");
     const second = await h.call("get_links", { cursor: printedCursor(first.text) });
     expect(second.text).toContain("post_id LinkingPost000003");
     expect(second.text).not.toContain("post_id LinkingPost000001");
@@ -492,7 +516,7 @@ describe("get_links: the incoming list", () => {
 
   it("the heading counts the incoming items that fit: when not all do, the page ends there and the cursor goes on with the rest", async () => {
     const rows = Array.from({ length: 12 }, (_, i) =>
-      rawPostCard({ _id: `LongTitle${String(i + 1).padStart(8, "0")}`, title: `T${i + 1} ${"word ".repeat(58)}`.trim(), slug: `long-title-${i + 1}`, af: false, baseScore: 100 - i }));
+      rawPostCard({ _id: `LongTitle${String(i + 1).padStart(8, "0")}`, title: `T${i + 1} ${"wörd ".repeat(58)}`.trim(), slug: `long-title-${i + 1}`, af: false, baseScore: 100 - i }));
     const extra = [gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB }, limit: 20, offset: 0 }, { results: rows, totalCount: 12 }, "§12")];
     const h = createHarness({ families: FAMILIES, extra });
     const pages = await pagesOf(h, await h.call("get_links", { post: HUB, max_tokens: 2000 }), { max_tokens: 2000 });
@@ -921,7 +945,7 @@ describe("get_links: wiki pages and lenses", () => {
     expect(first.text).toContain("Incoming (1 shown; the wiki pages the forum's link index records as linking here, newest page first, then the lens pages that link here; it records only some of them)");
     expect(first.text).toContain('"Mechanistic interpretability"');
     expect(first.text).toMatch(/\(next: incoming 2–2\)\.$/);
-    expect(first.text).not.toContain("Rankings can shift");
+    expect(first.text).not.toContain("Order can shift between pages as votes");
     const second = await both.call("get_links", { cursor: printedCursor(first.text) });
     expect(second.text).toContain('lens "Guide" (lens_slug bayes-rule-guide)');
     expect(second.text).not.toContain('"Mechanistic interpretability"');
@@ -953,7 +977,7 @@ describe("get_links: a post whose text holds no link", () => {
     const body = JSON.parse(JSON.stringify(fams.find((e) => match(e).root === "post" && match(e).id === hub)!)) as FixtureEntry & { result: { result: { contents: { html: string } } } };
     body.result.result.contents.html = "<p>No links here at all.</p>";
     const rows = Array.from({ length: 10 }, (_, i) =>
-      rawPostCard({ _id: `ShortList0000${String(i).padStart(2, "0")}`, title: `T${i} ` + "word ".repeat(44), slug: `short-${i}`, af: false, baseScore: 100 - i }));
+      rawPostCard({ _id: `ShortList0000${String(i).padStart(2, "0")}`, title: `T${i} ` + "wörd ".repeat(41), slug: `short-${i}`, af: false, baseScore: 100 - i }));
     const h = createHarness({ families, extra: [body, gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: hub }, limit: 20, offset: 0 }, { results: rows, totalCount: 10 }, "pingbacks only")] });
     const first = (await h.call("get_links", { post: hub, max_tokens: 2000 })).text;
     expect(first).toContain("Position: incoming 1–10\n");

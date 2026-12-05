@@ -4,15 +4,15 @@ import { REACTION_FIELDS, reactorIdsOp } from "../../src/forum/templates/get_rea
 import { commentByIdOp, multiDocumentByIdOp, postByIdOp, tagByIdOp } from "../../src/forum/templates/shared";
 import { documentFor } from "../../src/forum/templates/op";
 import { estimateTokens } from "../../src/render/budget";
-import { fmtInt } from "../../src/render/messages";
+import { CAVEAT, fmtInt } from "../../src/render/messages";
 import { createHarness, expectClean } from "../support/harness";
 import { gqlTexts, printedCursor } from "../support/requests";
 import { gqlEntry, manyReactionsEntries, rawCommentList, rawMdocRef, rawPostFull, rawTagFull, rawTagRef, rawUserCard, rawUserRef, withExtra } from "../support/builders";
 import { loadFamilies, type FixtureEntry } from "../support/fixtures";
 
 const h0 = () => createHarness({ families: ["posts", "comments", "tags", "users"], extra: manyReactionsEntries() });
-const NOTE = "Notes: Reactor and liker names are as of the item's last vote.";
-const NOTE_AF = `${NOTE} 'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score.`;
+const NOTE = "Notes: Reactor and liker names: as of the item's last vote.";
+const NOTE_AF = `${NOTE} karma is LessWrong's; AF karma is the Alignment Forum's.`;
 const AGI = '"AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)';
 
 describe("get_reactions", () => {
@@ -21,7 +21,7 @@ describe("get_reactions", () => {
   });
 
   it("the description states the rules the output follows: a reaction shows when adds and seconds outnumber disputes, entry by entry; votes are counts, not all karma votes", () => {
-    expect(tool.description).toContain("and each reaction added or seconded more often than disputed, with its name, net count, who added it,");
+    expect(tool.description).toContain("and each reaction added or seconded more often than disputed, with who added, seconded and disputed it.");
     expect(tool.description).toContain("Returns karma (LessWrong) and the number of votes, both usually including the author's automatic self-vote;");
     expect(tool.description).not.toMatch(/supporters|karma votes/);
   });
@@ -68,7 +68,7 @@ describe("get_reactions", () => {
     const out = await h.call("get_reactions", { post: "a-post-readers-reacted-to" });
     expect(out.text).toBe([
       'get_reactions — post "A Post Readers Reacted To"',
-      'Request: post → "A Post Readers Reacted To" (post_id reactsPost0000001) by "Eliezer Yudkowsky"',
+      'Request: post → "A Post Readers Reacted To" (post_id reactsPost0000001) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)',
       NOTE_AF,
       "karma 104 (61 votes) · AF karma 40 (17 AF votes)",
       "Reactions:",
@@ -176,7 +176,9 @@ describe("get_reactions", () => {
     ] });
     const out = (await h.call("get_reactions", { comment: id })).text;
     expect(out.split("\n").slice(3, 6)).toEqual(["karma 6 · AF", "Reactions:", '  crux 1 — added by "Carol" (user_slug carol)']);
-    expect(out).not.toMatch(/AF karma|votes?\)|agreement/);
+    expect(out).not.toMatch(/AF karma [\d−]|votes?\)|agreement/);
+    // `karma 6 · AF`: the one karma beside an AF flag is what the karma note is for.
+    expect(out).toContain(CAVEAT["C-KARMA"]);
     expectClean(h);
   });
   it("#116 a debate turn with at most one vote and no reactions says nothing of its votes", async () => {
@@ -420,7 +422,7 @@ describe("get_reactions: identifiers, continuations and failures", () => {
   it("¶3.7 the notes of a URL stay in the request echo", async () => {
     const out = (await h0().call("get_reactions", { post: "https://www.lesswrong.com/posts/reactsPost0000001/a-post-readers-reacted-to?commentId=reactsCmnt0000001" })).text;
     expect(out.split("\n")[1]).toBe(
-      'Request: post → "A Post Readers Reacted To" (post_id reactsPost0000001) by "Eliezer Yudkowsky" · linked comment ignored');
+      'Request: post → "A Post Readers Reacted To" (post_id reactsPost0000001) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · linked comment ignored');
   });
 
   it("¶3.6 a cursor continues the same page when the item is given again, as a slug too; another item is bad_input", async () => {

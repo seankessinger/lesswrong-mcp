@@ -53,7 +53,8 @@ type Kind = "post" | "comment";
 
 const TITLE = "Who first used this phrase, and was it original?";
 /** The tool description, verbatim. */
-const DESCRIPTION_QUOTE = "Who first used a phrase on LessWrong or the Alignment Forum, and was it in the original text? forms: the phrase and up to 4 other forms of it (word endings, a possessive among them, are not matched, so give \"mesa optimizers\" and \"mesa optimizer's\" yourself; hyphens count as spaces; a phrase reads across commas, not sentence or paragraph ends); a use of any form counts. Searches posts (and comments, unless include_comments=false) oldest first for each form, keeps only hits whose text really contains it, then checks the edit history of the earliest posts: was the phrase in the text as published, or added by a later edit, and when? A comment's earlier versions are not available, so a comment edited after posting holds the phrase now but can't be verified. limit counts candidates per page; the history of at most 10 candidates is checked per call, and any others on the page are listed as \"not checked yet\" (continue with the cursor to check them). Returns the earliest verified use, the other candidates with dates and authors (a post with it only in its title is listed, unverified), and why earlier-looking hits were ruled out (such as quoted only). The answer means \"the earliest public use that could be verified\", not a guaranteed first use. Search matches each item's current text only, dated by its original posting date, and leaves out posts with negative karma, unlisted posts, retracted comments and comments by authors the site never approved. So a phrase first used in one of those is missed. Texts from before 13 February 2019 exist only as a 2019 snapshot, so presence at publication can't be confirmed for them. The pre-2009 archive is nearly all Eliezer Yudkowsky's Overcoming Bias posts, 5 old essays carry placeholder 1 January dates, and a post's date can be later than its first public appearance. The forum's exact matching can't reach a word it keeps whole with punctuation inside (\"Goodhart's\", \"Node.js\", \"GPT-4.5\") or a word with accented letters (\"Gödel\"). A form holding such a word is searched loosely, oldest first, and each hit is checked for the form as written (uses of the other apostrophe form are reported separately); only the oldest hits are read, and the reply says when hits before the earliest verified use went unread. Writers often use ASCII spellings (\"Godel\", \"Lob's theorem\"), which can be given as forms. af_only searches AF items only.";
+const DESCRIPTION_QUOTE =
+  "Who first used a phrase on LessWrong or the Alignment Forum, and was it in the original text? forms: the phrase and other forms (word endings, a possessive among them, are not matched, so give \"mesa optimizers\" and \"mesa optimizer's\" yourself; hyphens count as spaces, so \"mesa-optimizer\" and \"mesa optimizer\" are one form; a phrase reads across commas, not sentence or paragraph ends); a use of any form counts. Searches posts (and comments, unless include_comments=false) oldest first, keeps hits whose text really holds a form, then checks the earliest ones' edit histories: was it there at publication, or added by a later edit, and when? limit counts candidates per page; at most 10 histories are checked per call (the cursor checks the rest). The answer is the earliest public use that could be verified, not a guaranteed first use; the pre-2009 archive is nearly all Eliezer Yudkowsky's Overcoming Bias posts, and a post's date can be later than its first public appearance. A form with punctuation kept inside a word (\"Goodhart's\", \"GPT-4.5\") or accents (\"Gödel\") is searched loosely, each hit checked as written. Writers use ASCII spellings (\"Godel\"): give them as forms. af_only searches AF items only.";
 
 const SEARCH_TASK = "searching for the earliest uses";
 const HYDRATE_TASK = "reading the candidates";
@@ -92,6 +93,8 @@ const EDITED_COMMENT = "in its current text, but it was edited after posting, an
 const EDIT_UNDATED_COMMENT = "in its current text, but the forum sent an unreadable date for its posting or its last edit, so whether it was edited after posting can't be told";
 const DOC_UNDATED = "in its current text, but the forum sent an unreadable posting date for it, so it can't be dated";
 const TITLE_ONLY = "in its title only; a title's earlier wording isn't recorded, so this isn't verified";
+/** A ruled-out hit that is a re-dated candidate printed on the page: its candidate line above holds the edit. */
+const REDATED = "phrase added by an edit (above)";
 const NOT_ON_PAGE = "in the forum's search text but not found on its page, so it can't be dated";
 /** The `Partial:` sections. */
 const PARTIAL = { search: "further search pages", history: "edit history", texts: "published texts", probes: "edit probes" } as const;
@@ -776,18 +779,21 @@ function pagesRead(ask: Ask): string {
 }
 
 /**
- * The items after the candidates: the rejected earlier-looking hits (candidates re-dated past the earliest verified one, and the
- * hydrated rejected hits dated before it, oldest first, then the count of the rest), the set-aside counts and the `get_history`
- * pointer. With no verified candidate the bound is the readable date of the newest checked candidate this page shows: a hit
- * dated after every candidate shown is not earlier-looking, whether the others were cut by max_tokens or dropped as hidden.
+ * The items after the candidates: the rejected earlier-looking hits (candidates re-dated past the earliest verified one, as
+ * `candidate N` of `shown`, the candidates as printed, and the hydrated rejected hits dated before it, oldest first, then the
+ * count of the rest), the set-aside counts and the `get_history` pointer. With no verified candidate the bound is the readable
+ * date of the newest checked candidate this page shows: a hit dated after every candidate shown is not earlier-looking, whether
+ * the others were cut by max_tokens or dropped as hidden.
  * Rejected hits before the bound that were not hydrated (past the cap, hidden or anonymous) are counted, not named.
  */
 function afterLines(ask: Ask, s: Searched, shown: readonly Shown[], named: ReadonlyMap<string, { r: Rejected; doc: Doc }>, ev: Shown | undefined): string[] {
   const evMs = ev !== undefined ? effectiveMs(ev) : Math.max(Number.NEGATIVE_INFINITY, ...shown.filter((y) => y.checked && Number.isFinite(y.doc.postedMs)).map((y) => y.doc.postedMs));
   const lines: { ms: number; id: string; text: string }[] = [];
-  for (const x of shown) {
-    if (ev !== undefined && x !== ev && x.doc.postedMs < evMs && effectiveMs(x) > evMs) lines.push({ ms: x.doc.postedMs, id: x.doc.id, text: `${x.doc.ref}: phrase ${verdictText(x)}` });
-  }
+  // A re-dated candidate is one of the candidates this page prints (spec §5): it is named by its number there, whose line holds
+  // the title, author, id and the edit. Only a dated edit moves a candidate past the earliest verified use, so that is its reason.
+  shown.forEach((x, i) => {
+    if (ev !== undefined && x !== ev && x.doc.postedMs < evMs && effectiveMs(x) > evMs) lines.push({ ms: x.doc.postedMs, id: x.doc.id, text: `candidate ${i + 1}: ${REDATED}` });
+  });
   const namedIds = new Set<string>();
   for (const { r, doc } of named.values()) {
     if (doc.postedMs >= evMs) continue;

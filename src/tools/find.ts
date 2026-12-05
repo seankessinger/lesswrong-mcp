@@ -12,8 +12,11 @@
 // identifiers), `af_only` removals are counted, and every kept post, person card, tag and sequence goes into the resolution
 // cache (a commenter shown without a card is not). An item lists at most `limit` candidates, plain search hits giving way
 // first, because search alone can fill the page and what the other lookups found comes after it; the reply ends by saying
-// when an item had more. The reply lists each item's candidates under its header; a continuation re-reads the next
-// candidates by id and applies the visibility rules again (`list` paging over the rendered candidates).
+// when an item had more. The reply lists each item's candidates under its header, each in the form page 1 stored for it
+// (`formsOf`, spec §2): an item with a best match prints it as its full record, then 3 runners-up compact and the rest as
+// minimal lines; one without prints every candidate compact; every form keeps its match label. Every name
+// prints in full (spec §4). A continuation re-reads the next candidates by
+// id and applies the visibility rules again (`list` paging over the rendered candidates).
 import { z } from "zod";
 import { CONFIG } from "../config";
 import { toPostRecord } from "../domain/posts";
@@ -30,8 +33,11 @@ import { parseLink, parseRef, slugify } from "../ids/parse";
 import { readResolution, rememberResolution, resolutionOps, resolvedFrom } from "../ids/resolve";
 import { fingerprint, listPage } from "../paging/pager";
 import { FORUM_TEXT, LIMIT_MAX, P } from "../params/vocabulary";
-import { CAVEAT, emptyText, errorText, fmtInt, partialLine } from "../render/messages";
-import { counted, postLine, seqRefText, sequenceLine, tagCard, userCard } from "../render/records";
+import { emptyText, errorText, FLAG, fmtInt, partialLine, postLinksLine } from "../render/messages";
+import {
+  afWord, compactPostLine, counted, personText, postLine, seqRefText, sequenceLine, tagCard, userCard,
+} from "../render/records";
+import { day } from "../text/dates";
 import { foldForMatch, queryTermsIn, sanitizeQuery } from "../text/phrases";
 import { oneLine } from "../text/sanitize";
 import type {
@@ -61,6 +67,8 @@ type Role = "main" | "wiki" | "alias";
  */
 interface Row { item: number; kind: CandKind | "none" | "also"; id: string; label: string; best: boolean; removed?: number; unchecked?: number; again?: true;
   partial?: Category;
+  /** How a candidate prints (`formsOf`), decided on page 1 and kept, so that a continuation prints the same split. */
+  form?: CandForm;
   /** A post search hit that is also the query's slug row: kept whatever its author, on page 1 and on continuations. */
   bySlug?: true }
 /** What an item prints under its header before its first row: the post whose commenters came first, and its note lines. */
@@ -73,7 +81,7 @@ type Shown =
   | { kind: "user"; doc: RawUserCard }
   | { kind: "person"; person: UserPerson }              // a commenter whose card was not read
   | { kind: "tag"; doc: RawTagCard }
-  | { kind: "echo"; text: string }                      // an identifier lens or summary, or a collection outside the listing
+  | { kind: "echo"; text: string }      // an identifier lens or summary (its page named), or a collection outside the listing
   | { kind: "sequence"; doc: RawSeqCard }
   | { kind: "collection"; doc: RawCollection }
   | { kind: "book"; doc: RawBook; slug: string };
@@ -97,7 +105,7 @@ interface Expansion { item: number; short: string; long: string }
 const TITLE = "Which post, person, topic or sequence is this name?";
 /** The tool description, verbatim. */
 const DESCRIPTION_QUOTE =
-  "Resolve names to exact identifiers for the other tools. items: 1–5 names, each {kind, query}, resolved independently: kind \"post\" (a post title), \"user\" (a person's display name or handle), \"tag\" (a topic, tag or wiki page name) or \"sequence\" (a sequence, book or collection title). limit counts candidates per item: when an item has more, plain search hits give way first, and the reply says so at its end. Each candidate has its ids and enough detail to choose (karma, dates, author, counts; for people, tags and sequences a bio or description excerpt), labelled by how it matched (identifier, exact title, exact name, commenter on the post, slug, earlier slug, alias, search). \"best match\" is marked only when, among the candidates read, one is clearly right: the identifier given, or the only exact match (people: the only account whose display name equals the query and whose karma is at least 10 and ten times that of every other candidate; with commented_on, the only matching commenter). Otherwise choose from the list or ask the user. Posts: give the full title; fragments often rank posts that quote the title first, and titles are not unique. The title's slug is also tried, which finds posts search leaves out (negative karma). People: a display name or a handle, current or old. Accents matter (\"Højmark\" ≠ \"Hojmark\"); several accounts can share a name; slug guesses are labelled \"may be a namesake\", or \"earlier slug\" when the account once used that slug. To find someone who commented on a known post, add commented_on to the user item (a post identifier, or \"item:N\" for the best match of item N in this call, counting from 1): that post's commenters are matched first, which is how \"Paul Christiano\" finds paulfchristiano. Topics: the forum expands no abbreviations, so the long forms of LLM, RLHF, AGI, ML, EA, FDT, UDT, CEV, ELK, SAE, IDA, HPMOR and \"mech interp\" are searched as well, and this is reported. Wiki-only pages (articles the site doesn't offer as tags, though some hold posts) are labelled. Sequences: the five collections and their books are matched by title too. A forum URL or an id given as query is resolved directly; a slug-like query is also tried as a slug. af_only keeps AF posts and sequences and, for user items, AF members; it does not apply to tag items (refused if every item is one). Karma and counts are re-read live.";
+  "Resolve names to exact identifiers for the other tools. items: 1–5 {kind, query}, each resolved alone: kind post (a title), user (a display name or handle, current or old), tag (a topic, tag or wiki page name) or sequence (a sequence, book or collection title). limit counts candidates per item (plain search hits give way first). \"best match\" is marked only when, among the candidates read, one is clearly right: the identifier given, or the only exact match (people: also by far the highest karma; with commented_on, the only matching commenter); otherwise choose from the list or ask the user. Posts: give the full title; fragments often rank posts that quote it first, and titles are not unique. Accents matter (\"Højmark\" ≠ \"Hojmark\"); slug guesses are labelled \"may be a namesake\". For someone who commented on a known post, add commented_on to the user item (a post identifier, or \"item:N\" for item N's best match): that post's commenters are matched first, which is how \"Paul Christiano\" finds paulfchristiano. Topics: the forum expands no abbreviations; common ones (LLM, RLHF, AGI, ...) are also searched in long form. Wiki-only pages (articles the site doesn't offer as tags, though some hold posts) are labelled. af_only keeps AF posts and sequences and, for user items, AF members. Karma and counts are re-read live.";
 
 const SEARCH_TASK = "searching for the names";
 const HYDRATE_TASK = "reading the candidates";
@@ -200,6 +208,12 @@ const OLD_WIKI_URL = /^(?:https?:\/\/)?(?:www\.)?wiki\.lesswrong\.com(?:[/?#]|$)
 const NAME = CONFIG.render.caps.name;
 const QUERY_CAP = 300;
 const RECORD_INDENT = "     ";
+/** How a candidate prints: the best match's full record, a compact record, or one minimal line (spec §2). */
+export type CandForm = "full" | "compact" | "minimal";
+/** Under a best match, this many runners-up print compact; the rest within `limit` print minimal. */
+const RUNNERS_UP = 3;
+/** A tag or wiki page candidate's description excerpt is cut here (cards elsewhere cut at the excerpt cap, 280). */
+const TAG_EXCERPT_CHARS = 100;
 
 const queryText = (q: string): string => inQuotes(oneLine(q, QUERY_CAP));
 
@@ -920,10 +934,13 @@ async function firstPage(p: FindParams, ctx: CallContext, svc: Services): Promis
     } else {
       if (o.removed > 0) o.head.notes.push(nonAf(o.removed));
       if (o.unchecked > 0) o.head.notes.push(unchecked(o.unchecked));
-      for (const c of shown) {
+      const forms = formsOf(shown, o.best);
+      shown.forEach((c, k) => {
         const again = c.label === LABEL.identifier && c.shown.kind === "echo";
-        rows.push({ item: n, kind: c.kind, id: c.id, label: c.label, best: c === o.best, ...(again && { again: true as const }), ...(c.bySlug && { bySlug: true as const }) });
-      }
+        rows.push({
+          item: n, kind: c.kind, id: c.id, label: c.label, best: c === o.best, form: forms[k]!, ...(again && { again: true as const }), ...(c.bySlug && { bySlug: true as const }),
+        });
+      });
     }
   });
   if (expansions.length > 0) rows.push({ item: 0, kind: "also", id: "", label: "", best: false });
@@ -934,6 +951,17 @@ async function firstPage(p: FindParams, ctx: CallContext, svc: Services): Promis
     items, afOnly: p.af_only, limit: p.limit, echo: ctx, rows, heads: outcomes.map((o) => o.head), ...(more !== undefined && { more }), docs, failures, expansions,
     args, effective: findEffective(p),
   }, p.max_tokens, svc);
+}
+
+/**
+ * How each listed candidate prints (spec §2): with a best match, the best match as its full record, the next `RUNNERS_UP` compact
+ * and the rest minimal; without one, every candidate compact. Decided from the candidates already read, so `limit` still decides
+ * only what is read and listed.
+ */
+function formsOf(shown: readonly Cand[], best: Cand | undefined): CandForm[] {
+  if (best === undefined || !shown.includes(best)) return shown.map(() => "compact");
+  let runners = 0;
+  return shown.map((c) => (c === best ? "full" : runners++ < RUNNERS_UP ? "compact" : "minimal"));
 }
 
 /** The row of an item without candidates, with the counts af_only left out (numbers only, so it is safe in the cursor). */
@@ -1037,7 +1065,7 @@ async function reread(rest: readonly Row[], items: readonly FindItem[], afOnly: 
     const c = o.cands[0];
     if (c !== undefined) {
       keepDoc(docs, `${c.kind}:${c.id}`, c.shown);
-      rows.push({ item: row.item, kind: c.kind, id: c.id, label: c.label, best: true, ...(c.shown.kind === "echo" && { again: true as const }) });
+      rows.push({ item: row.item, kind: c.kind, id: c.id, label: c.label, best: true, form: "full", ...(c.shown.kind === "echo" && { again: true as const }) });
       continue;
     }
     if (o.failure !== undefined) failures.set(row.item, o.failure);
@@ -1099,6 +1127,8 @@ interface PageInput {
 }
 
 const rowKey = (r: Row): string => `${r.item}:${r.kind}:${r.id}`;
+/** A candidate row's form (`none` and `also` rows have none). */
+const formOf = (r: Row): CandForm => r.form ?? "compact";
 
 /**
  * Why the reply is not the end of what the forum holds: items with candidates past `limit`, and items whose search has hits left
@@ -1135,19 +1165,17 @@ function emptyLine(it: FindItem, row: Row): string {
 /** A record's lines without the bullet of a list record. */
 const unbullet = (text: string): string[] => text.replace(/^• /u, "").split("\n");
 
-/** The record lines of one candidate (post list form without excerpt, user card, tag card with excerpt, sequence line). */
-function recordLines(s: Shown): string[] {
+/** A commenter whose card was not read: `"<Name>" · user_slug … · user_id …`. */
+function personLine(person: UserPerson): string {
+  const { id, slug, name } = person;
+  return [inQuotes(oneLine(name, NAME)), ...(slug ? [`user_slug ${slug}`] : []), `user_id ${id}`].join(SEP);
+}
+
+/** A collection, a book, or an echo: one line in every form. */
+function oneLineOf(s: Extract<Shown, { kind: "echo" | "collection" | "book" }>): string {
   switch (s.kind) {
-    case "post": return postLine(toPostRecord(s.doc), { prefix: "" }).split("\n");
-    case "user": return unbullet(userCard(toUserRecord(s.doc)));
-    case "person": {
-      const { id, slug, name } = s.person;
-      return [[inQuotes(oneLine(name, NAME)), ...(slug ? [`user_slug ${slug}`] : []), `user_id ${id}`].join(SEP)];
-    }
-    case "tag": return unbullet(tagCard(toTagRecord(s.doc), { excerpt: true }));
-    case "echo": return [s.text];
-    case "sequence": return unbullet(sequenceLine(toSequenceRecord(s.doc)));
-    case "collection": return [`${inQuotes(oneLine(s.doc.title, NAME))}${SEP}collection_slug ${collectionSlugOf(s.doc)}`];
+    case "echo": return s.text;
+    case "collection": return `${inQuotes(oneLine(s.doc.title, NAME))}${SEP}collection_slug ${collectionSlugOf(s.doc)}`;
     case "book": {
       // Only the book's listable sequences, by reference (the listing keeps hidden ones for the neighbours). As on
       // get_sequence's collection page, the ones hidden from the site's lists are counted, each once; a deleted or draft
@@ -1157,9 +1185,89 @@ function recordLines(s: Shown): string[] {
       const head = `book ${inQuotes(oneLine(s.doc.title, NAME))} in collection_slug ${s.slug}`;
       const note = unlisted === 0 ? ""
         : `; not listed: ${counted(unlisted, "sequence")} hidden from the site's sequence lists but opening by id`;
-      return [`${sequences.length > 0 ? `${head}: ${sequences.join(", ")}` : head}${note}`];
+      return `${sequences.length > 0 ? `${head}: ${sequences.join(", ")}` : head}${note}`;
     }
   }
+}
+
+/**
+ * A candidate as one minimal line (spec §2): `"<title>" · post_id … · <first author> [+N] · <date> · AF|LW only` for a post (`+N` the other authors), `"<name>" · user_slug … ·
+ * karma N` for a person, `"<name>" · tag_slug …` for a tag or wiki page, `"<title>" · sequence_id … · AF|LW only` for a sequence; a collection,
+ * book or echo prints its one line. The first author always prints in full (spec §4).
+ */
+export function minimalCandLine(s: Shown): string {
+  switch (s.kind) {
+    case "post": {
+      const r = toPostRecord(s.doc);
+      const others = r.authors.length - 1;
+      const byline = r.authors[0] === undefined ? [] : [`${personText(r.authors[0])}${others > 0 ? ` +${fmtInt(others)}` : ""}`];
+      return [inQuotes(oneLine(r.title, CONFIG.render.caps.title)), `post_id ${r.id}`, ...byline, day(r.postedAt), afWord(r.af)].join(SEP);
+    }
+    case "user": {
+      const u = toUserRecord(s.doc);
+      return [inQuotes(oneLine(u.name, NAME)), `user_slug ${u.slug}`, `karma ${fmtInt(u.karma)}`].join(SEP);
+    }
+    case "person": return personLine(s.person);
+    case "tag": {
+      const t = toTagRecord(s.doc);
+      return [inQuotes(oneLine(t.name, NAME)), `tag_slug ${t.slug}`, ...(t.adminOnly ? [FLAG.ADMIN_ONLY_PAGE] : [])].join(SEP);
+    }
+    case "sequence": {
+      const q = toSequenceRecord(s.doc);
+      return [inQuotes(oneLine(q.title, CONFIG.render.caps.title)), `sequence_id ${q.id}`, afWord(q.af)].join(SEP);
+    }
+    case "echo": return s.text;
+    case "collection":
+    case "book": return oneLineOf(s);
+  }
+}
+
+/**
+ * The record lines of one candidate in its form, every name in full (spec §4): a post as its full record (no excerpt) or
+ * compact record; a person, tag (excerpt at 100 characters) or sequence as its card in either form; any of them as one
+ * minimal line.
+ */
+function candLines(s: Shown, form: CandForm): string[] {
+  if (form === "minimal") return [minimalCandLine(s)];
+  switch (s.kind) {
+    case "post": {
+      const r = toPostRecord(s.doc);
+      if (form === "full") return postLine(r, { prefix: "" }).split("\n");
+      return compactPostLine(r, { prefix: "" }).split("\n");
+    }
+    case "user": return unbullet(userCard(toUserRecord(s.doc)));
+    case "person": return [personLine(s.person)];
+    case "tag": return unbullet(tagCard(toTagRecord(s.doc), { excerpt: true, excerptChars: TAG_EXCERPT_CHARS }));
+    case "sequence": return unbullet(sequenceLine(toSequenceRecord(s.doc)));
+    case "echo": return [s.text];
+    case "collection":
+    case "book": return [oneLineOf(s)];
+  }
+}
+
+/** A reason this many runners-up of one item share is stated once, on the item's header, and not on their rows. */
+const SHARED_MIN = 3;
+
+/**
+ * Each item's shared reason: the label that at least `SHARED_MIN` of its runners-up (candidates other than the best match)
+ * carry, the commonest; between equally common ones, the one listed first. Per item: no item takes another's.
+ */
+function sharedReasons(rows: readonly Row[]): Map<number, string> {
+  const counts = new Map<number, Map<string, number>>();
+  for (const r of rows) {
+    if (r.kind === "none" || r.kind === "also" || r.best) continue;
+    const item = counts.get(r.item) ?? new Map<string, number>();
+    item.set(r.label, (item.get(r.label) ?? 0) + 1);
+    counts.set(r.item, item);
+  }
+  const shared = new Map<number, string>();
+  for (const [item, labels] of counts) {
+    let top: [string, number] | undefined;
+    // A Map iterates in insertion order, so the first label listed wins a tie.
+    for (const [label, n] of labels) if (n >= SHARED_MIN && (top === undefined || n > top[1])) top = [label, n];
+    if (top !== undefined) shared.set(item, top[0]);
+  }
+  return shared;
 }
 
 function render(input: PageInput, maxTokens: number, svc: Services): ToolOutput {
@@ -1177,19 +1285,26 @@ function render(input: PageInput, maxTokens: number, svc: Services): ToolOutput 
     last.set(r.item, numbers[i]!);
   });
 
+  // Each item's shared reason (`sharedReasons`), over all its candidates, so that every page of the item states the same one.
+  const shared = sharedReasons(rows);
+  // The reason is quoted: a label can hold its own `;` (`search; title contains the query`), which unquoted reads as two facts.
+  const otherRows = (n: number): string => (shared.has(n) ? `${SEP}other rows: ${inQuotes(shared.get(n)!)}` : "");
   const header = (n: number): string => {
     const it = items[n - 1]!;
     const post = heads[n - 1]?.post;
-    return `Item ${n} · ${it.kind} ${queryText(it.query)}${post === undefined ? "" : ` (commenters of post_id ${post} first)`}`;
+    return `Item ${n} · ${it.kind} ${queryText(it.query)}${post === undefined ? "" : ` (commenters of post_id ${post} first)`}${otherRows(n)}`;
   };
-  const continued = (n: number): string => `Item ${n} · ${items[n - 1]!.kind} ${queryText(items[n - 1]!.query)} (continued)`;
+  const continued = (n: number): string => `Item ${n} · ${items[n - 1]!.kind} ${queryText(items[n - 1]!.query)} (continued)${otherRows(n)}`;
   const body = (r: Row, i: number): string => {
     if (r.kind === "none") return `  ${input.failures.get(r.item) ?? (r.partial === undefined ? emptyLine(items[r.item - 1]!, r) : unreadLine(r.partial))}`;
     if (r.kind === "also") return input.expansions.map((x) => `Also searched: ${inQuotes(x.long)} for ${queryText(x.short)} (item ${x.item})`).join("\n");
-    const [first = "", ...more] = recordLines(docs.get(`${r.kind}:${r.id}`)!);
+    const [first = "", ...more] = candLines(docs.get(`${r.kind}:${r.id}`)!, formOf(r));
+    // Every form says how the candidate matched: that is how a model chooses among them. A reason the item's header states (`other rows`) is not repeated.
     const lead = `  ${numbers[i]}. ${r.best ? `★ best match (${r.label}) — ` : ""}`;
-    return [`${lead}${first}${r.best ? "" : ` (${r.label})`}`, ...more.map((line) => RECORD_INDENT + line.trimStart())].join("\n");
+    const tail = r.best || shared.get(r.item) === r.label ? "" : ` (${r.label})`;
+    return [`${lead}${first}${tail}`, ...more.map((line) => RECORD_INDENT + line.trimStart())].join("\n");
   };
+  // Every name in full (spec §4), so a row's text is the same on every page.
   const pageItems = page.items.map((r, j): PageItem => {
     const i = start + j;
     const lines: string[] = [];
@@ -1201,6 +1316,8 @@ function render(input: PageInput, maxTokens: number, svc: Services): ToolOutput 
     lines.push(body(r, i));
     return { text: lines.join("\n"), ...(r.kind !== "also" && { header: continued(r.item) }), ...(j === 0 && input.from !== undefined && { from: input.from }) };
   });
+  // One links line for the post candidates that print no URL (compact and minimal).
+  const head = page.items.some((r) => r.kind === "post" && formOf(r) !== "full") ? [postLinksLine()] : [];
 
   const k = items.length;
   const request = [`items 1–${k}`, setting(input.echo, "limit", input.limit)];
@@ -1210,8 +1327,7 @@ function render(input: PageInput, maxTokens: number, svc: Services): ToolOutput 
     // Collections and books have no AF status and are never removed.
     if (items.some((it) => it.kind === "sequence")) request.push("af_only does not apply to collections and books");
   }
-  const anyCandidate = page.items.some((r) => r.kind !== "none" && r.kind !== "also");
-  const notes = [...(anyCandidate ? [CAVEAT["C-COUNTER"], CAVEAT["C-KARMA"]] : []), ...(page.driftNote === undefined ? [] : [page.driftNote])];
+  const notes = [...(page.driftNote === undefined ? [] : [page.driftNote])];
 
   const nextFor = (j: number): string => {
     const r = page.items[j]!;
@@ -1228,7 +1344,7 @@ function render(input: PageInput, maxTokens: number, svc: Services): ToolOutput 
     return { kind: "more", tool: "find", cursor, next: nextFor(c.items) };
   };
   return reply(
-    { tool: "find", subject: `${k} item${k === 1 ? "" : "s"}`, request, notes, head: [], items: pageItems },
+    { tool: "find", subject: `${k} item${k === 1 ? "" : "s"}`, request, notes, head, items: pageItems },
     maxTokens, svc, footerFor,
   );
 }

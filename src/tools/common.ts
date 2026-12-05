@@ -5,7 +5,7 @@
 // `resumesCut`, `CUT_ITEM_CHANGED`), minting a cursor, hand-off calls printed whole
 // (`list_posts {tag: "…", sort: "top", cursor: "c_…"}`), the position and `next:` texts, the date echo and the period
 // an empty template names, the two readers of a GraphQL answer's shape (`isRecord`, `rowsOf`), a search hit's id
-// (`searchHitId`), and what a continuation resumes from (`resumedFrom`).
+// (`searchHitId`) and what a continuation resumes from (`resumedFrom`).
 import { isEntityId, parseRef } from "../ids/parse";
 import { cachedResolution, readResolution, resolutionOps } from "../ids/resolve";
 import { checkCursorParams } from "../paging/cursor";
@@ -158,7 +158,7 @@ function cutAware(spec: PageSpec, maxTokens: number, cut: boolean): PageSpec {
 /** A list page that began inside an item whose text no longer leads up to the stored offset: that item is shown whole. */
 export const CUT_ITEM_CHANGED = "The item the previous page ended inside has changed or moved since; this page shows its first item from the start.";
 /** How many characters before a cut a cursor keeps, to tell on the next page that its first item is the one that was cut. */
-const CUT_TAIL = 40;
+export const CUT_TAIL = 40;
 
 /** The text of an item just before the offset `from` where the page cut it (kept with the cursor as `tail`). */
 export function cutTail(text: string, from: number): string {
@@ -192,10 +192,15 @@ function pairs(record: Readonly<Record<string, unknown>>): string {
     .join(", ");
 }
 
+/** A call to paste back: `<tool> {<args>}`. */
+export function callText(tool: ToolName, args: Readonly<Record<string, unknown>>): string {
+  return `${tool} {${pairs(args)}}`;
+}
+
 /** A complete call to paste back: `<tool> {<args>, cursor: "<cursor>"}`, the cursor last. */
 export function handOffCall(tool: ToolName, args: Readonly<Record<string, unknown>>, cursor: string): string {
   const { cursor: _ignored, ...rest } = args;
-  return `${tool} {${pairs({ ...rest, cursor })}}`;
+  return callText(tool, { ...rest, cursor });
 }
 
 /** `<unit> <from>–<to>`, then ` of <total>` when the total is known. */

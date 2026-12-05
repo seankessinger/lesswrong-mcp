@@ -6,7 +6,8 @@
 // `Partial:` line and the rest is returned; a deadline or cap stop ends the page with `Stopped early`. The body is the post's
 // page as Markdown (`pageText`): POST_FULL reads `contents.html`, never the forum's Markdown, and a post with no page shows no
 // text. It goes through the body pipeline (`processBody`) once per version (the `body` cache, `<postId>@<version>`) and is
-// shown whole, as one section, or as the paragraphs that match; the debate turns follow it. Paging is a `slice` stream over the
+// shown whole, as one section, or as the paragraphs that match; the debate turns follow it, each naming its author in full
+// (spec §4: people always print in full). Paging is a `slice` stream over the
 // body and the turns, next to the two context parts that have no bound of their own, the review lines and the glossary: each is
 // a capped block, and the cursor's data keeps the line each unfinished one resumes at. The other context lines are one bounded
 // line each and are shown on the first page only. A continuation re-reads the post (the visibility re-check), shows the
@@ -16,7 +17,7 @@ import { CONFIG } from "../config";
 import { matchInText, pageText, processBody, sliceSection, type ProcessedBody } from "../domain/markdown";
 import { toPostRecord } from "../domain/posts";
 import { parseReactions, reactSummary, visibleReacts } from "../domain/reactions";
-import { absoluteLinks } from "../domain/urls";
+import { absoluteLinks, postIdUrl } from "../domain/urls";
 import { adjacentSequence, neighbours, readingOrder } from "../domain/sequences";
 import { authorOf, commentPublic, glossaryTermPublic, isPlaceholder, maskPostRef, sequencePublic } from "../domain/visibility";
 import { badInput, loginOnly, notFound } from "../errors";
@@ -28,7 +29,7 @@ import { FORUM_TEXT, P } from "../params/vocabulary";
 import { fitsWhole } from "../render/layout";
 import { CAVEAT, FLAG, fmtInt, matchLine } from "../render/messages";
 import { IMPORTED_BEFORE_MS } from "../domain/revisions";
-import { afBlock, commentRefText, counted, matchHitItem, personText, postRefText, quote, statusTexts, tagsText, textOutlineLine } from "../render/records";
+import { afBlock, afWord, commentRefText, counted, matchHitItem, personText, postRefText, quote, statusTexts, tagsText, textOutlineLine } from "../render/records";
 import { compareMs, day, minute } from "../text/dates";
 import { blockText, oneLine } from "../text/sanitize";
 import type {
@@ -51,7 +52,7 @@ type CanonicalSequence = NonNullable<RawPostFull["canonicalSequence"]>;
 const TITLE = "What does this post say, and what is its status?";
 /** The tool description, verbatim. */
 const DESCRIPTION_QUOTE =
-  "Read one post: metadata, status and text. post = id, URL or exact current slug (renamed posts lose their earlier slugs; a comment link opens its post). Returns title, authors including coauthors, publication date, last-edit date and version, karma and vote count (both usually include the author's automatic self-vote), AF status with AF karma and AF comment count, the comment count (~), status (curated, frontpage or not, pinned on front page, Best of LessWrong, question, linkpost, dialogue, debate, event), tags ordered by relevance (a weighted vote score, shown), Annual Review results and the post's review comments (with ids), the post's glossary, a summary of reader reactions, related questions, the best answer of a question post, the site's canonical sequence for the post with the previous and next post in the order of that sequence's chapter list (at the ends, the neighbouring sequence of its collection, unless that crosses books that tie; the site's next and previous links can differ when chapters tie, and on the post's own page at the ends; a post can be in several sequences, see get_sequence), and the body as Markdown. Long bodies: the first page shows a numbered outline of headings; read one with section=<number>, or continue with the cursor. match=<text> returns only the paragraphs containing that text as whole words (case and accents ignored, punctuation read as a space). include_body=false returns everything but the text. Interactive widgets are omitted; the text is read from the post's page, as a logged-out reader sees it, and if the page can't be read the text is not shown; dialogues show speaker names, and text between messages is marked as outside the dialogue; an old-style debate's turns follow its body, which its page replaces with them. Answers and comments are in get_comments. A post the forum refuses to logged-out readers gives not_public; a post for logged-in readers only gives login_only; posts reachable by link only (flagged), quick-takes containers, sub-questions and group posts open by id or any URL containing it (not by slug).";
+  "Read one post: header (authors, dates, karma, status, tags ordered by relevance (a weighted vote score, shown), sequence, more) and body as Markdown. post = id, URL or exact current slug (a comment link opens its post). Karma and vote count usually include the author's self-vote. The sequence is the site's canonical one, with the previous and next post by its chapter list (at the ends, in the collection's neighbouring sequence unless books tie; the site's next and previous links can differ when chapters tie, and on the post's own page at the ends; other sequences: get_sequence). Long bodies: the first page outlines the headings; read one with section=<number>, or continue with the cursor. match=<text> returns only the paragraphs containing it as whole words (case and accents ignored, punctuation read as a space). include_body=false omits the text. The text is the post's page as a logged-out reader sees it; an old-style debate's turns follow its body, which its page replaces with them. Answers and comments: get_comments.";
 
 const POST_TASK = "reading the post";
 const PARTS_TASK = "reading the post's reviews, turns and sequence";
@@ -308,6 +309,30 @@ function glossaryBlock(doc: RawPostFull, from: number): ContextBlock | undefined
   return { key: "glossary", title: "Glossary:", lines, share: CONTEXT_BLOCK_SHARE, from };
 }
 
+/** The outline of a section call's slim header is cut at this many tokens (spec §3), not at a share of the page. */
+const SECTION_OUTLINE_CAP_TOKENS = 150;
+/** Authors a slim header names, as the compact record does. */
+const SLIM_AUTHORS = 3;
+/** The status flags a slim header prints when set, in the full header's words: the ones that change how the text reads. */
+const SLIM_FLAGS: ReadonlySet<string> = new Set([FLAG.QUESTION, FLAG.EVENT, FLAG.UNLISTED]);
+
+/**
+ * The first line of the slim header of a `section` or `match` call (spec §3): version, the section's place in the outline (a
+ * section call only), the post's short `/posts/<id>` link, published date and AF status (so a quote can be cited from this reply
+ * alone), the question, event and unlisted flags when set, up to 3 labelled authors and `+N` (the Request line's post echo names one author only), and the way to the full header.
+ */
+function slimHeader(
+  doc: RawPostFull, rec: PostRecord, id: PublicPostId, version: string | undefined, section: { n: number; of: number } | undefined,
+): string {
+  const shown = rec.authors.slice(0, SLIM_AUTHORS).map(personText).join(", ");
+  const rest = rec.authors.length - SLIM_AUTHORS;
+  const by = shown === "" ? undefined : `by ${shown}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
+  const flags = statusTexts(rec.status).filter((t) => SLIM_FLAGS.has(t));
+  const parts = [`v${oneLine(version, VERSION_CAP)}`, ...(section === undefined ? [] : [`section ${fmtInt(section.n)} of ${fmtInt(section.of)}`]),
+    postIdUrl(rec.id, rec.af), `Published ${day(doc.postedAt)}`, afWord(rec.af), ...flags, ...(by === undefined ? [] : [by]), `full header: get_post {post: "${id}", include_body: false}`];
+  return parts.join(SEP);
+}
+
 interface ContextInput {
   doc: RawPostFull;
   rec: PostRecord;
@@ -532,16 +557,24 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
     }
   }
 
+  // A section or match call of the first page gets the slim header (spec §3), and so no review lines or glossary.
+  const slimCall = first && body !== undefined && ask.includeBody && (ask.section !== undefined || ask.match !== undefined);
   const notes: string[] = [];
   if (first) {
-    notes.push(CAVEAT["C-COUNTER"]);
-    if (doc.af) notes.push(CAVEAT["C-KARMA"]);
-    if (doc.frontpageDate == null) notes.push(CAVEAT["C-FRONTPAGE"]);
+    // The slim header shows no counter, karma or frontpage status, so it gets none of their notes (spec §3, §6); the
+    // pre-2019 note stays, because the text shown is the import snapshot.
+    if (!slimCall) {
+      notes.push(CAVEAT["C-COUNTER"]);
+      if (doc.frontpageDate == null) notes.push(CAVEAT["C-FRONTPAGE"]);
+    }
     if (Date.parse(doc.postedAt) < IMPORTED_BEFORE_MS) notes.push(CAVEAT["C-PRE2019"]);
   }
   // The first page leads with the context lines; a continuation that shows text only says when it changed since the previous page.
   const edited = start?.version !== undefined && version !== undefined && start.version !== version;
-  const lead = first
+  // A section or match call of a readable text gets the slim header instead (spec §3).
+  const lead = slimCall && body !== undefined
+    ? [slimHeader(doc, toPostRecord(doc), id, body.version, ask.section === undefined ? undefined : { n: ask.section, of: body.headings.length })]
+    : first
     ? contextLines({ doc, rec: toPostRecord(doc), id, ...(body !== undefined && { body }), ...(sequenceLine !== undefined && { sequenceLine }) })
     : [];
 
@@ -551,7 +584,8 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
   // Paging: the review lines and the glossary are capped blocks, the first page's from their start and a
   // continuation's from where each stopped. A continuation shows only the blocks left unfinished: the reviews when `rv`
   // was asked again (a failure is its Partial line, and the block is dropped), the glossary from request 1.
-  const blocks = [
+  // The slim header of a section or match call has neither block (`slimCall`).
+  const blocks = slimCall ? [] : [
     rv.ok ? reviewsBlock(doc, rowsOf<ReviewRow>(rv.data), resume.reviews ?? 0) : undefined,
     first || resume.glossary !== undefined ? glossaryBlock(doc, resume.glossary ?? 0) : undefined,
   ].filter((b): b is ContextBlock => b !== undefined);
@@ -590,7 +624,7 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
   });
   // The outline is shown on the first page when the text does not fit it, has more than 3 headings, or is not shown.
   const headings = body?.headings ?? [];
-  const outline = first && headings.length > 0 && (headings.length > 3 || !ask.includeBody || !fitsWhole(spec([]), maxTokens));
+  const outline = first && headings.length > 0 && !(slimCall && ask.match !== undefined) && (slimCall || headings.length > 3 || !ask.includeBody || !fitsWhole(spec([]), maxTokens));
 
   // The page ends only when the text and every block are finished. Otherwise the cursor keeps the slice stream (past the
   // last item once the text is finished) and, in its data, the line each unfinished block resumes at; `next:` names the
@@ -611,7 +645,7 @@ async function postPage(input: PageInput, maxTokens: number, ctx: CallContext, s
     const nextText = pending !== undefined ? BLOCK_NEXT[pending.key](pending.at) : slice.next(c);
     return { kind: "more", tool: "get_post", cursor, next: nextText };
   };
-  return reply(spec(outline ? [textOutlineLine(headings, maxTokens)] : []), maxTokens, svc, footerFor);
+  return reply(spec(outline ? [textOutlineLine(headings, maxTokens, slimCall ? SECTION_OUTLINE_CAP_TOKENS : undefined)] : []), maxTokens, svc, footerFor);
 }
 
 /** The block indices a cursor's data holds (whole numbers only; anything else is no index). */

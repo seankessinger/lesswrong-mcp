@@ -16,6 +16,11 @@ export function postUrl(p: { _id: string; slug: string; af: boolean }): string {
   return host(p.af) + postPath(p);
 }
 
+/** `https://<host>/posts/<id>`, the slugless form, on the AF host for an AF post, else on LessWrong. */
+export function postIdUrl(id: string, af: boolean): string {
+  return `${host(af)}/posts/${encodeURIComponent(id)}`;
+}
+
 /** `https://www.lesswrong.com/users/<slug>`. */
 export function userUrl(slug: string): string {
   return `${LESSWRONG}/users/${encodeURIComponent(slug)}`;

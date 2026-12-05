@@ -1,12 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { getPostRequest2Ops } from "../../src/forum/templates/get_post";
 import { createCallContext } from "../../src/call/context";
-import { CAVEAT, CONTINUED } from "../../src/render/messages";
+import { CAVEAT, CONTINUED, FLAG } from "../../src/render/messages";
 import type { ProcessedBody } from "../../src/domain/markdown";
+import { longHeaderPost } from "../support/tokenFixtures";
 import { estimateTokens } from "../../src/render/budget";
 import { createHarness, expectClean, type Harness } from "../support/harness";
 import { loadFamilies, type FixtureEntry } from "../support/fixtures";
 import { gqlEntry, longPostEntries, rawCommentRef, rawPostFull, rawUserRef } from "../support/builders";
+import { checkNamesFull } from "../support/namesFull";
 
 const FAMS = ["posts", "comments", "sequences", "users", "tags"] as const;
 const get = async (args: Record<string, unknown>, h = createHarness({ families: FAMS })) => ({ h, out: await h.call("get_post", args) });
@@ -74,7 +76,7 @@ describe("get_post", () => {
     expect(h.forum.requests[0].body).toContain('p: post(selector: {_id: \\"uMQ3cqWDPHhjtiesc\\"}, allowNull: true) { result { ...POST_FULL } }');
     const lines = out.text.split("\n");
     expect(lines.slice(0, 2)).toEqual(['get_post — "AGI Ruin: A List of Lethalities"',
-      'Request: post → "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc) by "Eliezer Yudkowsky" · include_body false']);
+      'Request: post → "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · include_body false']);
     expect(lines).toContain('Post "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)');
     expect(lines).toContain("post_id uMQ3cqWDPHhjtiesc · https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities");
     expect(out.text).toContain("Published 2022-06-05 · last edited 2024-02-27 (v1.12.0)");
@@ -114,8 +116,8 @@ describe("get_post", () => {
     expect(out).not.toContain("PLANTED");
   });
   it("C-PRE2019 a post from before the 2019 import gets the snapshot note, by its date, not by its legacy flag", async () => {
-    expect((await get({ post: "pwLastPost0000001", include_body: false })).out.text).toContain("Texts from before 13 February 2019 exist only as");
-    expect((await get({ post: "uMQ3cqWDPHhjtiesc", include_body: false })).out.text).not.toContain("Texts from before 13 February 2019");
+    expect((await get({ post: "pwLastPost0000001", include_body: false })).out.text).toContain("Texts before 13 Feb 2019 exist only as");
+    expect((await get({ post: "uMQ3cqWDPHhjtiesc", include_body: false })).out.text).not.toContain("Texts before 13 Feb 2019");
   });
   it("§7.7 a pre-2009 legacy post says it was originally on Overcoming Bias", async () => {
     expect((await get({ post: "obPost00000000001", include_body: false })).out.text).toContain("originally on Overcoming Bias");
@@ -160,10 +162,15 @@ describe("get_post", () => {
     expect(t).toContain("And this too.");
     expect(t.split("\n")[2]).toBe(`Notes: ${CAVEAT["C-COUNTER"]} ${CAVEAT["C-FRONTPAGE"]}`);
   });
+  it("the canonical sequence line's neighbour sequence prints its sequence_id, and the name check enforces it", async () => {
+    const { out } = await get({ post: "pwLastPost0000001", include_body: false });
+    expect(out.text).toContain('in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
+    expect(checkNamesFull(out.text)).toEqual([]);
+  });
   it("Q101 Q50.14 neighbours from the chapter list, across the collection boundary (request 3)", async () => {
     const { h, out } = await get({ post: "pwLastPost0000001", include_body: false });
     expect(h.forum.requests).toHaveLength(3);
-    expect(out.text).toContain('Canonical sequence: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM) · previous: "Preface" (post_id pwFirstPost000001, LW only) · next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs")');
+    expect(out.text).toContain('Canonical sequence: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM) · previous: "Preface" (post_id pwFirstPost000001, LW only) · next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
   });
   it("#129 a collection whose one book has no number still names the next sequence's first post (as hpmor and highlights)", async () => {
     const listing = loadFamilies(...FAMS).find((e) => "root" in e.match && e.match.root === "collections")!;
@@ -197,6 +204,121 @@ describe("get_post", () => {
     expect(m).toMatch(/^section \d+ · paragraph \d+\n> text b/m);
     expect((await h.call("get_post", { post: "outlinePost000001", section: 1, match: "x y" })).text)
       .toBe("Error (bad_input): match: can't be combined with section. Give section or match, not both.");
+  });
+  it("section and match calls print the slim header, not the full one", async () => {
+    const h = createHarness({ families: FAMS });
+    const lines = (await h.call("get_post", { post: "outlinePost000001", section: 2 })).text.split("\n");
+    // A slim page has no Notes line for this post (no figure it explains is shown), so the header follows the Request line.
+    const at = lines.findIndex((l) => l.startsWith("Request:"));
+    expect(lines[at + 1]).not.toMatch(/^Notes:/);
+    expect(lines.slice(at + 1, at + 3)).toEqual([
+      'v1.0.0 · section 2 of 4 · https://www.lesswrong.com/posts/outlinePost000001 · Published 2023-03-01 · LW only · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}',
+      "Outline (4): 1 A · 2 B · 3   B.1 · 4 C",
+    ]);
+    expect(lines[at + 3]).toMatch(/^--- begin text/);
+    const m = (await h.call("get_post", { post: "outlinePost000001", match: "text b" })).text;
+    expect(m).toContain('\nv1.0.0 · https://www.lesswrong.com/posts/outlinePost000001 · Published 2023-03-01 · LW only · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "outlinePost000001", include_body: false}\n');
+    expect(m).not.toContain("Outline (");
+    expect(m).not.toContain("Comments: ~");
+  });
+  it("a slim header can be cited alone: the post's short URL, published date and AF status, as the full header prints them", async () => {
+    const h = createHarness({ families: FAMS });
+    // An AF post: its URL is on alignmentforum.org, and the AF status is the bare flag (the full header's AF karma block stays there).
+    const m = (await h.call("get_post", { post: "uMQ3cqWDPHhjtiesc", match: "alignment" })).text.split("\n");
+    expect(m[2]).toBe('v1.12.0 · https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc · Published 2022-06-05 · AF · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · full header: get_post {post: "uMQ3cqWDPHhjtiesc", include_body: false}');
+    const full = (await h.call("get_post", { post: "uMQ3cqWDPHhjtiesc", include_body: false })).text;
+    expect(full).toContain("· https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities\nPublished 2022-06-05 ·");
+    // A non-AF post, section call.
+    const s = (await h.call("get_post", { post: "outlinePost000001", section: 2 })).text.split("\n");
+    expect(s[2]).toMatch(/^v1\.0\.0 · section 2 of 4 · https:\/\/www\.lesswrong\.com\/posts\/outlinePost000001 · Published 2023-03-01 · LW only · by /);
+  });
+  it("C-KARMA: an AF post with no AF score shows `karma N (V votes) · AF (~M AF comments)` and carries the karma note", async () => {
+    const extra = gqlEntry({ root: "post", id: "afNoScorePost0001" }, { result: rawPostFull({
+      _id: "afNoScorePost0001", title: "Made-up AF post", slug: "made-up-af-post", af: true, afBaseScore: null, postedAt: "2024-01-01T00:00:00.000Z",
+      contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown: "Invented words." },
+    }) }, "§6.4");
+    const { out } = await get({ post: "afNoScorePost0001" }, createHarness({ families: FAMS, extra: [extra] }));
+    expect(out.text).toMatch(/karma [\d,]+ \([^)]*\) · AF \(~/);
+    expect(out.text).not.toMatch(/AF karma \d/);
+    expect(out.text).toContain(CAVEAT["C-KARMA"]);
+  });
+  it("a slim header prints the unlisted, event and question flags when set, in the full header's words, and nothing when unset", async () => {
+    const markdown = "# Invented part one\n\nPlain invented words.\n\n# Invented part two\n\nMore plain invented words.";
+    const post = (id: string, flags: Record<string, boolean>) => gqlEntry({ root: "post", id }, { result: rawPostFull({
+      _id: id, title: "Invented flags", slug: "invented-flags", af: false, postedAt: "2024-01-01T00:00:00.000Z",
+      contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown }, ...flags,
+    }) }, "§6.4");
+    const ids = { plain: "slimFlagPlain0001", unlisted: "slimFlagUnlist001", event: "slimFlagEvent0001", question: "slimFlagQuest0001" };
+    const h = createHarness({ families: FAMS, extra: [
+      post(ids.plain, {}), post(ids.unlisted, { unlisted: true }), post(ids.event, { isEvent: true }), post(ids.question, { question: true }),
+    ] });
+    const slim = async (id: string): Promise<string> => {
+      const lines = (await h.call("get_post", { post: id, section: 2 })).text.split("\n");
+      return lines[lines.findIndex((l) => l.startsWith("Request:")) + 1]!;
+    };
+    const by = '· by "Sample Author" (user_slug sample-author) · full header';
+    expect(await slim(ids.plain)).toBe(`v1.0.0 · section 2 of 2 · https://www.lesswrong.com/posts/${ids.plain} · Published 2024-01-01 · LW only ${by}: get_post {post: "${ids.plain}", include_body: false}`);
+    expect(await slim(ids.unlisted)).toContain(`· LW only · ${FLAG.UNLISTED} ${by}`);
+    expect(await slim(ids.event)).toContain(`· LW only · ${FLAG.EVENT} ${by}`);
+    expect(await slim(ids.question)).toContain(`· LW only · ${FLAG.QUESTION} ${by}`);
+    // The same words the full header prints.
+    for (const [id, word] of [[ids.unlisted, FLAG.UNLISTED], [ids.event, FLAG.EVENT], [ids.question, FLAG.QUESTION]] as const) {
+      expect((await h.call("get_post", { post: id, include_body: false })).text).toMatch(new RegExp(`^Published .* · ${word}( ·|$)`, "m"));
+    }
+  });
+  it("C-KARMA: an LW-only post carries no karma note", async () => {
+    const extra = gqlEntry({ root: "post", id: "lwOnlyPostNote001" }, { result: rawPostFull({
+      _id: "lwOnlyPostNote001", title: "Made-up LW post", slug: "made-up-lw-post", af: false, postedAt: "2024-01-01T00:00:00.000Z",
+      contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown: "Invented words." },
+    }) }, "§6.4");
+    const { out } = await get({ post: "lwOnlyPostNote001" }, createHarness({ families: FAMS, extra: [extra] }));
+    expect(out.text).toContain("LW only");
+    expect(out.text).not.toContain(CAVEAT["C-KARMA"]);
+  });
+  it("a slim header prints no note for a figure it does not show (spec §3, §6)", async () => {
+    const markdown = "# Invented part one\n\nPlain invented words.\n\n# Invented part two\n\nMore plain invented words.";
+    const extra = (id: string, postedAt: string) => gqlEntry({ root: "post", id }, { result: rawPostFull({
+      _id: id, title: "Slim notes", slug: "slim-notes", af: true, frontpageDate: null, postedAt,
+      contents: { version: "1.0.0", editedAt: postedAt, markdown },
+    }) }, "§6.4");
+    const h = createHarness({ families: FAMS, extra: [extra("slimNotesPost0001", "2024-01-01T00:00:00.000Z"), extra("slimNotesPost0002", "2010-01-01T00:00:00.000Z")] });
+    const unwanted = [CAVEAT["C-COUNTER"], CAVEAT["C-KARMA"], CAVEAT["C-FRONTPAGE"]];
+    for (const args of [{ section: 2 }, { match: "invented" }]) {
+      const t = (await h.call("get_post", { post: "slimNotesPost0001", ...args })).text;
+      expect(t).toContain("full header: get_post");
+      for (const note of unwanted) expect(t).not.toContain(note);
+      expect(t).not.toMatch(/^Notes:/m);
+      // The pre-2019 note stays: the body shown is the import snapshot.
+      const old = (await h.call("get_post", { post: "slimNotesPost0002", ...args })).text;
+      expect(old.split("\n").find((l) => l.startsWith("Notes:"))).toBe(`Notes: ${CAVEAT["C-PRE2019"]}`);
+    }
+    // The full header still prints all four.
+    const full = (await h.call("get_post", { post: "slimNotesPost0001" })).text;
+    for (const note of unwanted) expect(full).toContain(note);
+  });
+  it("the slim header of a long-headed post stays within its caps", async () => {
+    const h = createHarness({ families: FAMS, extra: longHeaderPost() });
+    const lines = (await h.call("get_post", { post: "tcLongHeaderPost1", section: 7, max_tokens: 2000 })).text.split("\n");
+    const from = lines.findIndex((l) => l.startsWith("Request:")) + 1;
+    const to = lines.findIndex((l) => l.startsWith("--- begin text"));
+    const header = lines.slice(from, to);
+    // 200 before 1.1.0's review; the first line now also carries the URL, published date and AF status (225 tokens here).
+    expect(estimateTokens(header.join("\n"))).toBeLessThanOrEqual(250);
+    const outline = header.find((l) => l.startsWith("Outline ("))!;
+    expect(estimateTokens(outline)).toBeLessThanOrEqual(150);
+    expect(outline.startsWith("Outline (30): 1 Part 1")).toBe(true);
+    expect(header.some((l) => /^(Reviews|Glossary)/.test(l))).toBe(false);
+  });
+  it("the section outline is cut at 150 tokens, not at the default 25 % of the budget", async () => {
+    const markdown = Array.from({ length: 60 }, (_, i) => `# Invented chapter heading number ${i + 1}\n\nPlain invented words for chapter ${i + 1}.`).join("\n\n");
+    const doc = rawPostFull({ _id: "capOutlinePost001", title: "Outline cap", slug: "outline-cap", contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown } });
+    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "capOutlinePost001" }, { result: doc }, "§6.4")] });
+    const outline = (await h.call("get_post", { post: "capOutlinePost001", section: 3, max_tokens: 2000 })).text.split("\n").find((l) => l.startsWith("Outline ("))!;
+    expect(outline.endsWith("…")).toBe(true);
+    expect(estimateTokens(outline)).toBeLessThanOrEqual(150);
+    // the full-form header (no section) keeps the default cap, which this outline exceeds 150 under
+    const full = (await h.call("get_post", { post: "capOutlinePost001", include_body: false, max_tokens: 2000 })).text.split("\n").find((l) => l.startsWith("Outline ("))!;
+    expect(estimateTokens(full)).toBeGreaterThan(150);
   });
   it("Q96 an empty body; a quick-takes container (no body) points to its quick takes", async () => {
     expect((await get({ post: "emptyBodyPost0001" })).out.text).toContain("This post has no body text.");
@@ -242,7 +364,7 @@ describe("get_post", () => {
     expect(stopped).not.toContain("--- begin text");
     const cursor = /cursor "(c_[A-Za-z0-9_-]{22})"/.exec(stopped)![1];
     const next = (await h.call("get_post", { cursor })).text;
-    expect(next).toContain('in the next sequence of rationality: "Fake Beliefs")');
+    expect(next).toContain('in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
     expect(next).toContain("--- begin text");
     expect(next.split("\n").at(-1)).toBe("End of results.");
   });
@@ -701,7 +823,7 @@ describe("get_post", () => {
     expect(h.forum.requests).toHaveLength(3);
     expect(h.forum.requests[2].body).toContain('pb: chapters(selector: {SequenceChapters: {sequenceId: \\"5g5TkQTe9rmPS5vvM\\"}}');
     expect(h.forum.requests[2].body).not.toContain("nb: ");
-    expect(out.text).toContain('Canonical sequence: "Fake Beliefs" (sequence_id fakeBeliefsSeq001) · previous: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only, in the previous sequence of rationality: "Predictably Wrong") · next: "Belief in Belief" (post_id fbSecondPost00001, LW only)');
+    expect(out.text).toContain('Canonical sequence: "Fake Beliefs" (sequence_id fakeBeliefsSeq001) · previous: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only, in the previous sequence of rationality: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM)) · next: "Belief in Belief" (post_id fbSecondPost00001, LW only)');
     expectClean(h);
   });
   // The site finds the collection from the sequence's own canonicalCollectionSlug (getSequenceCollectionBooks), not the post's.
@@ -721,7 +843,7 @@ describe("get_post", () => {
   });
   it("the collection is the canonical sequence's, as the site finds it: a post that names none still crosses when its sequence is in one", async () => {
     const { h, out } = await get({ post: "pwLastPost0000001", include_body: false }, createHarness({ families: FAMS, extra: [pwLastWith(null, "rationality")] }));
-    expect(out.text).toContain('· next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs")');
+    expect(out.text).toContain('· next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
     expect(h.forum.requests).toHaveLength(3);
     expectClean(h);
   });
@@ -735,7 +857,7 @@ describe("get_post", () => {
     const chapters = gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: "HidSequence000001" } },
       { results: [{ _id: "HidChapter0000001", title: null, subtitle: null, number: 1, posts: [chapterPost("HidPostFirst00001", "Hidden First", 1)] }] }, "§11.2");
     const { h, out } = await get({ post: "pwLastPost0000001", include_body: false }, createHarness({ families: FAMS, extra: [copy, chapters] }));
-    expect(out.text).toContain('· next: "Hidden First" (post_id HidPostFirst00001, LW only, in the next sequence of rationality: "Off the Lists", not in the site\'s sequence lists)');
+    expect(out.text).toContain('· next: "Hidden First" (post_id HidPostFirst00001, LW only, in the next sequence of rationality: "Off the Lists" (sequence_id HidSequence000001, not in the site\'s sequence lists)');
     expect(h.forum.requests[2].body).toContain('nb: chapters(selector: {SequenceChapters: {sequenceId: \\"HidSequence000001\\"}}');
     expectClean(h);
   });
@@ -748,7 +870,7 @@ describe("get_post", () => {
     });
     const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "fbFirstPost000001" }, { result: doc }, "§11.4")] });
     const out = await h.call("get_post", { post: "fbFirstPost000001", include_body: false });
-    expect(out.text).toContain('Canonical sequence: "Fake Beliefs" (sequence_id fakeBeliefsSeq001) · previous: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only, in the previous sequence of rationality: "Predictably Wrong") · the next sequence of rationality is not publicly visible\n');
+    expect(out.text).toContain('Canonical sequence: "Fake Beliefs" (sequence_id fakeBeliefsSeq001) · previous: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only, in the previous sequence of rationality: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM)) · the next sequence of rationality is not publicly visible\n');
     expect(h.forum.requests).toHaveLength(3);
     expect(h.forum.requests[2].body).not.toContain("nb: ");
     expect(out.text).not.toContain("PLANTED-P14-2");
@@ -766,3 +888,41 @@ function rawPostRefOf(id: string, title: string) {
 function chapterPost(id: string, title: string, day: number) {
   return { ...rawPostRefOf(id, title), postedAt: `2015-03-1${day}T00:00:00.000Z` };
 }
+
+describe("get_post: debate turns name their authors in full, every turn and every page (spec §4)", () => {
+  const id = "debateNames000001";
+  const ann = rawUserRef({ _id: "annDebater0000001", slug: "ann-debater", displayName: "Ann Debater" });
+  const bob = rawUserRef({ _id: "bobDebater0000001", slug: "bob-debater", displayName: "Bob Debater" });
+  const words = (n: number, k: number) => Array.from({ length: k }, (_, i) => `Turn ${n} paragraph ${i + 1} has a few plain words in it.`).join("\n\n");
+  const turn = (n: number, who: typeof ann, k: number) => ({
+    ...rawCommentRef({ _id: `debNameTurn${pad(n, 6)}`, postId: id, af: false, debateResponse: true, userId: who._id, user: who, postedAt: `2023-09-06T1${n}:00:00.000Z` }),
+    contents: { markdown: words(n, k) },
+  });
+  const harness = () => createHarness({ families: FAMS, extra: [
+    gqlEntry({ root: "post", id }, { result: rawPostFull({ _id: id, title: "A debate of names", slug: "a-debate-of-names", debate: true, user: ann, userId: ann._id }) }, "test"),
+    gqlEntry({ root: "comments", view: "debateResponses", terms: { postId: id } }, { results: [turn(1, ann, 2), turn(2, bob, 2), turn(3, ann, 2), turn(4, bob, 120), turn(5, ann, 2), turn(6, bob, 2), turn(7, ann, 2)] }, "test"),
+  ] });
+  const turnLines = (page: string) => page.split("\n").filter((l) => l.startsWith("▶ turn "));
+  const FULL = /^▶ turn \d+ · "(Ann|Bob) Debater" \(user_slug (ann|bob)-debater\) · /;
+
+  it("page 1: every turn prints its author in full, the first though the head names them", async () => {
+    const h = harness();
+    const page = (await h.call("get_post", { post: id })).text;
+    const lines = turnLines(page);
+    expect(lines[0]).toMatch(/^▶ turn 1 · "Ann Debater" \(user_slug ann-debater\) · /);
+    expect(lines[1]).toMatch(/^▶ turn 2 · "Bob Debater" \(user_slug bob-debater\) · /);
+    expect(lines[2]).toMatch(/^▶ turn 3 · "Ann Debater" \(user_slug ann-debater\) · /);
+    expect(lines[3]).toMatch(/^▶ turn 4 · "Bob Debater" \(user_slug bob-debater\) · /);
+    expectClean(h);
+  });
+
+  it("every continuation page prints every turn's author in full, the resumed turn's header too", async () => {
+    const h = harness();
+    const pages = await allPages(h, { post: id }, 2000);
+    expect(pages.length).toBeGreaterThan(1);
+    for (const page of pages.slice(1)) for (const l of turnLines(page)) expect(l).toMatch(FULL);
+    const resumed = pages.slice(1).find((p) => turnLines(p).length > 1 && turnLines(p)[0]!.startsWith("▶ turn 4 "));
+    expect(turnLines(resumed!).map((l) => /^▶ turn (\d+)/.exec(l)![1])).toEqual(["4", "5", "6", "7"]);
+    expectClean(h);
+  });
+});

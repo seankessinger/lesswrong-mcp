@@ -33,8 +33,14 @@ async function pagesAfter(h: ReturnType<typeof H>, page: string, max_tokens: num
   return pages;
 }
 const chainId = (i: number) => `glmChain${String(i).padStart(9, "0")}`;
-/** The thread header lines (`## …`) of some pages, the repeated `(continued)` ones left out. */
-const headerLines = (pages: string[]) => pages.flatMap((p) => p.split("\n")).filter((l) => l.startsWith("## ") && !l.endsWith(" (continued)"));
+/**
+ * The thread header lines (`## …`) of some pages, the repeated `(continued)` ones left out, each with the line after it: a header
+ * whose root prints right below it leaves the root's author and id to that line (spec §5).
+ */
+const headerLines = (pages: string[]) => pages.flatMap((p) => {
+  const lines = p.split("\n");
+  return lines.flatMap((l, i) => (l.startsWith("## ") && !l.endsWith(" (continued)") ? [`${l}\n${lines[i + 1] ?? ""}`] : []));
+});
 /** A one-comment thread on the GLM post. */
 const loneRoot = (_id: string, baseScore: number, postedAt: string) =>
   rawCommentTree({ _id, postId: GLM, af: false, baseScore, voteCount: 5, extendedScore: null, postedAt, contents: { wordCount: 3, markdown: `Root ${_id}.` } });
@@ -87,9 +93,11 @@ describe("get_comments: threads", () => {
     expect(out).toContain("Position: threads 1–3 of 3");
     expect(out).toContain('Post: AF (AF karma 156) · https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities · comments not on AF are marked "not on AF"');
     expect(out).toContain("Counted: 6 publicly visible comments in 3 threads, 4 people (site counter ~717)");
-    const t1 = out.indexOf('## T1 · root by "paulfchristiano" (user_slug paulfchristiano) · comment_id rootPaul000000001 · karma 299');
-    const t2 = out.indexOf('## T2 · root by "Ann" (user_slug ann) · comment_id rootAnn0000000001');
-    const t3 = out.indexOf('## T3 · root by "Bob" (user_slug bob) · comment_id rootBob0000000001');
+    // Each thread header is followed by its root's line, which carries the root's author, id and karma (spec §5).
+    const t1 = out.indexOf('## T1 · 3 comments · 2 people · newest 2022-06-21\n▶ T1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299');
+    const t2 = out.indexOf('## T2 · 1 comment · 1 person · newest 2022-06-06\n▶ T2 · "Ann" (user_slug ann) · ');
+    const t3 = out.indexOf('## T3 · 2 comments · 2 people · contested 3 · newest 2022-06-08\n▶ T3 · "Bob" (user_slug bob) · ');
+    expect(out).toContain("comment_id rootPaul000000001"); expect(out).toContain("comment_id rootAnn0000000001"); expect(out).toContain("comment_id rootBob0000000001");
     expect(t1).toBeGreaterThan(0); expect(t2).toBeGreaterThan(t1); expect(t3).toBeGreaterThan(t2);
     expect(out).toMatch(/▶ T1\.1 · "Carol" \(user_slug carol\) .*not on AF.*comment_id replyC00000000001/);
     expect(out).toContain("> Carol's reply.");
@@ -121,7 +129,7 @@ describe("get_comments: threads", () => {
     const h = H(anotherDebate("debateSeven000001", true));
     const out = (await h.call("get_comments", { post: "debateSeven000001" })).text;
     expect(h.forum.requests.map((r) => r.body).join("\n")).toContain("debateResponses");
-    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" · comment_id turnReply00000001/);
+    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" \(user_slug thomas-kwa\) · comment_id turnReply00000001/);
     expectClean(h);
   });
   it("a reply to a debate turn whose author is hidden names the reason, not as if it were a name", async () => {
@@ -152,7 +160,7 @@ describe("get_comments: threads", () => {
     const h = H([replyToTurn("debateSeven000001", true), ...anotherDebate("debateSeven000001", true)]);
     const out = (await h.call("get_comments", { comment: "turnReply00000001" })).text;
     expect(h.forum.requests.map((r) => r.body).join("\n")).toContain("debateResponses");
-    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" · comment_id turnReply00000001/);
+    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" \(user_slug thomas-kwa\) · comment_id turnReply00000001/);
     expectClean(h);
   });
   it("#105 a comment target on a post whose own debate flag is off: no turns are asked for, and its parent is not shown", async () => {
@@ -205,7 +213,7 @@ describe("get_comments: threads", () => {
     const out = (await h.call("get_comments", { post: D })).text;
     expect(h.forum.requests[1].body).toContain("debateResponses");
     expect(out).toContain("Position: threads 1–2 of 2");
-    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" · comment_id turnReply00000001/);
+    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" \(user_slug thomas-kwa\) · comment_id turnReply00000001/);
     expect(out).toMatch(/reply to a debate turn \(comment placeholder\) · comment_id turnReply00000002/);
     expect(out).not.toContain("PLANTED");
     expectClean(h);
@@ -214,7 +222,7 @@ describe("get_comments: threads", () => {
     const h = H(); await h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc" });
     const out = (await h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc", sort: "contested" })).text;
     expect(h.forum.requests).toHaveLength(3);
-    expect(out).toContain('## T1 · root by "Bob"');
+    expect(out).toMatch(/^## T1 · .*\n▶ T1 · "Bob" /m);
     expect(out).toContain("Disagreement signals:");
     expect(out).toMatch(/  - T1 · "Bob" \(user_slug bob\) · comment_id rootBob0000000001 .*disagree 3/);
   });
@@ -309,7 +317,7 @@ describe("get_comments: threads", () => {
     const m = /More available: call get_comments with cursor "(c_[A-Za-z0-9_-]{22})" \(next: threads 2–2\)\.$/.exec(p1)!;
     const n = h.forum.requests.length;
     const p2 = (await h.call("get_comments", { cursor: m[1] })).text;
-    expect(p2).toContain('## T2 · root by "Ann"');
+    expect(p2).toMatch(/^## T2 · .*\n▶ T2 · "Ann" /m);
     expect(p2).not.toContain("## T1 ·");
     expect(h.forum.requests.length).toBe(n); // subject from the resolution cache, forest and bodies from the forest cache
   });
@@ -317,7 +325,7 @@ describe("get_comments: threads", () => {
     const positionOf = (page: string) => page.split("\n").find((l) => l.startsWith("Position: "));
     // The golden `get_comments page 2`: with limit 1, the second page is Ann's one-comment thread.
     const pages = await allPages(H(), { post: "uMQ3cqWDPHhjtiesc", limit: 1 });
-    expect(pages[1]).toContain('## T2 · root by "Ann"');
+    expect(pages[1]).toMatch(/^## T2 · .*\n▶ T2 · "Ann" /m);
     expect(pages.map(positionOf)).toEqual(["Position: threads 1–1 of 3", "Position: threads 2–2 of 3", "Position: threads 3–3 of 3"]);
     // A discussion of one comment: the reply is one item shown whole.
     const single = (await H(forestEntries({ post: GLM }, [loneRoot("loneThreadRoot001", 7, "2025-01-01T00:00:00.000Z")])).call("get_comments", { post: GLM })).text;
@@ -340,7 +348,7 @@ describe("get_comments: threads", () => {
     expect(parts.length).toBeGreaterThan(2);
     for (const p of parts) expect(p.split("\n")[2]).toBe("Position: threads 1–1 of 1");
     // A page that resumes inside the only thread and shows its one remaining comment whole is still a part of that thread.
-    const words = Array.from({ length: 600 }, (_, j) => `w${j % 10}`).join(" ");
+    const words = Array.from({ length: 640 }, (_, j) => `w${j % 10}`).join(" ");
     const halves = [
       rawCommentTree({ _id: "halfThreadRoot001", postId: GLM, af: false, baseScore: 7, voteCount: 5, extendedScore: null, postedAt: "2025-01-01T00:00:00.000Z", contents: { wordCount: 600, markdown: words } }),
       rawCommentTree({ _id: "halfThreadReply01", postId: GLM, af: false, parentCommentId: "halfThreadRoot001", topLevelCommentId: "halfThreadRoot001",
@@ -415,7 +423,7 @@ describe("get_comments: threads", () => {
     const h = H();
     const cursor = cursorOf((await h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc", limit: 1 })).text)!;
     expect((await h.call("get_comments", { post: "https://www.lesswrong.com/posts/uMQ3cqWDPHhjtiesc/agi-ruin", sort: "top", limit: 1, cursor })).text)
-      .toContain('## T2 · root by "Ann"');
+      .toMatch(/^## T2 · .*\n▶ T2 · "Ann" /m);
     expect((await h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc", sort: "contested", cursor })).text).toBe(
       'Error (bad_input): this cursor was issued for different parameters (sort: cursor has "top", call has "contested"). Pass only the cursor to continue, or repeat the call without it to start over.',
     );
@@ -430,7 +438,7 @@ describe("get_comments: threads", () => {
     expect(pages[1]).toMatch(/^  ↑ T1 · .* · comment_id glmChain000000000$/m);
     const seen = pages.flatMap(replyIds);
     for (let i = 1; i <= 29; i++) expect(seen.filter((id) => id === `glmChain${String(i).padStart(9, "0")}`)).toHaveLength(1);
-    expect(pages.flatMap((p) => p.split("\n")).filter((l) => l.startsWith("## T1 · root by") && !l.endsWith(" (continued)"))).toHaveLength(1);
+    expect(pages.flatMap((p) => p.split("\n")).filter((l) => l.startsWith("## T1 · ") && !l.endsWith(" (continued)"))).toHaveLength(1);
     for (const p of pages) expect(estimateTokens(p)).toBeLessThanOrEqual(1900);
   });
 
@@ -559,7 +567,7 @@ describe("get_comments: threads", () => {
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("postCommentsOld"), body: JSON.stringify({ data: { c: { results: [...agiForestRows(), dan] }, a: { results: [] } } }) });
     const p2 = (await h.call("get_comments", { cursor })).text;
     expect(h.forum.requests.length - n).toBe(2); // the forest and the bodies; the subject comes from the 30-minute resolution cache
-    expect(p2).toContain('## T2 · root by "Ann"');
+    expect(p2).toMatch(/^## T2 · .*\n▶ T2 · "Ann" /m);
     expect(p2).not.toContain("## T1 ·");
     expect(p2).toContain("The list changed since the previous page (1 item more than before); positions may have shifted.");
     h.clock.advance(31 * 60_000); // the resolution expired too
@@ -584,7 +592,7 @@ describe("get_comments: threads", () => {
     const p2 = await h.call("get_comments", { cursor: cursorOf(p1.text)! });
     expect(h.forum.requests.length - n).toBe(1);
     expect(h.forum.requests.at(-1)!.body).toContain("commentIds");
-    expect(p2.text).toContain('## T1 · root by "paulfchristiano"');
+    expect(p2.text).toMatch(/^## T1 · .*\n▶ T1 · "paulfchristiano" /m);
   });
 
   it("#76 a parent row read and dropped as not public leaves its reply marked not shown: the thread form never names a hidden parent", async () => {

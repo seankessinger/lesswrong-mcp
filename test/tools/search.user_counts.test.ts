@@ -1,7 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { createHarness } from "../support/harness";
+import { renderFullRecords } from "../support/renderFullRecords";
 import { ANON_AUTHOR, gqlEntry, rawPostCard, rawUserCard, rawUserRef, searchEntry } from "../support/builders";
 import type { FixtureEntry } from "../support/fixtures";
+
+// A compact post record never outgrows a page, so the test of a hit cut across pages renders its records in full form.
+vi.mock("../../src/render/records", async (orig) => (await import("../support/renderFullRecords")).recordsWithSwitch(orig));
 
 const FAMS = ["posts", "comments", "joins", "users", "tags", "sequences", "search"] as const;
 const H = (extra: FixtureEntry[] = []) => createHarness({ families: FAMS, extra });
@@ -79,7 +83,7 @@ describe("search under user: no own count tells of the person's anonymous hits",
       gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["ownPublic00000001"] } },
         { results: [rawPostCard({ _id: "ownPublic00000001", title: "Public One", userId: ANON_AUTHOR._id, user: ANON_AUTHOR, coauthors: many })] }, "§6.1"),
     ]);
-    const out = (await h.call("search", { phrases: ["Node.js"], user: ANON_AUTHOR.slug, max_tokens: 2000 })).text;
+    const out = (await renderFullRecords(() => h.call("search", { phrases: ["Node.js"], user: ANON_AUTHOR.slug, max_tokens: 2000 }))).text;
     expect(out).toMatch(/^More available: /m);
     expect(out).not.toContain("listed in all");
   });

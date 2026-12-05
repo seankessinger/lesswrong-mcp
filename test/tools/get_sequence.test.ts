@@ -7,6 +7,7 @@ import { estimateTokens } from "../../src/render/budget";
 import { fence } from "../../src/render/layout";
 import { gqlEntry, rawPostCard, rawPostFull, rawSeqCard, rawSeqRef } from "../support/builders";
 import { createHarness, expectClean } from "../support/harness";
+import { checkNamesFull } from "../support/namesFull";
 import { gqlTexts, printedCursor } from "../support/requests";
 
 const PW = "5g5TkQTe9rmPS5vvM";
@@ -118,12 +119,20 @@ describe("get_sequence: a sequence", () => {
 });
 
 describe("get_sequence: a marked post", () => {
+  it("the Position line's neighbour sequence prints its sequence_id, and the name check enforces it", async () => {
+    const h = createHarness({ families: FAMILIES });
+    const out = await h.call("get_sequence", { sequence: PW, post: "pwLastPost0000001" });
+    expect(out.text).toContain('in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
+    expect(checkNamesFull(out.text)).toEqual([]);
+    expect(checkNamesFull('get_sequence — x\n\nPosition: next: "T" (post_id a, LW only, in the next sequence of r: "Fake Beliefs")')).toEqual(['title "Fake Beliefs" printed without its id']);
+  });
+
   it("L4 the last post of a sequence in a numbered collection: next is the first post of the adjacent sequence (3 requests)", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_sequence", { sequence: PW, post: "pwLastPost0000001" });
     expect(h.forum.requests).toHaveLength(3);
     expect(gqlTexts(h.forum)[2]).toContain('SequenceChapters: {sequenceId: "fakeBeliefsSeq001"}');
-    expect(out.text).toContain('Position: post 2 of 2 · previous: "Preface" (post_id pwFirstPost000001, LW only) · next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs")');
+    expect(out.text).toContain('Position: post 2 of 2 · previous: "Preface" (post_id pwFirstPost000001, LW only) · next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
     expect(out.text).toContain("→ 2.");
     expect(out.text).not.toContain("come before this");
     expectClean(h);
@@ -397,7 +406,7 @@ describe("get_sequence: the neighbours on either side", () => {
     const h = createHarness({ families: FAMILIES, extra: [...inRationality(MID, "The Middle", posts), rationalityBook([[PW, "Predictably Wrong"], [MID, "The Middle"]])] });
     const out = await h.call("get_sequence", { sequence: MID, post: "MidPostFirst00001" });
     expect(h.forum.requests).toHaveLength(3);
-    expect(out.text).toContain('Position: post 1 of 2 · previous: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only, in the previous sequence of rationality: "Predictably Wrong") · next: "Mid Second" (post_id MidPostSecond0001, LW only)');
+    expect(out.text).toContain('Position: post 1 of 2 · previous: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only, in the previous sequence of rationality: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM)) · next: "Mid Second" (post_id MidPostSecond0001, LW only)');
     expect(gqlTexts(h.forum)[2]).toContain(`SequenceChapters: {sequenceId: "${PW}"}`);
     expectClean(h);
   });
@@ -410,7 +419,7 @@ describe("get_sequence: the neighbours on either side", () => {
     const out = await h.call("get_sequence", { sequence: MID, post: "MidPostOnly000001" });
     expect(h.forum.requests).toHaveLength(3);
     expect(gqlTexts(h.forum)[2].match(/SequenceChapters/g)).toHaveLength(2);
-    expect(out.text).toContain('Position: post 1 of 1 · previous: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only, in the previous sequence of rationality: "Predictably Wrong") · next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs")');
+    expect(out.text).toContain('Position: post 1 of 1 · previous: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only, in the previous sequence of rationality: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM)) · next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
   });
 
   // The site's links step one entry of the books' sequenceIds, whatever that entry is (getSurroundingSequencePostIdTuples).
@@ -423,7 +432,7 @@ describe("get_sequence: the neighbours on either side", () => {
   it("a hidden adjacent sequence is stepped into, as the site's links do, and named with its flag", async () => {
     const h = createHarness({ families: FAMILIES, extra: besideHidden() });
     const out = await h.call("get_sequence", { sequence: MID, post: "MidPostOnly000001" });
-    expect(out.text).toContain('Position: post 1 of 1 · previous: "Hidden Last" (post_id HidPostLast000001, LW only, in the previous sequence of rationality: "Off the Lists", not in the site\'s sequence lists) · next: "Preface" (post_id pwFirstPost000001, LW only, in the next sequence of rationality: "Predictably Wrong")');
+    expect(out.text).toContain('Position: post 1 of 1 · previous: "Hidden Last" (post_id HidPostLast000001, LW only, in the previous sequence of rationality: "Off the Lists" (sequence_id HidSequence000001, not in the site\'s sequence lists)) · next: "Preface" (post_id pwFirstPost000001, LW only, in the next sequence of rationality: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM))');
     expect(h.forum.requests).toHaveLength(3);
     expectClean(h);
   });
@@ -493,7 +502,7 @@ describe("get_sequence: the neighbours on either side", () => {
     const fakeBeliefs = gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: "fakeBeliefsSeq001" }, limit: 500 }, { results: [{ _id: "fbChapter0000001", title: null, subtitle: null, number: 1, posts: fbPosts }] }, "§11.2");
     const h = createHarness({ families: FAMILIES, extra: [fakeBeliefs, ...inRationality(MID, "The Middle", posts), rationalityBook([[MID, "The Middle"], ["fakeBeliefsSeq001", "Fake Beliefs"]])] });
     const out = await h.call("get_sequence", { sequence: MID, post: "MidAfLast00000001", af_only: true });
-    expect(out.text).toContain('Position: post 1 of 1 · previous: none · next: "Second Belief" (post_id fbSecondAfPost001, AF, in the next sequence of rationality: "Fake Beliefs")');
+    expect(out.text).toContain('Position: post 1 of 1 · previous: none · next: "Second Belief" (post_id fbSecondAfPost001, AF, in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
     expect(out.text).not.toContain("fbFirstPost000001");
     expect(h.forum.requests).toHaveLength(3);
     expectClean(h);
@@ -621,7 +630,7 @@ describe("get_sequence: continuations", () => {
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("getSequenceStats"), delayMs: 41_000 });
     const stopped = await h.call("get_sequence", { sequence: PW, post: "pwLastPost0000001" });
     const next = await h.call("get_sequence", { cursor: printedCursor(stopped.text)! });
-    expect(next.text).toContain('next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs")');
+    expect(next.text).toContain('next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
     expect(next.text).toContain("→ 2.");
     expect(next.text).toContain("--- begin text");
     expect(next.text.split("\n").at(-1)).toBe("End of results.");

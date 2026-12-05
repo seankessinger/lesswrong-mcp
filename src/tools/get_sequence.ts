@@ -30,8 +30,8 @@ import { fingerprint, listPage } from "../paging/pager";
 import { FORUM_TEXT, P } from "../params/vocabulary";
 import { Budget, estimateTokens, sliceText } from "../render/budget";
 import { fence, renderPage } from "../render/layout";
-import { CAVEAT, CUT_IN_CODE, emptyText, FLAG, fmtInt } from "../render/messages";
-import { counted, personText, postLine, postRefText, seqRefText, sequenceLine } from "../render/records";
+import { CAVEAT, CUT_IN_CODE, emptyText, FLAG, fmtInt, postLinksLine } from "../render/messages";
+import { compactPostLine, counted, personText, postRefText, seqRefText, sequenceLine } from "../render/records";
 import { blockText, oneLine } from "../text/sanitize";
 import type {
   AliasResults, CallContext, CollectionSlug, Consumed, CursorEntry, Footer, PageItem, PageSpec, ParsedRef, PublicSequenceId,
@@ -53,7 +53,7 @@ type ListState = Extract<StreamState, { kind: "list" }>;
 const TITLE = "What is in this sequence or collection, in order?";
 /** The tool description, verbatim. */
 const DESCRIPTION_QUOTE =
-  "A sequence (an ordered series of posts) or one of the site's 5 collections: rationality (Rationality: A-Z, \"The Sequences\"), codex, hpmor, highlights, bestoflesswrong. sequence = id, URL (/s/<id>, /s/<id>/p/<post>), or a collection slug or URL; sequences have no slugs. For a sequence: title, ids, author, AF status, curated status with the site's sort weight (not a position), description, the site's word count and reading time (~), and its posts chapter by chapter in the order of the forum's chapter list (the site's next and previous links can differ when chapters tie), each with ids, title, author, date and karma; limit counts posts. post=<post> (or a /s/<id>/p/<post> URL; giving both with different posts is an error) marks that post: the first page then starts at the chapter containing it and always shows its position with the previous and next posts (call without post to read from the start). At the first or last post of a sequence that belongs to a collection, the neighbour is the last or first post of the adjacent sequence in the collection's book order; where that crosses books that tie (bestoflesswrong's unnumbered ones), it can't be determined reliably and none is given. If the post is not in this sequence you are told so: a post can be in several sequences, and get_post names only the site's canonical one. For a collection: its description and its books, each with its sequences (open each with get_sequence); limit counts sequences. Books are in number order, unnumbered first; books that share a number or have none are in the forum's order, which it does not define. af_only keeps only AF posts (or, for a collection, AF sequences), in the same order. Posts that are not publicly visible are left out, as on the site; posts the sequence includes that are reachable by link only are shown, flagged; sequences that are not in the site's sequence lists open by id and are flagged; a collection leaves them out of its books and says how many there are.";
+  "A sequence (an ordered series of posts) or one of the site's 5 collections: rationality (Rationality: A-Z, \"The Sequences\"), codex, hpmor, highlights, bestoflesswrong. sequence = id, URL (/s/<id>, /s/<id>/p/<post>), or a collection slug or URL. A sequence lists its posts by chapter in the forum's chapter order (the site's next and previous links can differ when chapters tie); limit counts posts. post=<post> marks that post: the first page starts at its chapter (without post, at the start) and shows its position with the previous and next posts, at a collection sequence's ends in the adjacent sequence (none where books tie). A post can be in several sequences; get_post names only the site's canonical one. A collection lists its books and their sequences; limit counts sequences. af_only keeps only AF posts (for a collection, AF sequences), in the same order.";
 
 const SEQUENCE_TASK = "reading the sequence";
 const CHAPTERS_TASK = "reading the sequence's posts";
@@ -340,6 +340,7 @@ function statsOf(data: unknown): { words: number; minutes: number } | undefined 
 }
 
 /** What each side of a marked post reads, and whether request 3 could not start. */
+/** Each side's words. */
 interface Sides { prev?: string; next?: string; stopped: boolean }
 
 /** The entries on either side of a post in an order. */
@@ -500,6 +501,7 @@ async function readChapters(
 }
 
 /** Where a marked post is: the lines it adds to the head, its `Position:` text, the index its page starts at, and whether request 3 could not start. */
+/** The marked post's lines and position. */
 interface Placed { lines: string[]; position?: string; start?: number; stopped: boolean }
 
 /**
@@ -566,9 +568,10 @@ async function sequencePage(x: SequencePageInput, maxTokens: number, ctx: CallCo
   const count = page.items.length;
 
   const records = page.items.map((o) => toPostRecord(o.post as RawPostCard));
+  // Compact records, every name in full (spec §4); a page never resumes inside a post.
   const items: PageItem[] = page.items.map((o, j) => {
     const marked = mark !== undefined && o.post._id === mark.id;
-    const line = postLine(records[j]!, { prefix: `${marked ? "→ " : ""}${listed.indexOf(o) + 1}. ` });
+    const line = compactPostLine(records[j]!, { prefix: `${marked ? "→ " : ""}${listed.indexOf(o) + 1}. ` });
     const previous = page.items[j - 1];
     return { text: previous === undefined || previous.chapterIndex !== o.chapterIndex ? `${chapterHeader(o)}\n${line}` : line };
   });
@@ -584,8 +587,6 @@ async function sequencePage(x: SequencePageInput, maxTokens: number, ctx: CallCo
     .join(SEP);
   const notes = [
     ...(count > 0 || (x.first && figures !== undefined) ? [CAVEAT["C-COUNTER"]] : []),
-    ...(records.some((r) => r.af) ? [CAVEAT["C-KARMA"]] : []),
-    ...(records.some((r) => !r.status.frontpage) ? [CAVEAT["C-FRONTPAGE"]] : []),
     ...(page.driftNote === undefined ? [] : [page.driftNote]),
   ];
   const position = placed.position ?? (count === 0
@@ -615,6 +616,7 @@ async function sequencePage(x: SequencePageInput, maxTokens: number, ctx: CallCo
         ...placed.lines, ...partials,
         ...(x.first ? descriptionBlock("sequence description", opened.doc.contents?.markdown, nonce, maxTokens) : []),
         ...(empty === undefined ? [] : [empty]),
+        ...(count > 0 ? [postLinksLine()] : []),
       ],
       items,
     }),

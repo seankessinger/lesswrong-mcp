@@ -7,6 +7,7 @@ import {
   searchEntry, sequenceSetEntry, smallAgiRuinForest, tagCatalogue,
 } from "./builders";
 import type { FixtureEntry, FixtureFamily } from "./fixtures";
+import { fiveTitlesBestMatch, listCommentsUserFilter, searchUserManyHits, longHeaderPost, manySignalsForest, recentDiscussionSamePost, twoWordEdit, sharedCoauthorsSequence, tenAuthorsEntries, tenPostsEntries } from "./tokenFixtures";
 
 interface GoldenCase {
   /** Unique; the snapshot key. */
@@ -126,6 +127,10 @@ export const GOLDEN: GoldenCase[] = [
     name: "find example 2", tool: "find", families: FIND_FAMILIES, extra: paulCommentsOnAgiRuin,
     args: { items: [{ kind: "post", query: "AGI Ruin: A List of Lethalities" }, { kind: "user", query: "Paul Christiano", commented_on: "item:1" }] },
   },
+  {
+    name: "find five titles best match", tool: "find", families: FIND_FAMILIES, extra: () => fiveTitlesBestMatch().entries,
+    args: { items: fiveTitlesBestMatch().titles.map((query) => ({ kind: "post", query })) },
+  },
   { name: "find collection", tool: "find", families: FIND_FAMILIES, args: { items: [{ kind: "sequence", query: "The Sequences" }] } },
   { name: "find empty user", tool: "find", families: FIND_FAMILIES, args: { items: [{ kind: "user", query: "zzqq" }] } },
   {
@@ -147,6 +152,7 @@ export const GOLDEN: GoldenCase[] = [
   { name: "search kind tag", tool: "search", families: SEARCH_FAMILIES, args: { kind: "tag", query: "interpretability" } },
   { name: "search af_only", tool: "search", families: SEARCH_FAMILIES, args: { query: "AGI Ruin: A List of Lethalities", af_only: true } },
   { name: "search user filter", tool: "search", families: SEARCH_FAMILIES, args: { query: "lethalities", user: "eliezer_yudkowsky" } },
+  { name: "search user filter many hits", tool: "search", families: SEARCH_FAMILIES, extra: searchUserManyHits, args: { query: "lantern", user: "tc-filter-user" } },
   { name: "search filters only by user", tool: "search", families: SEARCH_FAMILIES, args: { user: "eliezer_yudkowsky", sort: "new" } },
   { name: "search comment tag filter", tool: "search", families: SEARCH_FAMILIES, args: { kind: "comment", query: "orthogonality", tag: "ai" } },
   // search: the only hit is hidden; the empty line speaks of publicly visible hits only where the forum's count is printed
@@ -178,12 +184,20 @@ export const GOLDEN: GoldenCase[] = [
     name: "get_post long", tool: "get_post", families: GET_POST_FAMILIES, extra: longPostEntries, follow: true,
     args: { post: "longPost000000001", max_tokens: 2000 },
   },
+  {
+    name: "get_post long header section", tool: "get_post", families: GET_POST_FAMILIES, extra: longHeaderPost,
+    args: { post: "tcLongHeaderPost1", section: 7, max_tokens: 2000 },
+  },
   { name: "get_post not_found", tool: "get_post", families: GET_POST_FAMILIES, args: { post: "AAAAAAAAAAAAAAAAA" } },
   { name: "get_post not_public", tool: "get_post", families: GET_POST_FAMILIES, args: { post: "draftPost00000001" } },
   { name: "get_post login_only", tool: "get_post", families: GET_POST_FAMILIES, args: { post: "loginOnlyPost0001" } },
   { name: "get_post bad_input section", tool: "get_post", families: GET_POST_FAMILIES, args: { post: "outlinePost000001", section: 9 } },
   // get_comments
   { name: "get_comments top", tool: "get_comments", families: GET_COMMENTS_FAMILIES, extra: smallAgiRuinForest, args: { post: AGI_RUIN } },
+  {
+    name: "get_comments many signals 5000", tool: "get_comments", families: GET_COMMENTS_FAMILIES, extra: manySignalsForest, follow: true,
+    args: { post: AGI_RUIN, max_tokens: 5000 },
+  },
   { name: "get_comments contested", tool: "get_comments", families: GET_COMMENTS_FAMILIES, extra: smallAgiRuinForest, args: { post: AGI_RUIN, sort: "contested" } },
   {
     name: "get_comments page 2", tool: "get_comments", families: GET_COMMENTS_FAMILIES, extra: smallAgiRuinForest, follow: true,
@@ -227,6 +241,8 @@ export const GOLDEN: GoldenCase[] = [
     args: { user: "eliezer_yudkowsky", tag: "interpretability-ml-and-ai", date_from: "2024", date_to: "2024", sort: "top" },
   },
   { name: "list_posts new", tool: "list_posts", families: LIST_POSTS_FAMILIES, args: {} },
+  { name: "list_posts ten authors", tool: "list_posts", families: LIST_POSTS_FAMILIES, extra: tenAuthorsEntries, args: { limit: 1 } },
+  { name: "list_posts ten posts", tool: "list_posts", families: LIST_POSTS_FAMILIES, extra: tenPostsEntries, args: { limit: 10 } },
   {
     name: "list_posts empty", tool: "list_posts", families: LIST_POSTS_FAMILIES, extra: noEy2019AiPosts,
     args: { user: "eliezer_yudkowsky", tag: "ai", date_from: "2019", date_to: "2019", sort: "top" },
@@ -244,6 +260,7 @@ export const GOLDEN: GoldenCase[] = [
   },
   // list_comments
   { name: "list_comments person", tool: "list_comments", families: LIST_COMMENTS_FAMILIES, args: { user: "sample-commenter" }, follow: true },
+  { name: "list_comments user filter", tool: "list_comments", families: LIST_COMMENTS_FAMILIES, extra: listCommentsUserFilter, args: { user: "tc-filter-user" } },
   {
     name: "list_comments empty person window", tool: "list_comments", families: LIST_COMMENTS_FAMILIES, extra: noEyComments2024March,
     args: { user: "eliezer_yudkowsky", date_from: "2024-03", date_to: "2024-03" },
@@ -272,6 +289,10 @@ export const GOLDEN: GoldenCase[] = [
   { name: "get_tag bad_input section", tool: "get_tag", families: GET_TAG_FAMILIES, args: { tag: "interpretability-ml-and-ai", section: 4 } },
   // get_sequence
   { name: "get_sequence a sequence", tool: "get_sequence", families: GET_SEQUENCE_FAMILIES, args: { sequence: "BiasesSequence001", limit: 3 }, follow: true },
+  {
+    name: "get_sequence shared coauthors", tool: "get_sequence", families: GET_SEQUENCE_FAMILIES, extra: sharedCoauthorsSequence,
+    args: { sequence: "tcSharedSeq000001" },
+  },
   { name: "get_sequence af_only", tool: "get_sequence", families: GET_SEQUENCE_FAMILIES, args: { sequence: "BiasesSequence001", af_only: true } },
   { name: "get_sequence marked last post", tool: "get_sequence", families: GET_SEQUENCE_FAMILIES, args: { sequence: "5g5TkQTe9rmPS5vvM", post: "pwLastPost0000001" } },
   { name: "get_sequence collection rationality", tool: "get_sequence", families: GET_SEQUENCE_FAMILIES, args: { sequence: "rationality" } },
@@ -295,6 +316,10 @@ export const GOLDEN: GoldenCase[] = [
   { name: "get_history Lean4 match", tool: "get_history", families: GET_HISTORY_FAMILIES, args: { post: LEAN4, revision: "current", match: "proof" } },
   { name: "get_history Lean4 original", tool: "get_history", families: GET_HISTORY_FAMILIES, args: { post: LEAN4, revision: "original" } },
   { name: "get_history Lean4 diff", tool: "get_history", families: GET_HISTORY_FAMILIES, args: { post: LEAN4, revision: "original", compare_to: "current" } },
+  {
+    name: "get_history two-word edit", tool: "get_history", families: GET_HISTORY_FAMILIES, extra: twoWordEdit,
+    args: { post: "tcEditedPost00001", revision: "original", compare_to: "current" },
+  },
   { name: "get_history pre-2019", tool: "get_history", families: GET_HISTORY_FAMILIES, args: { post: "PreNineteenPost01" } },
   { name: "get_history anonymous post", tool: "get_history", families: GET_HISTORY_FAMILIES, args: { post: "AnonPostHistory01" } },
   { name: "get_history wiki page", tool: "get_history", families: GET_HISTORY_FAMILIES, args: { tag: "RkznxXmmh9b5ovdSq" } },
@@ -367,6 +392,10 @@ export const GOLDEN: GoldenCase[] = [
   { name: "get_feed bad_input limit spotlight", tool: "get_feed", families: GET_FEED_FAMILIES, args: { feed: "spotlight", limit: 3 } },
   // get_feed recent_discussion and wiki_activity
   { name: "get_feed recent_discussion", tool: "get_feed", families: GET_FEED_FAMILIES, args: { feed: "recent_discussion", limit: 3 }, follow: true },
+  {
+    name: "get_feed recent_discussion same post", tool: "get_feed", families: GET_FEED_FAMILIES, extra: recentDiscussionSamePost,
+    args: { feed: "recent_discussion", limit: 1 },
+  },
   { name: "get_feed wiki_activity", tool: "get_feed", families: GET_FEED_FAMILIES, args: { feed: "wiki_activity" } },
   // get_feed popular_comments, this_week, dialogues, best_of and spotlight
   { name: "get_feed popular_comments", tool: "get_feed", families: GET_FEED_FAMILIES, args: { feed: "popular_comments" } },

@@ -10,7 +10,7 @@ import { loadFamilies } from "../support/fixtures";
 
 const LEAN = "zHhGa3iQBQcdSifFL";
 const FAMILIES = ["posts", "comments", "tags", "revisions", "users"] as const;
-const CHANGE = "Change counts are the forum's own.";
+const CHANGE = "Change counts: the forum's own.";
 const r = (kind: ParsedRef["kind"], form: ParsedRef["form"], value: string): ParsedRef => ({ kind, form, value, given: "id", notes: [] });
 
 describe("get_history templates and definition", () => {
@@ -52,7 +52,7 @@ describe("get_history: the version list", () => {
     expect(h.forum.requests).toHaveLength(2);
     expect(gqlTexts(h.forum)[1]).toContain('revisionsOnDocument: {documentId: "zHhGa3iQBQcdSifFL", fieldName: "contents"}}, limit: 1000, offset: 0, enableTotal: true');
     expect(out.text.split("\n")[0]).toBe('get_history — post "A critical look at Lean4"');
-    expect(out.text).toContain('History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00.000Z · current v1.12.0 (2025-01-10T00:00:00.000Z)');
+    expect(out.text).toContain('History of post "A critical look at Lean4" (post_id zHhGa3iQBQcdSifFL, LW only) · published 2024-11-02T15:00:00Z · current v1.12.0 (2025-01-10T00:00:00Z)');
     expect(out.text).toContain("Original (as published): revision_id LeanRev0000000002 · v1.1.0 · 2024-11-02T15:00:00.400Z");
     expect(out.text).toContain("6 public versions (1 automatic image copy folded in) · all public versions listed · newest first");
     expect(out.text).toContain('edit by "Lean Author" (user_slug lean-author) · forum change count +412/−37 chars · 4,410 words');
@@ -167,7 +167,7 @@ describe("get_history: the version list", () => {
     const out = await h.call("get_history", { post: LEAN, revision: "original" });
     expect(out.isError).toBe(false);
     expect(out.text).not.toContain("not determined");
-    expect(out.text).toContain(`revision_id ${id(0)} · v1.0.0 · 2024-11-02T15:00:00.000Z`);
+    expect(out.text).toContain(`revision_id ${id(0)} · v1.0.0 · 2024-11-02T15:00:00Z`);
     expect(out.text).toContain("+ 2 automatic image copies");
   });
 
@@ -202,7 +202,7 @@ describe("get_history: the version list", () => {
       expect(order(listed.text)).toEqual([3, 2, 1]);
       expect(order((await h.call("get_history", { tag, sort: "old" })).text)).toEqual([1, 2, 3]);
       // The forum's oldest version is the original.
-      expect(listed.text).toContain(`Original (oldest public version): revision_id ${id(1)} · v1.0.0 · 2025-01-01T00:00:00.000Z`);
+      expect(listed.text).toContain(`Original (oldest public version): revision_id ${id(1)} · v1.0.0 · 2025-01-01T00:00:00Z`);
 
       expect((await h.call("get_history", { tag, revision: "current" })).text).toContain("text number 3 with the newest words");
       const fromOldest = await h.call("get_history", { tag, revision: id(1), compare_to: "previous" });
@@ -240,9 +240,9 @@ describe("get_history: the version list", () => {
     });
     const h = createHarness({ families: FAMILIES, extra: [page, lens] });
     const p = await h.call("get_history", { tag: "RkznxXmmh9b5ovdSq" });
-    expect(p.text).toContain(`History of wiki page "Bayes' rule" (tag_slug bayes-rule) · current v1.4.0 (2025-03-03T00:00:00.000Z)\n`);
+    expect(p.text).toContain(`History of wiki page "Bayes' rule" (tag_slug bayes-rule) · current v1.4.0 (2025-03-03T00:00:00Z)\n`);
     const l = await h.call("get_history", { tag: "bayes-rule-guide" });
-    expect(l.text).toContain(`History of lens "Guide" (lens_slug bayes-rule-guide) of "Bayes' rule" (tag_slug bayes-rule) · current v1.3.0 (2025-04-04T00:00:00.000Z)\n`);
+    expect(l.text).toContain(`History of lens "Guide" (lens_slug bayes-rule-guide) of "Bayes' rule" (tag_slug bayes-rule) · current v1.3.0 (2025-04-04T00:00:00Z)\n`);
     expectClean(h);
   });
 
@@ -265,7 +265,7 @@ describe("get_history: the version list", () => {
     const text = (id: string, version: string) => gqlEntry({ root: "revision", id },
       { result: { _id: id, documentId: "RkznxXmmh9b5ovdSq", fieldName: "description", version, editedAt: "2025-03-03T00:00:00.000Z", wordCount: 3, markdown: "Bayes' rule ![](https://example.com/x.png)" } }, "test");
     const h = createHarness({ families: FAMILIES, extra: [byId, bySlug, list, text("BayesCopy00000001", "1.3.1"), text("BayesRev000000002", "1.3.0")] });
-    const header = `History of wiki page "Bayes' rule" (tag_slug bayes-rule) · current v1.3.1 (2025-03-03T00:00:00.000Z)\n`;
+    const header = `History of wiki page "Bayes' rule" (tag_slug bayes-rule) · current v1.3.1 (2025-03-03T00:00:00Z)\n`;
     expect((await h.call("get_history", { tag: "RkznxXmmh9b5ovdSq" })).text).toContain(header);
     expect((await h.call("get_history", { tag: "bayes-rule" })).text).toContain(header);
     const now = await h.call("get_history", { tag: "RkznxXmmh9b5ovdSq", revision: "current" });
@@ -490,7 +490,8 @@ describe("get_history: texts and diffs", () => {
     last.result.result.html = message("Alice", "<p>Hello there, Bob.</p>") + message("Bob", "<p>Hi Alice, how are you?</p>");
     const h = createHarness({ families: FAMILIES, extra: [post, first, last] });
     const out = (await h.call("get_history", { post: LEAN, revision: "original", compare_to: "current" })).text;
-    expect(out).toContain("**Bob:**\n\nHi [-Alice.-] {+Alice, how are you?+}");
+    // The hunk opens with its turn's label, which is no paragraph (and no heading): Bob's words are paragraph 2.
+    expect(out).toMatch(/--- begin text [0-9a-f]{6} \(diff v1\.1\.0 → v1\.12\.0, paragraph 2; written by forum users\) ---\n\*\*Bob:\*\*\n\nHi \[-Alice\.-\] \{\+Alice, how are you\?\+\}\n--- end text/u);
   });
   it("#65 an anonymous dialogue's versions name nobody (P7)", async () => {
     const out = (await dialogueVersion(true).call("get_history", { post: LEAN, revision: "current" })).text;
@@ -588,7 +589,7 @@ describe("get_history: texts and diffs", () => {
     const out = await h.call("get_history", { post: LEAN, revision: "original", compare_to: "current" });
     expect(h.forum.requests).toHaveLength(3);
     expect(gqlTexts(h.forum)[2]).toMatch(/r1: revision\(selector: \{_id: "LeanRev000000000[27]"\}\).*r2: revision\(selector: \{_id: "LeanRev000000000[27]"\}\)/s);
-    expect(out.text).toMatch(/\+\d+ \/ −\d+ words against v1\.1\.0, \d+ paragraphs? changed \(computed here\)\n/);
+    expect(out.text).toMatch(/\+\d+ \/ −\d+ words against v1\.1\.0, \d+ paragraphs? changed \(computed here; paragraph numbers are v1\.12\.0's\)\n/);
     expect(out.text).toContain("{+trusted+}");
     expect(out.text).not.toContain("RevisionsDiff");
   });
