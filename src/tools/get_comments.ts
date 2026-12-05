@@ -666,7 +666,7 @@ function afOnlyLine(kept: readonly RankedThread[], post: PostHeader | undefined)
 /** A thread item's caller-made flags: an orphan's missing parent, or the debate turn a reply answered. */
 function flagsOf(node: TreeNode): string[] {
   const turn = node.debateReplyTo;
-  if (turn !== undefined) return [turn.kind === "user" ? FLAG.replyToDebateTurn(turn.name) : FLAG.replyToUnnamedDebateTurn(turn.why)];
+  if (turn !== undefined) return [turn.kind === "user" ? FLAG.replyToDebateTurn(personText(turn)) : FLAG.replyToUnnamedDebateTurn(turn.why)];
   // The forum's thread views never return a hidden comment, so a missing parent may be hidden, a debate turn the views drop,
   // another post's comment or a row past a cut list; all the flag can say is that it is not shown.
   return node.orphan ? [FLAG.PARENT_UNREAD] : [];

@@ -317,7 +317,7 @@ describe("find", () => {
     const n = h.forum.requests.length;
     const out = (await h.call("get_comments", { post: D })).text;
     expect(h.forum.requests.slice(n).map((r) => r.body).join("\n")).not.toContain("postCommentsOld");
-    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" · comment_id turnReply00000001/);
+    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" \(user_slug thomas-kwa\) · comment_id turnReply00000001/);
   });
 
   it("#135 an admin-only page's id resolves, flagged: the site opens it from its URL", async () => {

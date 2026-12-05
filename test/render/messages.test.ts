@@ -4,6 +4,7 @@ import { CONFIG } from "../../src/config";
 import { ToolError } from "../../src/errors";
 import { oneLine } from "../../src/text/sanitize";
 import { estimateTokens } from "../../src/render/budget";
+import { personText } from "../../src/render/records";
 import {
   CAVEAT, CONTINUED, CUT_IN_CODE, DEPTH_HINT, END_DEPTH, END_DEPTH_GUARD, END_SEARCH_DEPTH, FLAG, SHORT_PAGE_NOTE,
   cutMarker, driftNote, emptyText, endDepth, endMostReturned, errorText, filterKeptNote, fmtInt, footerText,
@@ -116,7 +117,7 @@ describe("flags (¶3.8.2, exact text)", () => {
     expect(FLAG.review("2022")).toBe("review (2022)");
     expect(FLAG.deletedPlaceholder("spam\nreally")).toBe("comment placeholder (reason: spam really)");
     expect(FLAG.deletedPlaceholder(null)).toBe("comment placeholder");
-    expect(FLAG.replyToDebateTurn("Thomas Kwa")).toBe('reply to a debate turn by "Thomas Kwa"');
+    expect(FLAG.replyToDebateTurn('"Thomas Kwa" (user_slug thomas-kwa)')).toBe('reply to a debate turn by "Thomas Kwa" (user_slug thomas-kwa)');
     expect(FLAG.replyToUnnamedDebateTurn("account not publicly visible")).toBe("reply to a debate turn (account not publicly visible)");
     expect(FLAG.newestListed("2022-07-01")).toBe("newest listed comment 2022-07-01");
     expect(FLAG.withoutPossessive("Newcomb problem")).toBe('matches without the possessive ("Newcomb problem")');
@@ -237,10 +238,11 @@ describe("rules the exact strings leave open", () => {
     expect(FLAG.linkpost(long)).toBe(`linkpost → ${oneLine(long, CONFIG.render.caps.title)}`);
     expect(Array.from(FLAG.linkpost(long).slice("linkpost → ".length))).toHaveLength(CONFIG.render.caps.title);
   });
-  it("replyToDebateTurn puts the name on one line cut to 60 characters", () => {
-    expect(FLAG.replyToDebateTurn("Thomas\nKwa")).toBe('reply to a debate turn by "Thomas Kwa"');
-    expect(FLAG.replyToDebateTurn("n".repeat(100))).toBe(`reply to a debate turn by "${"n".repeat(59)}…"`);
-    expect(FLAG.replyToDebateTurn('Thomas "TK" Kwa')).toBe('reply to a debate turn by "Thomas \\"TK\\" Kwa"');
+  it("replyToDebateTurn takes the person's full form, whose name is on one line cut to 60 characters", () => {
+    const turn = (name: string) => FLAG.replyToDebateTurn(personText({ kind: "user", id: "u1", slug: "tk", name }));
+    expect(turn("Thomas\nKwa")).toBe('reply to a debate turn by "Thomas Kwa" (user_slug tk)');
+    expect(turn("n".repeat(100))).toBe(`reply to a debate turn by "${"n".repeat(59)}…" (user_slug tk)`);
+    expect(turn('Thomas "TK" Kwa')).toBe('reply to a debate turn by "Thomas \\"TK\\" Kwa" (user_slug tk)');
   });
   it("matchLine cuts the needle to 200 characters, also in the empty-result match template", () => {
     expect(matchLine(1, 2, "comments", "z".repeat(250))).toBe(`1 of 2 comments contain "${"z".repeat(199)}…".`);

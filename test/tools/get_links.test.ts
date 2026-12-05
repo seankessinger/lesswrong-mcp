@@ -149,7 +149,8 @@ describe("get_links: a post, both directions", () => {
       "arxiv.org (2): https://arxiv.org/abs/1 · https://arxiv.org/abs/2",
       "example.com (1): https://example.com/x",
     ];
-    const at = lines.map((l) => out.text.indexOf(l));
+    const body = out.text.indexOf("\n", out.text.indexOf("\nRequest: ") + 1); // the Request line labels the post's author too
+    const at = lines.map((l) => out.text.indexOf(l, body));
     expect(at.every((i, k) => i > 0 && (k === 0 || i > at[k - 1]))).toBe(true);
     expect(out.text).not.toMatch(/privDeletedCmnt01|HiddenDraftPost01|deletedSeq0000001|i\.png/);
     expect(h.forum.requests).toHaveLength(3);
@@ -976,7 +977,7 @@ describe("get_links: a post whose text holds no link", () => {
     const body = JSON.parse(JSON.stringify(fams.find((e) => match(e).root === "post" && match(e).id === hub)!)) as FixtureEntry & { result: { result: { contents: { html: string } } } };
     body.result.result.contents.html = "<p>No links here at all.</p>";
     const rows = Array.from({ length: 10 }, (_, i) =>
-      rawPostCard({ _id: `ShortList0000${String(i).padStart(2, "0")}`, title: `T${i} ` + "wörd ".repeat(43), slug: `short-${i}`, af: false, baseScore: 100 - i }));
+      rawPostCard({ _id: `ShortList0000${String(i).padStart(2, "0")}`, title: `T${i} ` + "wörd ".repeat(42), slug: `short-${i}`, af: false, baseScore: 100 - i }));
     const h = createHarness({ families, extra: [body, gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: hub }, limit: 20, offset: 0 }, { results: rows, totalCount: 10 }, "pingbacks only")] });
     const first = (await h.call("get_links", { post: hub, max_tokens: 2000 })).text;
     expect(first).toContain("Position: incoming 1–10\n");

@@ -155,7 +155,8 @@ export const FLAG = Object.freeze({
     const why = oneLine(reason, CONFIG.render.caps.title);
     return why === "" ? "comment placeholder" : `comment placeholder (reason: ${why})`;
   },
-  replyToDebateTurn: (name: string): string => `reply to a debate turn by ${inQuotes(oneLine(name, CONFIG.render.caps.name))}`,
+  /** `person` is the turn author's full form as `personText` prints it (`"Name" (user_slug …)`). */
+  replyToDebateTurn: (person: string): string => `reply to a debate turn by ${person}`,
   /** A reply to a debate turn whose author is not named (a reason such as `account not publicly visible`, never quoted as a name). */
   replyToUnnamedDebateTurn: (why: string): string => `reply to a debate turn (${why})`,
   /** recent_discussion: the day of the newest comment listed under an item (the forum lists only those of karma above 0). */

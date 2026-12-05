@@ -76,3 +76,19 @@ describe("get_post: a person repeated in debate turns prints in full every time"
     expectClean(h);
   });
 });
+
+describe("the Request line's post echo and the debate-turn flag label the person", () => {
+  it("get_comments: the Request line names the post's author with their label", async () => {
+    const h = createHarness({ families: ["posts", "comments", "joins", "users", "tags"], extra: smallAgiRuinForest() });
+    const page = (await h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc" })).text;
+    expect(page).toMatch(/^Request: post → "AGI Ruin: A List of Lethalities" \(post_id uMQ3cqWDPHhjtiesc\) by "Eliezer Yudkowsky" \(user_slug [^)]+\) · /m);
+    expectClean(h);
+  });
+  it("get_history: a post whose author is hidden keeps its wording and gains no id", async () => {
+    const h = createHarness({ families: ["posts", "comments", "tags", "revisions", "users"] });
+    const page = (await h.call("get_history", { post: "AnonPostHistory01" })).text;
+    const request = page.split("\n").find((l) => l.startsWith("Request: "))!;
+    expect(request).toContain("(post_id AnonPostHistory01) by author not publicly visible · ");
+    expect(request).not.toMatch(/user_slug|user_id/);
+  });
+});

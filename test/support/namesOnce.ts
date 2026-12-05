@@ -8,8 +8,8 @@
 //           (a tag's relevance number may come between: `"AI" 9 (tag_slug ai)`).
 //   person slots = the authors after ` — ` in a record line (`• "Title" — "A" (user_slug a), "B" +7`; the title is never a
 //           slot), the names after `coauthor; primary ` and `primary; coauthors `, the quoted string after `by ` (`root by`,
-//           revision `by`, request echo; not the caller-made `reply to a debate turn by "…"` flag, which names a turn's author
-//           without an id), the author of a `▶` comment header or debate turn (its first quoted string), a list-form parent's
+//           revision `by`, the Request line's post echo, the debate-turn flag `reply to a debate turn by "…"`), the author
+//           of a `▶` comment header or debate turn (its first quoted string), a list-form parent's
 //           author (`reply to "…" (`), and a quoted string followed by ` · comment_id ` (outline line).
 //   title slots = the first quoted string of a record line when ` — ` follows it (`• "Title" — "A" (user_slug a) · post_id X`,
 //           `1. "Title" — …`): labelled when `post_id ` or `sequence_id ` is on that line or on the indented line under it
@@ -30,7 +30,7 @@ const LABEL = String.raw` (?:−?[\d,]+ )?\((?:user_slug|user_id|tag_slug|post_i
 const FULL = new RegExp(`${Q}(?=${LABEL})`, "g");
 const NAME_LIST = String.raw`(?:"(?:[^"\\\n]|\\.)*"(?: \([^)\n]*\))?(?:, )?)+`;
 const RECORD = new RegExp(String.raw`^[ \t]*(?:•|\d+\.)[ \t]+"(?:[^"\\\n]|\\.)*" — (${NAME_LIST})`);
-const BY = new RegExp(String.raw`(?<!\breply to a debate turn )\bby ${Q}`, "g");
+const BY = new RegExp(String.raw`\bby ${Q}`, "g");
 const COAUTHORS = new RegExp(String.raw`\b(?:coauthor; primary|primary; coauthors) (${NAME_LIST})`, "g");
 const PARENT = new RegExp(String.raw`\breply to ${Q}(?= \()`, "g");
 const OUTLINE = new RegExp(`(?<!\\bby )${Q}(?= · comment_id )`, "g");

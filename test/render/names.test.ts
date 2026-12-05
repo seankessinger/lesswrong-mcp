@@ -158,8 +158,13 @@ describe("checkNamesOnce: full forms", () => {
     expect(checkNamesOnce('• wiki edit · "AI" (tag_slug ai) · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)')).toEqual([]);
     expect(checkNamesOnce('• wiki edit · by "Eliezer Yudkowsky"')).toHaveLength(1);
   });
-  it("the caller-made debate-turn flag names a turn's author without an id and is no slot", () => {
-    expect(checkNamesOnce('▶ T1.1 · "B" (user_slug b) · 2024-01-01 12:00 · reply to a debate turn by "Zoe" · comment_id c1')).toEqual([]);
+  it("the debate-turn flag is a person slot: the turn's author carries their label", () => {
+    expect(checkNamesOnce('▶ T1.1 · "B" (user_slug b) · 2024-01-01 12:00 · reply to a debate turn by "Zoe" (user_slug zoe) · comment_id c1')).toEqual([]);
+    expect(checkNamesOnce('▶ T1.1 · "B" (user_slug b) · 2024-01-01 12:00 · reply to a debate turn by "Zoe" · comment_id c1')).toEqual(['person "Zoe" printed without its label']);
+  });
+  it("the Request line's post echo is a person slot", () => {
+    expect(checkNamesOnce('Request: post → "P" (post_id p) by "Ann" (user_slug ann)')).toEqual([]);
+    expect(checkNamesOnce('Request: post → "P" (post_id p) by "Ann"')).toEqual(['person "Ann" printed without its label']);
   });
   it("the title line names the subject and is no slot", () => {
     expect(checkNamesOnce('list_posts — posts by "Ann"\nRequest: user → "Ann" (user_slug ann)')).toEqual([]);

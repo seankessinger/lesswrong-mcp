@@ -28,15 +28,6 @@ const COMPACT = /^[ \t]*(?:→ )?(?:•|\d+\.) "(?:[^"\\\n]|\\.)*"(?: — [^\n]*
 const LABELLED = /\b(post_id|user_slug|user_id|tag_slug|tag_id|sequence_id|comment_id|revision_id|lens_slug|summary_id|collection_slug) ([A-Za-z0-9_-]+)/g;
 const idsOf = (page: string): Set<string> => new Set([...page.matchAll(LABELLED)].map((m) => `${m[1]} ${m[2]}`));
 
-/**
- * The name-once failures of a page, the Request line's post echo aside: `post → "…" (post_id …) by "Author"` names the post's
- * author without an id (the spec's own example of an echo that introduces the post but not the author), and it predates
- * name-once. The echo's author is cut out before the check, so a later short mention of that name still needs a full form.
- */
-function newFailures(page: string): string[] {
-  return checkNamesOnce(page.replace(/^(Request: .*?\(post_id [A-Za-z0-9]+\)) by "(?:[^"\\\n]|\\.)*"/m, "$1"));
-}
-
 async function pages(c: (typeof CASES)[number], args: Record<string, unknown> = c.args): Promise<string[]> {
   const h = createHarness({ families: c.families, extra: c.extra?.() });
   const first = await h.call(c.tool, args);
@@ -57,7 +48,7 @@ describe("compact post records in the list tools", () => {
   for (const c of CASES) {
     it(`${c.name}: every page names each person and title in full and each tag in full before any short mention, and prints Post links once when it lists posts`, async () => {
       for (const page of await pages(c)) {
-        expect(newFailures(page), page).toEqual([]);
+        expect(checkNamesOnce(page), page).toEqual([]);
         const links = page.split("\n").filter((l) => l === LINKS).length;
         expect(links, page).toBe(COMPACT.test(own(page)) ? 1 : 0);
       }
@@ -65,7 +56,7 @@ describe("compact post records in the list tools", () => {
 
     it(`${c.name}: small pages also name each person in full and each tag in full first`, async () => {
       for (const max of [2000, 2600]) {
-        for (const page of await pages(c, { ...c.args, max_tokens: max })) expect(newFailures(page), page).toEqual([]);
+        for (const page of await pages(c, { ...c.args, max_tokens: max })) expect(checkNamesOnce(page), page).toEqual([]);
       }
     });
 
@@ -77,12 +68,11 @@ describe("compact post records in the list tools", () => {
     });
   }
 
-  it("the post echo's unlabelled author is the one failure the check sets aside", async () => {
+  it("the post echo labels its author, so the check needs no exemption", async () => {
     const [page] = await pages(CASES.find((c) => c.name === "search empty post filter")!);
-    expect(page).toContain('post → "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc) by "Eliezer Yudkowsky"');
-    expect(checkNamesOnce(page!)).toEqual(['person "Eliezer Yudkowsky" printed without its label']);
-    expect(newFailures(page!)).toEqual([]);
-    expect(newFailures(`${page}\n• "T" — "Eliezer Yudkowsky" · post_id X · 2024-01-01`)).toEqual(['person "Eliezer Yudkowsky" printed without its label']);
+    expect(page).toMatch(/post → "AGI Ruin: A List of Lethalities" \(post_id uMQ3cqWDPHhjtiesc\) by "Eliezer Yudkowsky" \(user_slug [^)]+\)/);
+    expect(checkNamesOnce(page!)).toEqual([]);
+    expect(checkNamesOnce(`${page}\n• "T" — "Eliezer Yudkowsky" · post_id X · 2024-01-01`)).toEqual(['person "Eliezer Yudkowsky" printed without its label']);
   });
 
   it("the full-record switch renders postLine records (the subset test compares against full forms)", async () => {

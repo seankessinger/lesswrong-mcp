@@ -75,7 +75,7 @@ describe("get_post", () => {
     expect(h.forum.requests[0].body).toContain('p: post(selector: {_id: \\"uMQ3cqWDPHhjtiesc\\"}, allowNull: true) { result { ...POST_FULL } }');
     const lines = out.text.split("\n");
     expect(lines.slice(0, 2)).toEqual(['get_post — "AGI Ruin: A List of Lethalities"',
-      'Request: post → "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc) by "Eliezer Yudkowsky" · include_body false']);
+      'Request: post → "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · include_body false']);
     expect(lines).toContain('Post "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)');
     expect(lines).toContain("post_id uMQ3cqWDPHhjtiesc · https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities");
     expect(out.text).toContain("Published 2022-06-05 · last edited 2024-02-27 (v1.12.0)");

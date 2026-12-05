@@ -68,7 +68,7 @@ describe("get_reactions", () => {
     const out = await h.call("get_reactions", { post: "a-post-readers-reacted-to" });
     expect(out.text).toBe([
       'get_reactions — post "A Post Readers Reacted To"',
-      'Request: post → "A Post Readers Reacted To" (post_id reactsPost0000001) by "Eliezer Yudkowsky"',
+      'Request: post → "A Post Readers Reacted To" (post_id reactsPost0000001) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)',
       NOTE_AF,
       "karma 104 (61 votes) · AF karma 40 (17 AF votes)",
       "Reactions:",
@@ -422,7 +422,7 @@ describe("get_reactions: identifiers, continuations and failures", () => {
   it("¶3.7 the notes of a URL stay in the request echo", async () => {
     const out = (await h0().call("get_reactions", { post: "https://www.lesswrong.com/posts/reactsPost0000001/a-post-readers-reacted-to?commentId=reactsCmnt0000001" })).text;
     expect(out.split("\n")[1]).toBe(
-      'Request: post → "A Post Readers Reacted To" (post_id reactsPost0000001) by "Eliezer Yudkowsky" · linked comment ignored');
+      'Request: post → "A Post Readers Reacted To" (post_id reactsPost0000001) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · linked comment ignored');
   });
 
   it("¶3.6 a cursor continues the same page when the item is given again, as a slug too; another item is bad_input", async () => {

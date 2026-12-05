@@ -146,7 +146,7 @@ v1.0.0 · section 2 of 4 · full header: get_post {post: "X", include_body: fals
 Outline (4): 1 A · 2 B · 3   B.1 · 4 C
 ```
 
-The Request line already prints `post → "Title" (post_id X) by "Author"`, so the slim header does not repeat them. The
+The Request line already prints `post → "Title" (post_id X) by "Author" (user_slug a)`, so the slim header does not repeat them. The
 outline stays, because paging through a long post by section needs it, but it is capped at about 150 tokens (top two
 levels, then `…`), instead of 25 % of the page. `match` calls get the first line without the section part and no
 outline. Drops: tags, URL, reviews, reactions, glossary, counters. Continuation pages keep dropping the header and notes.
@@ -179,8 +179,8 @@ same name. Rules (also the safety argument):
 - Only removes labels. Every id in a shortened reply is an id the same reply would have printed with full forms. (A
   property test checks: ids in the new reply ⊆ ids in the full-form rendering of the same page.)
 - A name is introduced only by a printed full form that carries the labelled id. The post echo `post → "…" (post_id
-  …) by "Author"` introduces the post but not the author, who has no `user_slug` there. The registry is fed rendered
-  forms, not "this entity was mentioned".
+  …) by "Author" (user_slug a)` labels the author like any other person mention (a masked author keeps its wording, with
+  no id). The registry is fed rendered forms, not "this entity was mentioned".
 - Each page stands alone. Only item 0 of a page is ever sliced (layout.ts:258). So: item 0 is always rendered with full
   forms throughout, never shortened, whether or not it will be sliced; a resumed item 0 (`from > 0`) introduces nothing,
   because its full forms may lie before the cut; items 1 and later may shorten names introduced by the Request line, by

@@ -129,7 +129,7 @@ describe("get_comments: threads", () => {
     const h = H(anotherDebate("debateSeven000001", true));
     const out = (await h.call("get_comments", { post: "debateSeven000001" })).text;
     expect(h.forum.requests.map((r) => r.body).join("\n")).toContain("debateResponses");
-    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" · comment_id turnReply00000001/);
+    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" \(user_slug thomas-kwa\) · comment_id turnReply00000001/);
     expectClean(h);
   });
   it("a reply to a debate turn whose author is hidden names the reason, not as if it were a name", async () => {
@@ -160,7 +160,7 @@ describe("get_comments: threads", () => {
     const h = H([replyToTurn("debateSeven000001", true), ...anotherDebate("debateSeven000001", true)]);
     const out = (await h.call("get_comments", { comment: "turnReply00000001" })).text;
     expect(h.forum.requests.map((r) => r.body).join("\n")).toContain("debateResponses");
-    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" · comment_id turnReply00000001/);
+    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" \(user_slug thomas-kwa\) · comment_id turnReply00000001/);
     expectClean(h);
   });
   it("#105 a comment target on a post whose own debate flag is off: no turns are asked for, and its parent is not shown", async () => {
@@ -213,7 +213,7 @@ describe("get_comments: threads", () => {
     const out = (await h.call("get_comments", { post: D })).text;
     expect(h.forum.requests[1].body).toContain("debateResponses");
     expect(out).toContain("Position: threads 1–2 of 2");
-    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" · comment_id turnReply00000001/);
+    expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" \(user_slug thomas-kwa\) · comment_id turnReply00000001/);
     expect(out).toMatch(/reply to a debate turn \(comment placeholder\) · comment_id turnReply00000002/);
     expect(out).not.toContain("PLANTED");
     expectClean(h);

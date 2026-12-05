@@ -175,11 +175,10 @@ function base(kind: ResolvedKind, d: { _id?: unknown; slug?: unknown; af?: unkno
   };
 }
 
-/** `by "<displayName>"`, `by author not publicly visible` or `by account not publicly visible`; nothing when the document did not select its user. */
+/** `by "<displayName>" (user_slug …)` (the person's full form), `by author not publicly visible` or `by account not publicly visible`; nothing when the document did not select its user. */
 function postAuthor(p: Partial<RawPostCard>): string {
   if (p.user === undefined && p.hideAuthor !== true) return "";
-  const who = authorOf(p.user ?? null, { hideAuthor: p.hideAuthor === true });
-  return ` by ${who.kind === "user" ? inQuotes(oneLine(who.name, NAME)) : who.why}`;
+  return ` by ${personText(authorOf(p.user ?? null, { hideAuthor: p.hideAuthor === true }))}`;
 }
 
 /**

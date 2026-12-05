@@ -14,9 +14,7 @@ const AGI = "uMQ3cqWDPHhjtiesc";
 const GLM = "R5g8YT25G9DXJJ48n";
 const cursorOf = (text: string) => /cursor "(c_[A-Za-z0-9_-]{22})"/.exec(text)?.[1];
 
-/** The Request line's post echo names the post's author without an id (it introduces the post only); it is set aside. */
-const failures = (page: string): string[] =>
-  checkNamesOnce(page.replace(/^(Request: .*?\(post_id [A-Za-z0-9]+\)) by "(?:[^"\\\n]|\\.)*"/m, "$1"));
+const failures = checkNamesOnce;
 
 async function walk(h: ReturnType<typeof H>, args: Record<string, unknown>): Promise<string[]> {
   const size = args.max_tokens === undefined ? {} : { max_tokens: args.max_tokens };
