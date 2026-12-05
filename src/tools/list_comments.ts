@@ -50,7 +50,7 @@ type Sort = ListCommentsParams["sort"];
 const TITLE = "What has X been commenting on? What is being said lately?";
 /** The tool description, verbatim. */
 const DESCRIPTION_QUOTE =
-  "List comments site-wide or by one person: what someone has been commenting on, the latest comments, or quick takes. limit counts comments. Filters: user, date_from/date_to (posting date), af_only, quick_takes_only (top-level quick takes, i.e. shortform posts), min_karma. sort: new (default), old, top (karma). Without user, sort top and quick_takes_only need both date_from and date_to, at most 31 days apart. Dates are UTC; date_to includes the whole day, month or year it names. Each comment shows its post, wiki page or quick take, who it replies to, and its text. Comment placeholders and old-style debate turns are not listed. For one post's discussion use get_comments.";
+  "List comments site-wide or by one person: what someone has been commenting on, the latest comments, or quick takes. limit counts comments. Filters: user, date_from/date_to (posting date), af_only, quick_takes_only (top-level quick takes, i.e. shortform posts), min_karma. sort: new, old, top (karma). Without user, sort top and quick_takes_only need both date_from and date_to, at most 31 days apart. Dates are UTC; date_to includes the whole day, month or year it names. Each comment shows its post, wiki page or quick take, who it replies to, and its text. Comment placeholders and old-style debate turns are not listed. For one post's discussion use get_comments.";
 
 const LIST_TASK = "listing comments";
 const SCAN_TASK = "scanning comments";

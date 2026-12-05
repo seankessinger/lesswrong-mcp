@@ -250,3 +250,20 @@ line; the description keeps one clause per feed plus what no line states.
   the fact kept).
 - get_feed: the em dashes of the feed list became colons (each "—" costs a token in `estimateTokens`); "…" became "...".
 - `FORUM_TEXT` (decision 4, verbatim from the spec): both rules kept. `INSTRUCTIONS` is unchanged.
+
+## Argument rules that live in errors and the schema (idea1, Task 3)
+
+Descriptions 6,000 → 5,972 tokens (`npm run measure`). Each rule below is enforced before any forum request and its error names the fix
+(`test/conformance/errors_name_fix.test.ts`); `test/conformance/descriptions.test.ts` pins the shortened wording and that the cut text is gone.
+H2 ("post histories are read one post at a time") stays: no error states it, and a user + post call would silently return wiki edits.
+
+| Rule | Cut (tool) | Saves | Line that states it |
+| --- | --- | --- | --- |
+| F1 | `items: 1–5 {kind, query}` → `items: {kind, query}` (find) | 1 | schema minItems 1 / maxItems 5; Error "Use 1 to 5 items" |
+| FU1 | `the phrase and up to 4 other forms` → `the phrase and other forms` (first_use) | 3 | schema maxItems 5; Error "Use 1 to 5 forms of 2 to 100 characters each." |
+| P1 | `tag_relevance (needs tag: …)` → `tag_relevance (…)` (list_posts) | 3 | Error "tag_relevance needs tag" |
+| K3 | `sort (incoming posts only): …` → `sort: …` (get_links) | 9 with the default marker | Error (tag with sort) "applies to incoming posts only … Leave sort out with tag."; Request line `sort <x> (not applied to outgoing links)` for post + outgoing |
+| F4 | `…best match, from 1)` → `…best match)` (find) | 2 | Error "Use item:1 to item:N, counting from 1" |
+| K-dir | `direction: both (default), incoming, outgoing.` removed (get_links) | 15 | schema enum and `"default": "both"`; Request line `direction both (default)`. The "names every parameter" test exempts get_links' direction |
+| defaults | `(default)` markers removed: search `kind`, `sort`; list_comments `sort`; get_tag `sort`; get_links `sort`; get_comments `sort` | 3+3+3+3+3(in K3 row)+2 | schema `default`; Request line `<name> <value> (default)`. list_posts `default with tag` stays (no schema default) |
+| L-core | `one of the 7 core tags (such as ai or rationality)` → `(rationality, ai, world-modeling, world-optimization, practical, community, site-meta)` (list_tags) | −17 | Error "list_tags takes one of the 7 core tags: …" (`CONFIG.coreTags`) |
