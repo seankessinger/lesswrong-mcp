@@ -1267,6 +1267,31 @@ function candLines(s: Shown, form: CandForm, names: NameRegistry): { lines: stri
   }
 }
 
+/** A reason this many runners-up of one item share is stated once, on the item's header, and not on their rows. */
+const SHARED_MIN = 3;
+
+/**
+ * Each item's shared reason: the label that at least `SHARED_MIN` of its runners-up (candidates other than the best match)
+ * carry, the commonest; between equally common ones, the one listed first. Per item: no item takes another's.
+ */
+function sharedReasons(rows: readonly Row[]): Map<number, string> {
+  const counts = new Map<number, Map<string, number>>();
+  for (const r of rows) {
+    if (r.kind === "none" || r.kind === "also" || r.best) continue;
+    const item = counts.get(r.item) ?? new Map<string, number>();
+    item.set(r.label, (item.get(r.label) ?? 0) + 1);
+    counts.set(r.item, item);
+  }
+  const shared = new Map<number, string>();
+  for (const [item, labels] of counts) {
+    let top: [string, number] | undefined;
+    // A Map iterates in insertion order, so the first label listed wins a tie.
+    for (const [label, n] of labels) if (n >= SHARED_MIN && (top === undefined || n > top[1])) top = [label, n];
+    if (top !== undefined) shared.set(item, top[0]);
+  }
+  return shared;
+}
+
 function render(input: PageInput, maxTokens: number, svc: Services): ToolOutput {
   const { items, rows, heads, docs } = input;
   const page = listPage(rows, input.state, rows.length, rowKey, () => 0);
@@ -1282,20 +1307,24 @@ function render(input: PageInput, maxTokens: number, svc: Services): ToolOutput 
     last.set(r.item, numbers[i]!);
   });
 
+  // Each item's shared reason (`sharedReasons`), over all its candidates, so that every page of the item states the same one.
+  const shared = sharedReasons(rows);
+  const unmarked = (n: number): string => (shared.has(n) ? `${SEP}unmarked: ${shared.get(n)!}` : "");
   const header = (n: number): string => {
     const it = items[n - 1]!;
     const post = heads[n - 1]?.post;
-    return `Item ${n} · ${it.kind} ${queryText(it.query)}${post === undefined ? "" : ` (commenters of post_id ${post} first)`}`;
+    return `Item ${n} · ${it.kind} ${queryText(it.query)}${post === undefined ? "" : ` (commenters of post_id ${post} first)`}${unmarked(n)}`;
   };
-  const continued = (n: number): string => `Item ${n} · ${items[n - 1]!.kind} ${queryText(items[n - 1]!.query)} (continued)`;
+  const continued = (n: number): string => `Item ${n} · ${items[n - 1]!.kind} ${queryText(items[n - 1]!.query)} (continued)${unmarked(n)}`;
   const body = (r: Row, i: number, names: NameRegistry): Printed => {
     if (r.kind === "none") return { text: `  ${input.failures.get(r.item) ?? (r.partial === undefined ? emptyLine(items[r.item - 1]!, r) : unreadLine(r.partial))}`, names };
     if (r.kind === "also") return { text: input.expansions.map((x) => `Also searched: ${inQuotes(x.long)} for ${queryText(x.short)} (item ${x.item})`).join("\n"), names };
     const shown = candLines(docs.get(`${r.kind}:${r.id}`)!, formOf(r), names);
     const [first = "", ...more] = shown.lines;
-    // Every form says how the candidate matched: that is how a model chooses among them.
+    // Every form says how the candidate matched: that is how a model chooses among them. A reason the item's header states (`unmarked`) is not repeated.
     const lead = `  ${numbers[i]}. ${r.best ? `★ best match (${r.label}) — ` : ""}`;
-    return { text: [`${lead}${first}${r.best ? "" : ` (${r.label})`}`, ...more.map((line) => RECORD_INDENT + line.trimStart())].join("\n"), names: shown.names };
+    const tail = r.best || shared.get(r.item) === r.label ? "" : ` (${r.label})`;
+    return { text: [`${lead}${first}${tail}`, ...more.map((line) => RECORD_INDENT + line.trimStart())].join("\n"), names: shown.names };
   };
   // Tag names once per page, people always in full (spec §4): the page's first row prints full forms throughout, so its text is the same on every page; a
   // resumed first row introduces nothing. The Request line names no one.

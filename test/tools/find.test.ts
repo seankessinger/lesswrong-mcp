@@ -486,7 +486,7 @@ describe("find", () => {
     expect(h.forum.requests.length).toBe(sent + 1);
     const reread = JSON.parse(h.forum.requests.at(-1)!.body).query as string;
     expect(reread).toContain('t1: tag(selector: {_id: "manyTag0000000009"})');
-    expect(next).toContain('Item 1 · tag "alignment" (continued)\n  9. "alignment topic 9"');
+    expect(next).toContain('Item 1 · tag "alignment" (continued) · unmarked: search\n  9. "alignment topic 9"');
     // ¶4.1 step 1: a bare 17-character string that is neither id nor slug was searched as a title too; nothing matched, so
     // the item prints its note and the empty template, and the continuation resolves nothing again.
     expect(reread).not.toContain("r2p:");
@@ -1003,7 +1003,7 @@ describe("find: the best match in full, three runners-up compact, the rest minim
   /** full: the star and the record's own lines (URL); compact: one line with karma and tags; minimal: title, id, author, date. */
   const formOf = (block: string): string => {
     if (block.includes("★ best match") && block.includes("\n     https://")) return "full";
-    if (/^ {2}\d+\. "[^"]*" · post_id \w+ · "Writer One"(?: \(user_slug tc-writer-1\))? · \d{4}-\d\d-\d\d · LW only \([^)]*\)$/.test(block)) return "minimal";
+    if (/^ {2}\d+\. "[^"]*" · post_id \w+ · "Writer One"(?: \(user_slug tc-writer-1\))? · \d{4}-\d\d-\d\d · LW only(?: \([^)]*\))?$/.test(block)) return "minimal";
     if (!block.includes("\n") && / · karma \d+ \(\d+ votes\) · ~717 comments · LW only · tags /.test(block)) return "compact";
     return `unknown: ${block}`;
   };
@@ -1017,7 +1017,7 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     expect(out).not.toMatch(/call find/i);
     expect(out.endsWith("End of results.")).toBe(true);
     // The runners-up and the minimal lines keep how they matched.
-    expect(out).toContain('  5. "Lantern notes volume 1, a reply 4" · post_id tcFind1Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-01-14 · LW only (search; title contains the query)');
+    expect(out).toContain('  5. "Lantern notes volume 1, a reply 4" · post_id tcFind1Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-01-14 · LW only');
     // Every minimal post or sequence line carries its AF status (README: every reference shows AF or LW only).
     const minimalLines = out.split("\n").filter((l) => / · (?:post|sequence)_id \w+ · /.test(l) && !/ — /.test(l) && !l.includes("★"));
     expect(minimalLines.length).toBeGreaterThanOrEqual(30);
@@ -1089,6 +1089,64 @@ describe("find: the best match in full, three runners-up compact, the rest minim
         }
       }
     }
+  });
+
+  /** Items over the five-titles cards: each query is searched and its hits (ids from any of the five items) are hydrated in one request. */
+  const mixed = (items: { query: string; ids: string[] }[]) => {
+    const cards = (five().entries.at(-1)!.result as { results: { _id: string }[] }).results;
+    const all = items.flatMap((it) => it.ids);
+    return createHarness({ families: FAMS, extra: [
+      ...items.map((it) => searchEntry({ index: "posts", query: it.query, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: it.ids.map((id) => ({ objectID: id, _id: id })), nbHits: it.ids.length }, "§3.4")),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: all }, limit: all.length }, { results: all.map((id) => cards.find((c) => c._id === id)!), totalCount: all.length }, "§6.1"),
+    ] });
+  };
+  const id = (k: number, j: number): string => `tcFind${k}Post${String(j).padStart(6, "0")}`;
+  const CONTAINS = "search; title contains the query";
+
+  it("a reason 3 or more runners-up share is stated once, on the item's header; those rows print none; the best match keeps its own", async () => {
+    const { titles, entries } = five();
+    const h = createHarness({ families: FAMS, extra: entries });
+    const out = (await h.call("find", { items: titles.map((query) => ({ kind: "post", query })) })).text;
+    for (let n = 1; n <= 5; n++) {
+      expect(out).toContain(`Item ${n} · post "Lantern notes volume ${n}" · unmarked: ${CONTAINS}\n  1. ★ best match (exact title) — `);
+      const rows = candidates(out, n);
+      for (const row of rows.slice(1)) expect(row, row).not.toMatch(/\([^)]*\)$/);
+    }
+    expect(out.split(`(${CONTAINS})`)).toHaveLength(1);
+    expect(out).toContain('  5. "Lantern notes volume 1, a reply 4" · post_id tcFind1Post000004 · "Writer One" (user_slug tc-writer-1) · 2024-01-14 · LW only\n');
+    expect(out).toContain('  2. "Lantern notes volume 1, a reply 1" — "Writer One" (user_slug tc-writer-1) · post_id tcFind1Post000001 · 2024-01-11 · karma 99 (612 votes) · ~717 comments · LW only · tags "Tc Topic 1", "Tc Topic 2"\n');
+  });
+
+  it("an item whose runners-up share no reason 3 times is unchanged, and does not take an earlier item's", async () => {
+    const h = mixed([
+      { query: "Lantern notes volume 1", ids: [id(1, 0), id(1, 1), id(1, 2), id(1, 3)] },
+      { query: "Lantern notes volume 2", ids: [id(2, 0), id(2, 1), id(2, 2), id(3, 1), id(3, 2)] },
+    ]);
+    const out = (await h.call("find", { items: [{ kind: "post", query: "Lantern notes volume 1" }, { kind: "post", query: "Lantern notes volume 2" }] })).text;
+    expect(out).toContain(`Item 1 · post "Lantern notes volume 1" · unmarked: ${CONTAINS}\n`);
+    expect(out).toContain('Item 2 · post "Lantern notes volume 2"\n');
+    expect(out).not.toMatch(/Item 2 · [^\n]*unmarked/);
+    const two = candidates(out, 2);
+    expect(two[0]).toContain("★ best match (exact title) — ");
+    expect(two.slice(1).map((b) => /\(([^()]*)\)$/.exec(b)?.[1])).toEqual([CONTAINS, CONTAINS, "search", "search"]);
+  });
+
+  it("two reasons shared equally by 3 or more runners-up: the one listed first is stated on the header", async () => {
+    const h = mixed([{ query: "Lantern notes volume 1", ids: [id(1, 0), id(2, 1), id(1, 1), id(1, 2), id(2, 2), id(1, 3), id(2, 3)] }]);
+    const out = (await h.call("find", { items: [{ kind: "post", query: "Lantern notes volume 1" }] })).text;
+    expect(out).toContain('Item 1 · post "Lantern notes volume 1" · unmarked: search\n');
+    const reasons = candidates(out, 1).slice(1).map((b) => /\(([^()]*)\)$/.exec(b)?.[1]);
+    expect(reasons.filter((r) => r === CONTAINS)).toHaveLength(3);
+    expect(reasons.filter((r) => r === undefined)).toHaveLength(3);
+  });
+
+  it("a continuation states the item's shared reason on its continued header", async () => {
+    const h = createHarness({ families: FAMS, extra: manyTagHitsFor("alignment", 10) });
+    const first = (await h.call("find", { items: [{ kind: "tag", query: "alignment" }], max_tokens: 2000 })).text;
+    expect(first).toContain('Item 1 · tag "alignment" · unmarked: search\n');
+    const next = (await h.call("find", { cursor: printedCursor(first) })).text;
+    expect(next).toContain('Item 1 · tag "alignment" (continued) · unmarked: search\n');
+    expect(next).not.toContain("(search)");
   });
 
   it("a tag candidate's excerpt is cut at 100 characters", async () => {
