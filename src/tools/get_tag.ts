@@ -318,11 +318,12 @@ function postsBlock(x: HandOffInput, data: unknown, svc: Services, seed: NameReg
     if (!cut.has(at)) cut.set(at, make());
     return cut.get(at);
   };
+  // A wiki-only page the forum lists no post for, with no filter narrowing the list (a site counter can still claim posts here).
+  const noForumPosts = isRecord(data) && shown.length === 0 && page.wikiOnly === true && totalCount === 0 && !ask.afOnly;
   const lines = (excerpts: boolean, cap = shown.length, dry = false): string[] => {
     if (!isRecord(data)) return [];   // a refused read says nothing of the posts
     if (shown.length === 0) {
-      // What an empty list shows, and only with no filter narrowing it: a site counter can still claim posts here.
-      if (page.wikiOnly && totalCount === 0 && !ask.afOnly) return ["Wiki-only page: the forum lists no posts tagged with it."];
+      if (noForumPosts) return ["Wiki-only page: the forum lists no posts tagged with it."];
       const filters = `tagged ${quoted(page.name)}${ask.afOnly ? ", AF only" : ""}`;
       const handOff = handOffAt(0, dry);
       const empty = handOff === undefined ? emptyText({ kind: "filtered", items: "posts", filters }) : emptyText({ kind: "scan", checked: raw.length });
@@ -341,7 +342,7 @@ function postsBlock(x: HandOffInput, data: unknown, svc: Services, seed: NameReg
   };
   return {
     lines, shown: shown.length, dropped: raw.length - passing.length,
-    noForumPosts: isRecord(data) && shown.length === 0 && page.wikiOnly === true && totalCount === 0 && !ask.afOnly,
+    noForumPosts,
     ...(totalCount !== undefined && totalCount >= rawCount && { forumCount: totalCount }),
   };
 }

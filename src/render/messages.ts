@@ -10,7 +10,7 @@ import type { ToolError } from "../errors";
 import { VOCAB } from "../params/vocabulary";
 import { oneLine } from "../text/sanitize";
 import { inQuotes } from "../text/format";
-import type { Drift, Footer } from "../types";
+import type { Drift, Footer, KindValue } from "../types";
 
 const MINUS = "−";   // U+2212
 
@@ -75,12 +75,17 @@ export const CAVEAT: Readonly<Record<Exclude<CaveatId, "C-STALE-CACHE">, string>
  * posts the index omits. Tags: current text only. Comments keep the whole note (nobody has checked whether comments on
  * negative-karma or unlisted posts are left out too). Users and sequences: none (the omissions describe posts and comments).
  */
-export function searchCaveat(kind: string): string | undefined {
+export function searchCaveat(kind: KindValue): string | undefined {
   switch (kind) {
     case "post": return "Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts.";
     case "tag": return "Search sees only current text.";
     case "comment": return CAVEAT["C-SEARCH"];
-    default: return undefined;
+    case "user": case "sequence": return undefined;
+    default: {
+      // Exhaustive: a new search kind fails to compile here until its note is decided.
+      const unhandled: never = kind;
+      return unhandled;
+    }
   }
 }
 
