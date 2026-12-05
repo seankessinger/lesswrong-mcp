@@ -29,7 +29,7 @@ const PHRASES: readonly { mechanism: string; tools: readonly ToolName[]; texts: 
   { mechanism: "sequence neighbours (a post's own page)", tools: ["get_post"], texts: ["and on the post's own page at the ends"] },
   // Tag relevance is a vote score, and the site's tagging bot applies tags too (TagRel.autoApplied): "tagged" is not "readers tagged".
   { mechanism: "tag relevance", tools: ["get_post"], texts: ["tags ordered by relevance (a weighted vote score, shown)"] },
-  { mechanism: "tag relevance (lists)", tools: ["list_posts"], texts: ["tag_relevance (the tag's relevance score on the post, not quality)"] },
+  { mechanism: "tag relevance (lists)", tools: ["list_posts"], texts: ["tag_relevance (needs tag: the tag's relevance score on the post, not quality)"] },
   { mechanism: "page types (get_tag)", tools: ["get_tag"], texts: ["wiki-only page, which the site doesn't offer as a tag, though it can hold posts, or placeholder page"] },
   // /tags/all redirects to /wikitags/all, grouped by core tag; wiki-only pages hold posts tagged before; placeholders are not yet created.
   // Many wiki-only pages were created wiki-only (Arbital imports, the site's "wiki page" option), so "no longer" was false of them.
@@ -43,7 +43,7 @@ const PHRASES: readonly { mechanism: string; tools: readonly ToolName[]; texts: 
   // The 7 core tags, spelled as the slugs list_tags accepts (CONFIG.coreTags).
   { mechanism: "core tags (list_tags)", tools: ["list_tags"], texts: ["(rationality, ai, world-modeling, world-optimization, practical, community, site-meta)"] },
   // Rules moved into errors (docs/superpowers/description-cuts.md, Task 3): the shortened wording stays.
-  { mechanism: "find items", tools: ["find"], texts: ["items: {kind, query}, each resolved alone", "or \"item:N\" for item N's best match)"] },
+  { mechanism: "find items", tools: ["find"], texts: ["items: 1–5 {kind, query}, each resolved alone", "or \"item:N\" for item N's best match)"] },
   { mechanism: "first_use forms", tools: ["first_use"], texts: ["forms: the phrase and other forms ("] },
   { mechanism: "get_links sort", tools: ["get_links"], texts: ["sort: top (karma), new, old."] },
   // A post's own debate flag decides whether the site shows its turns (PostsPage); there is no fixed list of six.
@@ -81,10 +81,8 @@ const NEVER: readonly string[] = [
 ];
 /** Rules moved out of the descriptions into the error (or schema) that states them; none may come back (description-cuts.md, Task 3). */
 const MOVED: readonly { tool: ToolName; text: string }[] = [
-  { tool: "find", text: "items: 1–5" },
   { tool: "find", text: "best match, from 1)" },
   { tool: "first_use", text: "up to 4 other forms" },
-  { tool: "list_posts", text: "needs tag: the tag's relevance" },
   { tool: "get_links", text: "incoming posts only" },
   { tool: "get_links", text: "direction: both (default)" },
   { tool: "get_links", text: "karma; default" },

@@ -66,3 +66,20 @@ One fresh Sonnet subagent per tool list, four separate questions, today = 2026-1
 | D. What's on the front page now? | get_feed frontpage | get_feed {feed frontpage} | get_feed {feed frontpage, limit 10} | same |
 
 Open: B. Restoring the seven core tag names costs about 15–20 tokens, and descriptions are at the 6,000-token test cap, so it needs either the cap raised a little or another cut. Left for the owner to decide.
+
+
+## Argument rules moved into errors (first-call check)
+
+| Q | Tempts | Expected | old: breaks / 5 | new: breaks / 5 | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 1 Six titles | F1 (items 1–5) | split into 5 + 1, or two find calls | 0 | 2 (6 items in one call) | error "Use 1 to 5 items" fixes it on retry; cut saves 2 tokens → PUT BACK |
+| 2 mesa-optimizer, all spellings | FU1 (≤ 5 forms) | ≤ 5 forms | 0 | 0 | one new run split into two first_use calls of 5 |
+| 3 Post + commenter Evan | F4 (item:N from 1) | commented_on item:1 | 0 | 0 | |
+| 4 Strongest tag relevance | P1 (tag_relevance needs tag) | a tag with sort tag_relevance | 2 | 5 | error fixes on retry, but break rate 40 % → 100 %; cut saves 3 tokens → PUT BACK |
+| 5 Links to a wiki page, newest first | K3 (sort not with tag) | no sort, or error then retry | 5 | 5 | unchanged: every run in both lists sends sort with tag; the error names the fix |
+| 6 Post's outgoing links, newest first | K3 (post + outgoing) | no sort | 0 | 4 | harmless now: Task 2 echoes "sort new (not applied to outgoing links)", no error, no retry |
+| 7 What links to post X | K-dir (direction default) | direction incoming | 0 | 0 | |
+| 8 Core tags and Practical | L-core | list_tags {tag: practical}, names from description | 2 wasteful (list all ~1,010 tags; guessed get_tag core-tags) | 1 wasteful (list all tags) | improvement |
+| 9 Top comments last month (control) | list_comments dates | sort top + both dates | 0 | 0 | |
+
+Decision: put back F1 ("items: 1–5") and P1 ("needs tag"); keep the rest.

@@ -259,9 +259,9 @@ H2 ("post histories are read one post at a time") stays: no error states it, and
 
 | Rule | Cut (tool) | Saves | Line that states it |
 | --- | --- | --- | --- |
-| F1 | `items: 1–5 {kind, query}` → `items: {kind, query}` (find) | 1 | schema minItems 1 / maxItems 5; Error "Use 1 to 5 items" |
+| F1 | RESTORED (first-call check: 2 of 5 runs sent 6 items). Was `items: 1–5 {kind, query}` → `items: {kind, query}` (find) | 0 | schema minItems 1 / maxItems 5; Error "Use 1 to 5 items" |
 | FU1 | `the phrase and up to 4 other forms` → `the phrase and other forms` (first_use) | 3 | schema maxItems 5; Error "Use 1 to 5 forms of 2 to 100 characters each." |
-| P1 | `tag_relevance (needs tag: …)` → `tag_relevance (…)` (list_posts) | 3 | Error "tag_relevance needs tag" |
+| P1 | RESTORED (first-call check: 5 of 5 runs sent tag_relevance without a tag). Was `tag_relevance (needs tag: …)` → `tag_relevance (…)` (list_posts) | 0 | Error "tag_relevance needs tag" |
 | K3 | `sort (incoming posts only): …` → `sort: …` (get_links) | 9 with the default marker | Error (tag with sort) "applies to incoming posts only … Leave sort out with tag."; Request line `sort <x> (not applied to outgoing links)` for post + outgoing |
 | F4 | `…best match, from 1)` → `…best match)` (find) | 2 | Error "Use item:1 to item:N, counting from 1" |
 | K-dir | `direction: both (default), incoming, outgoing.` removed (get_links) | 15 | schema enum and `"default": "both"`; Request line `direction both (default)`. The "names every parameter" test exempts get_links' direction |
