@@ -5,7 +5,9 @@ import { ToolError } from "../../src/errors";
 import { createClock } from "../support/clock";
 import type { CursorEntry, CursorState } from "../../src/types";
 
-const BAD_CURSOR = "This cursor is unknown: the server restarted since it was issued, it expired (after an hour, or sooner when many cursors are in use), or it belongs to another tool. Repeat the original call without a cursor.";
+const UNKNOWN = (tool: string) => `This cursor is unknown or expired. Call ${tool} again without it, using the arguments on that page's Request: line (or the printed hand-off call); if that page is gone, start from the first page.`;
+const MALFORMED = (tool: string) => `This is not a cursor as given. Copy it exactly from the page ("c_" plus 22 characters), or call ${tool} again without it.`;
+const FOREIGN = (issuer: string) => `This cursor was issued by ${issuer}. Call ${issuer} with it.`;
 const STATE: CursorState = { streams: [{ kind: "offset", shown: 10, offset: 20, lastId: "r0019" }], current: 0 };
 const MIN = 60_000;
 const counter = () => { let n = 0; return (k: number) => Uint8Array.from({ length: k }, () => n++ & 0xff); };
@@ -93,24 +95,45 @@ describe("cursor store (C1, ¶3.6)", () => {
   it("C1 malformed, altered and unknown tokens are bad_cursor", () => {
     const store = createCursorStore({ now: () => 0, randomBytes: counter() });
     const t = store.issue("list_posts", {}, {}, STATE);
-    for (const bad of ["", "c_short", "x".repeat(24), t + "A", t.slice(0, -1) + "x", "c_AAECAwQFBgcICQoLDA0OD!"]) {
-      expectError(() => store.take("list_posts", bad), "bad_cursor", BAD_CURSOR);
+    for (const bad of ["", "c_short", "x".repeat(24), t + "A", "c_AAECAwQFBgcICQoLDA0OD!"]) {
+      expectError(() => store.take("list_posts", bad), "bad_cursor", MALFORMED("list_posts"));
     }
+  });
+  it("C1 a well-formed token the store does not hold is unknown", () => {
+    const store = createCursorStore({ now: () => 0, randomBytes: counter() });
+    const t = store.issue("list_posts", {}, {}, STATE);
+    expectError(() => store.take("list_posts", t.slice(0, -1) + "x"), "bad_cursor", UNKNOWN("list_posts"));
   });
   it("C1 a token with a trailing newline is malformed, not the token it ends with", () => {
     const store = createCursorStore({ now: () => 0, randomBytes: counter() });
     const t = store.issue("list_posts", {}, {}, STATE);
-    expectError(() => store.take("list_posts", t + "\n"), "bad_cursor", BAD_CURSOR);
+    expectError(() => store.take("list_posts", t + "\n"), "bad_cursor", MALFORMED("list_posts"));
   });
   it("C1 a token presented to another tool is bad_cursor, also a hand-off cursor minted for list_posts by get_tag", () => {
     const store = createCursorStore({ now: () => 0 });
     const t = store.issue("list_posts", { tag: "interpretability-ml-and-ai" }, { tag: "56yXXrcxRjrQs6z9R", sort: "top", limit: 10, af_only: false }, STATE);
-    expectError(() => store.take("get_tag", t), "bad_cursor", BAD_CURSOR);
+    expectError(() => store.take("get_tag", t), "bad_cursor", FOREIGN("list_posts"));
     expect(store.take("list_posts", t).tool).toBe("list_posts");
+  });
+  it("C1 each bad_cursor message is one line and names no more than it needs", () => {
+    for (const m of [MALFORMED("find"), UNKNOWN("find"), FOREIGN("get_tag")]) expect(m).not.toMatch(/\n/);
+    expect(UNKNOWN("find").length).toBeLessThan(200);
+  });
+  it("C1 an expired token sent to another tool is unknown, not foreign", () => {
+    const clock = createClock("2026-10-22T12:00:00.000Z");
+    const store = createCursorStore({ now: () => clock.now() });
+    const t = store.issue("list_posts", {}, {}, STATE);
+    clock.advance(61 * MIN);
+    expectError(() => store.take("get_tag", t), "bad_cursor", UNKNOWN("get_tag"));
+  });
+  it("a stored entry holds parameters and ids, no forum text (titles, bodies, names)", () => {
+    const store = createCursorStore({ now: () => 0 });
+    const t = store.issue("list_posts", { user: "jane" }, { user: "u1", sort: "new" }, STATE);
+    expect(JSON.stringify(store.take("list_posts", t))).not.toMatch(/Title|body|displayName/i);
   });
   it("C1 a fresh store stands for a restart", () => {
     const t = createCursorStore({ now: () => 0 }).issue("search", {}, {}, STATE);
-    expectError(() => createCursorStore({ now: () => 0 }).take("search", t), "bad_cursor", BAD_CURSOR);
+    expectError(() => createCursorStore({ now: () => 0 }).take("search", t), "bad_cursor", UNKNOWN("search"));
   });
   it("C1 expires 60 minutes after issue, however often it is used", () => {
     const clock = createClock("2026-10-22T12:00:00.000Z");
@@ -121,7 +144,7 @@ describe("cursor store (C1, ¶3.6)", () => {
     clock.advance(29 * MIN);
     expect(store.take("get_comments", t).tool).toBe("get_comments");
     clock.advance(2 * MIN);
-    expectError(() => store.take("get_comments", t), "bad_cursor", BAD_CURSOR);
+    expectError(() => store.take("get_comments", t), "bad_cursor", UNKNOWN("get_comments"));
   });
   it("C1 is alive until the last millisecond before 60 minutes after issue, and gone at the 60th minute", () => {
     const clock = createClock("2026-10-22T12:00:00.000Z");
@@ -130,12 +153,12 @@ describe("cursor store (C1, ¶3.6)", () => {
     clock.advance(60 * MIN - 1);
     expect(store.take("get_comments", t).tool).toBe("get_comments");
     clock.advance(1);
-    expectError(() => store.take("get_comments", t), "bad_cursor", BAD_CURSOR);
+    expectError(() => store.take("get_comments", t), "bad_cursor", UNKNOWN("get_comments"));
   });
   it("C1 evicts the least recently used entry past 1,000", () => {
     const store = createCursorStore({ now: () => 0 });
     const tokens = Array.from({ length: 1001 }, () => store.issue("find", {}, {}, STATE));
-    expectError(() => store.take("find", tokens[0]), "bad_cursor", BAD_CURSOR);
+    expectError(() => store.take("find", tokens[0]), "bad_cursor", UNKNOWN("find"));
     expect(store.take("find", tokens[1]).tool).toBe("find");
     expect(store.take("find", tokens[1000]).tool).toBe("find");
   });
@@ -145,7 +168,7 @@ describe("cursor store (C1, ¶3.6)", () => {
     const b = store.issue("find", {}, {}, STATE);
     store.take("find", a);
     const c = store.issue("find", {}, {}, STATE);
-    expectError(() => store.take("find", b), "bad_cursor", BAD_CURSOR);
+    expectError(() => store.take("find", b), "bad_cursor", UNKNOWN("find"));
     expect(store.take("find", a).tool).toBe("find");
     expect(store.take("find", c).tool).toBe("find");
   });
@@ -154,11 +177,11 @@ describe("cursor store (C1, ¶3.6)", () => {
     const store = createCursorStore({ now: () => clock.now(), ttlMs: 5_000, maxEntries: 1 });
     const a = store.issue("find", {}, {}, STATE);
     const b = store.issue("find", {}, {}, STATE);
-    expectError(() => store.take("find", a), "bad_cursor", BAD_CURSOR);
+    expectError(() => store.take("find", a), "bad_cursor", UNKNOWN("find"));
     clock.advance(4_999);
     expect(store.take("find", b).tool).toBe("find");
     clock.advance(1);
-    expectError(() => store.take("find", b), "bad_cursor", BAD_CURSOR);
+    expectError(() => store.take("find", b), "bad_cursor", UNKNOWN("find"));
   });
 });
 

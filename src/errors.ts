@@ -1,7 +1,7 @@
 // Layer 5 leaf. The exact wording of the error categories, so that forum/http.ts can raise transport errors.
 // Every builder takes text that is already cut and already sanitized (message hygiene: text/sanitize.oneLine,
 // 200-character cuts); nothing here escapes, trims or truncates what it is given.
-import type { Category, StopReason } from "./types";
+import type { Category, StopReason, ToolName } from "./types";
 
 /** A failure the caller can read: the reply text is `Error (<category>): <message>`. */
 export class ToolError extends Error {
@@ -165,9 +165,14 @@ export function internalError(tool: string, detail: string): ToolError {
   return new ToolError("internal", `Unexpected failure in ${tool} (${detail}). Please report this.`);
 }
 
-export function badCursor(): ToolError {
-  return new ToolError(
-    "bad_cursor",
-    "This cursor is unknown: the server restarted since it was issued, it expired (after an hour, or sooner when many cursors are in use), or it belongs to another tool. Repeat the original call without a cursor.",
-  );
+/** `malformed`: not a token (likely mangled in transit); `foreign`: live, but issued by `issuer`; `unknown`: not held (restart, expiry, eviction). `tool` is the tool called. */
+export function badCursor(kind: "malformed" | "unknown", tool: ToolName): ToolError;
+export function badCursor(kind: "foreign", tool: ToolName, issuer: ToolName): ToolError;
+export function badCursor(kind: "malformed" | "foreign" | "unknown", tool: ToolName, issuer?: ToolName): ToolError {
+  const message = kind === "malformed"
+    ? `This is not a cursor as given. Copy it exactly from the page ("c_" plus 22 characters), or call ${tool} again without it.`
+    : kind === "foreign"
+      ? `This cursor was issued by ${issuer}. Call ${issuer} with it.`
+      : `This cursor is unknown or expired. Call ${tool} again without it, using the arguments on that page's Request: line (or the printed hand-off call); if that page is gone, start from the first page.`;
+  return new ToolError("bad_cursor", message);
 }

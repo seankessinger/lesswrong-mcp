@@ -90,8 +90,14 @@ describe("¶3.9 error categories and wording", () => {
     expect(full(internalError("get_post", "get_post_main: Cannot query field"))).toBe(
       "Error (internal): Unexpected failure in get_post (get_post_main: Cannot query field). Please report this.",
     );
-    expect(full(badCursor())).toBe(
-      "Error (bad_cursor): This cursor is unknown: the server restarted since it was issued, it expired (after an hour, or sooner when many cursors are in use), or it belongs to another tool. Repeat the original call without a cursor.",
+    expect(full(badCursor("malformed", "find"))).toBe(
+      'Error (bad_cursor): This is not a cursor as given. Copy it exactly from the page ("c_" plus 22 characters), or call find again without it.',
+    );
+    expect(full(badCursor("foreign", "get_tag", "list_posts"))).toBe(
+      "Error (bad_cursor): This cursor was issued by list_posts. Call list_posts with it.",
+    );
+    expect(full(badCursor("unknown", "find"))).toBe(
+      "Error (bad_cursor): This cursor is unknown or expired. Call find again without it, using the arguments on that page's Request: line (or the printed hand-off call); if that page is gone, start from the first page.",
     );
   });
 

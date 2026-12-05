@@ -50,10 +50,11 @@ export function createCursorStore(opts: {
     },
 
     take(tool: ToolName, token: string): CursorEntry {
-      if (!CURSOR_RE.test(token)) throw badCursor();
+      if (!CURSOR_RE.test(token)) throw badCursor("malformed", tool);
       const entry = lru.get(token);
       // The age is checked here as well, so that expiry never depends on how the LRU treats reads.
-      if (entry === undefined || entry.tool !== tool || now() - entry.issuedAt >= ttlMs) throw badCursor();
+      if (entry === undefined || now() - entry.issuedAt >= ttlMs) throw badCursor("unknown", tool);
+      if (entry.tool !== tool) throw badCursor("foreign", tool, entry.tool);
       return structuredClone(entry);
     },
   };
