@@ -5,11 +5,11 @@ import type { ToolName } from "../../src/types";
 /**
  * Every argument rule the tool descriptions once stated (or state) is enforced by a validator whose bad_input error names the
  * fix, so the rule can live in the error instead of the description. One case per rule ID of the argument-rule inventory
- * (.superpowers/sdd/idea1/rule-inventory.md); each asserts an error carrying the fix clause and, unless the rule needs a lookup
- * to be checked, that the call reached the forum zero times. K3 (get_links sort with outgoing links) is not an error: it is
- * echoed as not applied, and get_links' own test pins that.
+ * (.superpowers/sdd/idea1/rule-inventory.md); each asserts an error carrying the fix clause and that the call
+ * reached the forum zero times (L1 alone, whose check needs the tag row, exactly once). K3 (get_links sort with outgoing links)
+ * is not an error: it is echoed as not applied, and get_links' own test pins that.
  */
-interface Case { id: string; tool: ToolName; args: Record<string, unknown>; fix: string | RegExp; lookup?: true }
+interface Case { id: string; tool: ToolName; args: Record<string, unknown>; fix: string; requests?: number }
 const six = (k: string, q: string) => Array.from({ length: 6 }, () => ({ kind: k, query: q }));
 const CASES: readonly Case[] = [
   { id: "F1 count", tool: "find", args: { items: six("post", "x") }, fix: "Use 1 to 5 items" },
@@ -29,7 +29,7 @@ const CASES: readonly Case[] = [
   { id: "G1 none", tool: "get_comments", args: {}, fix: "give exactly one of post, comment, tag (got: none)" },
   { id: "G1 two", tool: "get_comments", args: { post: "abc", tag: "def" }, fix: "give exactly one of post, comment, tag (got: post, tag)" },
   { id: "G2", tool: "get_comments", args: { post: "abc", sort: "hot" }, fix: "Use one of top, af_top, new, old, largest, contested, active." },
-  { id: "T1", tool: "get_tag", args: { tag: "not a slug!!" }, fix: 'use find {items: [{kind: "tag", query: "not a slug!!"}]}', lookup: true },
+  { id: "T1", tool: "get_tag", args: { tag: "not a slug!!" }, fix: 'use find {items: [{kind: "tag", query: "not a slug!!"}]}' },
   { id: "T2", tool: "get_tag", args: { tag: "abc", sort: "hot" }, fix: "Use one of top, tag_relevance, new, old." },
   { id: "T3", tool: "get_tag", args: { tag: "abc", section: 0 }, fix: "Use an integer from 1 to 500." },
   { id: "R1 none", tool: "get_reactions", args: {}, fix: "give exactly one of post, comment, tag (got: none)" },
@@ -40,8 +40,8 @@ const CASES: readonly Case[] = [
   { id: "P3", tool: "list_posts", args: { sort: "hot" }, fix: "Use one of new, old, top, active, tag_relevance, curated_date, af_top." },
   { id: "C1", tool: "list_comments", args: { sort: "top" }, fix: 'For example date_from "2024-03-01", date_to "2024-03-31" (31 days).' },
   { id: "C2", tool: "list_comments", args: { sort: "active" }, fix: "Use one of new, old, top." },
-  { id: "L1", tool: "list_tags", args: { tag: "bayes-rule" }, fix: "list_tags takes one of the 7 core tags: rationality", lookup: true },
-  { id: "U1", tool: "get_user", args: { user: "not a slug!!" }, fix: 'use find {items: [{kind: "user", query: "not a slug!!"}]}', lookup: true },
+  { id: "L1", tool: "list_tags", args: { tag: "bayes-rule" }, fix: "list_tags takes one of the 7 core tags: rationality", requests: 1 },
+  { id: "U1", tool: "get_user", args: { user: "not a slug!!" }, fix: 'use find {items: [{kind: "user", query: "not a slug!!"}]}' },
   { id: "Q1", tool: "get_sequence", args: { sequence: "foo bar!!" }, fix: 'use find {items: [{kind: "sequence", query: "foo bar!!"}]}' },
   { id: "H1 none", tool: "get_history", args: {}, fix: "give exactly one of post, tag, user (got: none)" },
   { id: "H1 two", tool: "get_history", args: { post: "abc", tag: "def" }, fix: "give exactly one of post, tag, user (got: post, tag)" },
@@ -59,7 +59,7 @@ const CASES: readonly Case[] = [
   { id: "FE1 value", tool: "get_feed", args: { feed: "hot" }, fix: "Use one of frontpage, recent_discussion, popular_comments, quick_takes, this_week, wiki_activity, dialogues, best_of, spotlight." },
   { id: "FE1 required", tool: "get_feed", args: {}, fix: "get_feed needs feed unless a cursor is given" },
   { id: "FE2", tool: "get_feed", args: { feed: "frontpage", date_from: "2024-01-01" }, fix: "Only best_of takes date_from, date_to and sort." },
-  { id: "GP1", tool: "get_post", args: { post: "not a slug!!" }, fix: 'use find {items: [{kind: "post", query: "not a slug!!"}]}', lookup: true },
+  { id: "GP1", tool: "get_post", args: { post: "not a slug!!" }, fix: 'use find {items: [{kind: "post", query: "not a slug!!"}]}' },
   { id: "GP2", tool: "get_post", args: { post: "abc", section: 501 }, fix: "Use an integer from 1 to 500." },
 ];
 
@@ -69,9 +69,10 @@ describe("every argument error names its fix", () => {
       const h = createHarness();
       const out = await h.call(c.tool, c.args);
       expect(out.isError).toBe(true);
-      expect(out.text).toContain(c.fix as string);
-      // A rule whose check needs a lookup (L1, U1, T1, GP1) may spend a request before it fires.
-      if (!c.lookup) expect(h.forum.requests).toHaveLength(0);
+      expect(out.text).toContain(c.fix);
+      if (c.id === "L1") expect(out.text).toContain("site-meta");
+      // Only L1 needs the tag row to know whether the tag is core, so it spends exactly one lookup before it fires.
+      expect(h.forum.requests).toHaveLength(c.requests ?? 0);
     });
   }
 });
