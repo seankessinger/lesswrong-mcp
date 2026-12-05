@@ -8,6 +8,7 @@ import { estimateTokens } from "../../src/render/budget";
 import { createHarness, expectClean, type Harness } from "../support/harness";
 import { loadFamilies, type FixtureEntry } from "../support/fixtures";
 import { gqlEntry, longPostEntries, rawCommentRef, rawPostFull, rawUserRef } from "../support/builders";
+import { checkNamesOnce } from "../support/namesOnce";
 
 const FAMS = ["posts", "comments", "sequences", "users", "tags"] as const;
 const get = async (args: Record<string, unknown>, h = createHarness({ families: FAMS })) => ({ h, out: await h.call("get_post", args) });
@@ -161,10 +162,15 @@ describe("get_post", () => {
     expect(t).toContain("And this too.");
     expect(t.split("\n")[2]).toBe(`Notes: ${CAVEAT["C-COUNTER"]} ${CAVEAT["C-FRONTPAGE"]}`);
   });
+  it("the canonical sequence line's neighbour sequence prints its sequence_id, and the name check enforces it", async () => {
+    const { out } = await get({ post: "pwLastPost0000001", include_body: false });
+    expect(out.text).toContain('in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
+    expect(checkNamesOnce(out.text)).toEqual([]);
+  });
   it("Q101 Q50.14 neighbours from the chapter list, across the collection boundary (request 3)", async () => {
     const { h, out } = await get({ post: "pwLastPost0000001", include_body: false });
     expect(h.forum.requests).toHaveLength(3);
-    expect(out.text).toContain('Canonical sequence: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM) · previous: "Preface" (post_id pwFirstPost000001, LW only) · next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs")');
+    expect(out.text).toContain('Canonical sequence: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM) · previous: "Preface" (post_id pwFirstPost000001, LW only) · next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
   });
   it("#129 a collection whose one book has no number still names the next sequence's first post (as hpmor and highlights)", async () => {
     const listing = loadFamilies(...FAMS).find((e) => "root" in e.match && e.match.root === "collections")!;
@@ -322,7 +328,7 @@ describe("get_post", () => {
     expect(stopped).not.toContain("--- begin text");
     const cursor = /cursor "(c_[A-Za-z0-9_-]{22})"/.exec(stopped)![1];
     const next = (await h.call("get_post", { cursor })).text;
-    expect(next).toContain('in the next sequence of rationality: "Fake Beliefs")');
+    expect(next).toContain('in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
     expect(next).toContain("--- begin text");
     expect(next.split("\n").at(-1)).toBe("End of results.");
   });
@@ -781,7 +787,7 @@ describe("get_post", () => {
     expect(h.forum.requests).toHaveLength(3);
     expect(h.forum.requests[2].body).toContain('pb: chapters(selector: {SequenceChapters: {sequenceId: \\"5g5TkQTe9rmPS5vvM\\"}}');
     expect(h.forum.requests[2].body).not.toContain("nb: ");
-    expect(out.text).toContain('Canonical sequence: "Fake Beliefs" (sequence_id fakeBeliefsSeq001) · previous: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only, in the previous sequence of rationality: "Predictably Wrong") · next: "Belief in Belief" (post_id fbSecondPost00001, LW only)');
+    expect(out.text).toContain('Canonical sequence: "Fake Beliefs" (sequence_id fakeBeliefsSeq001) · previous: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only, in the previous sequence of rationality: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM)) · next: "Belief in Belief" (post_id fbSecondPost00001, LW only)');
     expectClean(h);
   });
   // The site finds the collection from the sequence's own canonicalCollectionSlug (getSequenceCollectionBooks), not the post's.
@@ -801,7 +807,7 @@ describe("get_post", () => {
   });
   it("the collection is the canonical sequence's, as the site finds it: a post that names none still crosses when its sequence is in one", async () => {
     const { h, out } = await get({ post: "pwLastPost0000001", include_body: false }, createHarness({ families: FAMS, extra: [pwLastWith(null, "rationality")] }));
-    expect(out.text).toContain('· next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs")');
+    expect(out.text).toContain('· next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
     expect(h.forum.requests).toHaveLength(3);
     expectClean(h);
   });
@@ -815,7 +821,7 @@ describe("get_post", () => {
     const chapters = gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: "HidSequence000001" } },
       { results: [{ _id: "HidChapter0000001", title: null, subtitle: null, number: 1, posts: [chapterPost("HidPostFirst00001", "Hidden First", 1)] }] }, "§11.2");
     const { h, out } = await get({ post: "pwLastPost0000001", include_body: false }, createHarness({ families: FAMS, extra: [copy, chapters] }));
-    expect(out.text).toContain('· next: "Hidden First" (post_id HidPostFirst00001, LW only, in the next sequence of rationality: "Off the Lists", not in the site\'s sequence lists)');
+    expect(out.text).toContain('· next: "Hidden First" (post_id HidPostFirst00001, LW only, in the next sequence of rationality: "Off the Lists" (sequence_id HidSequence000001, not in the site\'s sequence lists)');
     expect(h.forum.requests[2].body).toContain('nb: chapters(selector: {SequenceChapters: {sequenceId: \\"HidSequence000001\\"}}');
     expectClean(h);
   });
@@ -828,7 +834,7 @@ describe("get_post", () => {
     });
     const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "fbFirstPost000001" }, { result: doc }, "§11.4")] });
     const out = await h.call("get_post", { post: "fbFirstPost000001", include_body: false });
-    expect(out.text).toContain('Canonical sequence: "Fake Beliefs" (sequence_id fakeBeliefsSeq001) · previous: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only, in the previous sequence of rationality: "Predictably Wrong") · the next sequence of rationality is not publicly visible\n');
+    expect(out.text).toContain('Canonical sequence: "Fake Beliefs" (sequence_id fakeBeliefsSeq001) · previous: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only, in the previous sequence of rationality: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM)) · the next sequence of rationality is not publicly visible\n');
     expect(h.forum.requests).toHaveLength(3);
     expect(h.forum.requests[2].body).not.toContain("nb: ");
     expect(out.text).not.toContain("PLANTED-P14-2");

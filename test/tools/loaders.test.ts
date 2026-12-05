@@ -17,24 +17,24 @@ const book = (id: string, sequences: [string, string][]): RawBook => ({
 });
 const collection = (books: RawBook[]): RawCollection => ({ _id: "oneQyj4pw77ynzwAF", slug: "rationality", title: "Rationality: A-Z", books });
 /** The adjacent sequence as crossText reads it: its title and whether it is hidden from lists. */
-const seqOf = (title: string | null, hidden = false) => ({ title, hidden });
+const seqOf = (title: string | null, hidden = false) => ({ _id: "seqNeighbour00001", title, hidden });
 
 describe("loaders: the neighbour wording shared by get_post and get_sequence", () => {
   it("crossText puts the spec phrase inside the post reference's parentheses, after its flags", () => {
     const first = rawPostRef({ _id: "fbFirstPost000001", title: "Making Beliefs Pay Rent (in Anticipated Experiences)", af: false });
     expect(crossText(first, "next", "rationality", seqOf("Fake Beliefs")))
-      .toBe('"Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs")');
+      .toBe('"Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs" (sequence_id seqNeighbour00001))');
     const last = rawPostRef({ _id: "pwLastPost0000001", title: "The Last Post", af: true, unlisted: true });
     expect(crossText(last, "prev", "codex", seqOf("Predictably Wrong")))
-      .toBe('"The Last Post" (post_id pwLastPost0000001, AF, reachable by link only, in the previous sequence of codex: "Predictably Wrong")');
+      .toBe('"The Last Post" (post_id pwLastPost0000001, AF, reachable by link only, in the previous sequence of codex: "Predictably Wrong" (sequence_id seqNeighbour00001))');
   });
 
   it("crossText prints the slug and the sequence title on one line, the title cut at the 300-character cap, a missing title as empty quotes", () => {
     const post = rawPostRef({ _id: "fbFirstPost000001", title: "T", af: false });
-    expect(crossText(post, "next", "ration\nality", seqOf("Fake\nBeliefs"))).toBe('"T" (post_id fbFirstPost000001, LW only, in the next sequence of ration ality: "Fake Beliefs")');
-    expect(crossText(post, "next", "rationality", seqOf(null))).toBe('"T" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "")');
+    expect(crossText(post, "next", "ration\nality", seqOf("Fake\nBeliefs"))).toBe('"T" (post_id fbFirstPost000001, LW only, in the next sequence of ration ality: "Fake Beliefs" (sequence_id seqNeighbour00001))');
+    expect(crossText(post, "next", "rationality", seqOf(null))).toBe('"T" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "" (sequence_id seqNeighbour00001))');
     const long = crossText(post, "next", "rationality", seqOf("x".repeat(400)));
-    expect(long).toBe(`"T" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "${"x".repeat(299)}…")`);
+    expect(long).toBe(`"T" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "${"x".repeat(299)}…" (sequence_id seqNeighbour00001))`);
   });
 
   it("crossText leaves a post that is not publicly visible as its plain reference, with no note and nothing of the post", () => {
@@ -45,7 +45,7 @@ describe("loaders: the neighbour wording shared by get_post and get_sequence", (
   it("crossText flags a hidden adjacent sequence after its title", () => {
     const post = rawPostRef({ _id: "HidPostFirst00001", title: "Hidden First", af: false });
     expect(crossText(post, "next", "rationality", seqOf("Off the Lists", true)))
-      .toBe(`"Hidden First" (post_id HidPostFirst00001, LW only, in the next sequence of rationality: "Off the Lists", not in the site's sequence lists)`);
+      .toBe(`"Hidden First" (post_id HidPostFirst00001, LW only, in the next sequence of rationality: "Off the Lists" (sequence_id seqNeighbour00001, not in the site's sequence lists))`);
   });
 
   it("bookSequenceRow finds a sequence's row in any book of the collection, and nothing for an id no book holds a row for", () => {

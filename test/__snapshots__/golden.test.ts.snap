@@ -2216,7 +2216,7 @@ exports[`golden outputs > golden get_sequence marked last post 1`] = `
   "isError": false,
   "text": "get_sequence — "Predictably Wrong"
 Request: sequence → "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM) · post → "The Last Post of Predictably Wrong" (post_id pwLastPost0000001) · limit 10 (default)
-Position: post 2 of 2 · previous: "Preface" (post_id pwFirstPost000001, LW only) · next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs")
+Position: post 2 of 2 · previous: "Preface" (post_id pwFirstPost000001, LW only) · next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))
 Notes: ~ marks the site's own counters, which can differ from what is listed.
 Sequence "Predictably Wrong" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · sequence_id 5g5TkQTe9rmPS5vvM · https://www.lesswrong.com/s/5g5TkQTe9rmPS5vvM · collection_slug rationality · LW only
 1 chapter · 2 publicly visible posts · ~3,000 words · ~12 min reading (site figures)

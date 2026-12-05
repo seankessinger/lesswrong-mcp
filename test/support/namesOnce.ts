@@ -15,6 +15,7 @@
 //           `1. "Title" — …`): labelled when `post_id ` or `sequence_id ` is on that line or on the indented line under it
 //           (a full post record prints it there); and a comment's place, `on "…"` at the start of a line or after a label's
 //           `) `, which must carry its label (`on "P" (post_id p)`). The subject named in a message line is no slot.
+//           and the sequence named after `in the next|previous sequence of <slug>: ` (`"T" (sequence_id s)`).
 //   tag slots = the quoted names after `tags ` (`tags (relevance): …`, `tags "T" (tag_slug t), "U"`).
 // The title line (`<tool> — <subject>`) is no slot: it names the subject, which the Request line under it labels.
 // Returns one failure per person or title printed without its label, and one per short tag name with no full form before its
@@ -35,6 +36,8 @@ const COAUTHORS = new RegExp(String.raw`\b(?:coauthor; primary|primary; coauthor
 const PARENT = new RegExp(String.raw`\breply to ${Q}(?= \()`, "g");
 const OUTLINE = new RegExp(`(?<!\\bby )${Q}(?= · comment_id )`, "g");
 const TAGS = /\btags (?=\(relevance\): |")/;
+/** The neighbouring sequence a post's cross-sequence line names: `in the next sequence of <slug>: "Title"`, which must carry its `sequence_id`. */
+const NEIGHBOUR = new RegExp(String.raw`\bin the (?:next|previous) sequence of [^:\n]*: ${Q}`, "g");
 const RECORD_TITLE = new RegExp(String.raw`^[ \t]*(?:•|\d+\.)[ \t]+${Q} — `);
 const TITLE_ID = /(?:^|[ \t])(?:post_id|sequence_id) /;
 const PLACE = new RegExp(String.raw`(?:^[ \t]*|\) )on ${Q}`, "g");
@@ -66,6 +69,9 @@ export function checkNamesOnce(page: string): string[] {
     for (const m of line.matchAll(PLACE)) {
       const after = line.slice(m.index! + m[0].length);
       if (!PLACE_LABEL.test(after)) titles.push({ name: m[1]!, at: lineAt + m.index!, person: false });
+    }
+    for (const m of line.matchAll(NEIGHBOUR)) {
+      if (!text.slice(lineAt + m.index! + m[0].length).startsWith(" (sequence_id ")) titles.push({ name: m[1]!, at: lineAt + m.index!, person: false });
     }
     const rec = RECORD.exec(line);
     if (rec) quotedIn(rec[1]!, lineAt + rec.index + rec[0].length - rec[1]!.length, slots, true);
