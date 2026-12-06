@@ -7,9 +7,10 @@
 // `tag(_id)` each) and, for a core tag whose grouping is not cached, the grouping. Once the page is confirmed, a part
 // that fails is a `Partial:` line; a deadline stop shows request 1's page and continues as page 1 again.
 // Page 1 reserves the header, the posts and the grouping preview first (the posts always appear on page 1) and gives the
-// summaries and the text the rest; the text continues with a `slice` cursor that re-reads the page by request 1 alone. The
-// posts continue through a minted `list_posts` cursor (an `offset` state for `top`/`tag_relevance`, a `keyset` state for
-// `new`/`old`), the grouping through a minted `list_tags` cursor (a `list` state at index 10).
+// summaries and the text the rest (posts' excerpts dropped for room are said once, with the list_posts call that prints
+// them); the text continues with a `slice` cursor that re-reads the page by request 1 alone. The posts continue through a
+// minted `list_posts` cursor (an `offset` state for `top`/`tag_relevance`, a `keyset` state for `new`/`old`), the grouping
+// through a minted `list_tags` cursor (a `list` state at index 10).
 import { z } from "zod";
 import { CONFIG } from "../config";
 import { recheck } from "../domain/filters";
@@ -27,8 +28,8 @@ import { boundaryAfter, fingerprint, sliceAfter, slicePosition } from "../paging
 import { FORUM_TEXT, P } from "../params/vocabulary";
 import { estimateTokens } from "../render/budget";
 import { fitsWhole } from "../render/layout";
-import { CAVEAT, emptyText, FLAG, fmtInt, matchLine, partialLine } from "../render/messages";
-import { counted, matchHitItem, postLine, quote, tagRefText, textOutlineLine } from "../render/records";
+import { CAVEAT, emptyText, FLAG, fmtInt, matchLine, partialLine, postLinksLine } from "../render/messages";
+import { compactPostLine, counted, matchHitItem, postExcerptText, quote, tagRefText, textOutlineLine } from "../render/records";
 import { day } from "../text/dates";
 import { blockText, oneLine } from "../text/sanitize";
 import type {
@@ -37,7 +38,7 @@ import type {
   VisibleTagRef,
 } from "../types";
 import {
-  checkContinuation, givenArgs, handOffCall, isRecord, mint, openContinuation, reply, resumedFrom, rowsOf, setting,
+  callText, checkContinuation, givenArgs, handOffCall, isRecord, mint, openContinuation, reply, resumedFrom, rowsOf, setting,
 } from "./common";
 import { listPostsEffective, tool as listPostsTool, type ListPostsParams } from "./list_posts";
 import { listTagsEffective, tool as listTagsTool, type ListTagsParams } from "./list_tags";
@@ -65,7 +66,7 @@ type MdocDoc = Omit<RawMdocRef, "parentTag" | "parentLens"> & {
 const TITLE = "What does the wiki say, and what are the top posts?";
 /** The tool description, verbatim. */
 const DESCRIPTION_QUOTE =
-  "A tag or wiki page: its text and its top posts in one call. tag = id, URL (/w/…, /tag/…, /p/…, arbital.com/p/…) or exact slug; earlier slugs, Arbital ids and lens slugs work; a lens slug opens that lens (an extra tab of the page), and a summary_id opens the page or lens it summarizes. limit counts posts. Returns name, ids, page type (tag, core tag, wiki-only page, which the site doesn't offer as a tag, though it can hold posts, or placeholder page, not yet created), parent tag and subtags, likes on the page itself, the wiki text as Markdown (an outline and section=<number> for long pages; match=<text> keeps only the paragraphs containing it as whole words, case and accents ignored, punctuation read as a space), the page's lenses (listed with lens_slug; open one by passing it as tag), short summaries (with summary_id), related Arbital pages for imported pages, the number of discussion comments (read them with get_comments tag=…), for one of the 7 core tags a preview of the tags grouped under it (list_tags gives them all), and limit tagged posts in sort order: top (karma, default), tag_relevance (strength of tagging), new, old. Which order the site's own tag page uses is not known. Only posts actually tagged are listed (relevance 1 or more); when there are at least limit + 5 of them, the header gives the forum's count. Event and meetup posts are not listed here; they open by id and can appear in search. The first page always shows the posts (with a small max_tokens, as many as fit, and the list_posts call that continues them); a long wiki text fills the rest of the page and continues with the cursor. af_only applies to the posts (wiki pages themselves have no AF status). More posts: the list_posts call given right after the posts, whose cursor starts right after the last post shown.";
+  "A tag or wiki page: its text and top posts in one call. tag = id, URL (Arbital's too) or exact slug; earlier slugs, Arbital ids and lens slugs work; a lens slug opens that lens (an extra tab of the page), a summary_id the page or lens it summarizes. limit counts posts. Returns the page type (tag, core tag, wiki-only page, which the site doesn't offer as a tag, though it can hold posts, or placeholder page), its discussion count (read it with get_comments tag=...), the wiki text as Markdown (long pages: an outline and section=<number>; match=<text> keeps only the paragraphs containing it as whole words, case and accents ignored, punctuation read as a space), and limit tagged posts by sort: top (karma), tag_relevance (strength of tagging), new, old (the site's own order is not known). When there are at least limit + 5 tagged posts, the header gives the forum's count. af_only applies to the posts.";
 
 const PAGE_TASK = "reading the wiki page";
 /** The share of page 1 its head must leave free; posts past it go to the list_posts hand-off (see `tagPage`). */
@@ -250,6 +251,8 @@ interface PostsBlock {
   lines: (excerpts: boolean, cap?: number, dry?: boolean) => string[];
   shown: number;
   dropped: number;
+  /** The list is empty and the page says the forum lists no posts tagged with it (a wiki-only page): nothing is "tagged" to explain. */
+  noForumPosts: boolean;
   /** The forum's count of the listed set, from a full raw page. */
   forumCount?: number;
 }
@@ -258,6 +261,12 @@ interface PostsBlock {
 const DRY_CURSOR = `c_${"A".repeat(22)}`;
 
 interface HandOffInput { page: RawTagFull; ask: Ask; callerTag: string; limitGiven: boolean }
+
+/** The `list_posts` arguments that list this page's posts as get_tag lists them: the hand-off's, and the excerpts line's. */
+function postsArgs(x: HandOffInput): Record<string, unknown> {
+  const { ask } = x;
+  return { tag: x.callerTag, sort: ask.sort, ...(ask.afOnly && { af_only: true }), ...(x.limitGiven && { limit: ask.limit }) };
+}
 
 /**
  * The `list_posts` hand-off, whose cursor starts right after the last post shown: an `offset` state at the
@@ -270,9 +279,7 @@ function postsHandOff(
   x: HandOffInput, shown: readonly { row: RawPostCard; index: number }[], rawCount: number, svc: Services, fromStart = false, dry = false,
 ): string {
   const { ask } = x;
-  const args: Record<string, unknown> = {
-    tag: x.callerTag, sort: ask.sort, ...(ask.afOnly && { af_only: true }), ...(x.limitGiven && { limit: ask.limit }),
-  };
+  const args = postsArgs(x);
   const last = shown.at(-1);
   let state: StreamState;
   if (ask.sort === "new" || ask.sort === "old") {
@@ -311,22 +318,30 @@ function postsBlock(x: HandOffInput, data: unknown, svc: Services): PostsBlock {
     if (!cut.has(at)) cut.set(at, make());
     return cut.get(at);
   };
+  // A wiki-only page the forum lists no post for, with no filter narrowing the list (a site counter can still claim posts here).
+  const noForumPosts = isRecord(data) && shown.length === 0 && page.wikiOnly === true && totalCount === 0 && !ask.afOnly;
   const lines = (excerpts: boolean, cap = shown.length, dry = false): string[] => {
     if (!isRecord(data)) return [];   // a refused read says nothing of the posts
     if (shown.length === 0) {
-      // What an empty list shows, and only with no filter narrowing it: a site counter can still claim posts here.
-      if (page.wikiOnly && totalCount === 0 && !ask.afOnly) return ["Wiki-only page: the forum lists no posts tagged with it."];
+      if (noForumPosts) return ["Wiki-only page: the forum lists no posts tagged with it."];
       const filters = `tagged ${quoted(page.name)}${ask.afOnly ? ", AF only" : ""}`;
       const handOff = handOffAt(0, dry);
       const empty = handOff === undefined ? emptyText({ kind: "filtered", items: "posts", filters }) : emptyText({ kind: "scan", checked: raw.length });
       return [empty, ...(handOff === undefined ? [] : [handOff])];
     }
-    const posts = shown.slice(0, cap).map(({ row }) => postLine(toPostRecord(row, { excerpt: excerpts }), { excerpt: excerpts }));
+    // Compact records in the head, which every page 1 prints whole: every name in full (spec §4), the page's own tag with its relevance.
+    const listed = shown.slice(0, cap);
+    const posts = listed.map(({ row }) => compactPostLine(toPostRecord(row, { excerpt: excerpts }), { excerpt: excerpts, filterTagSlug: page.slug }));
+    // Excerpts dropped for room (the 40 % rule or the cap) are said once, with the call that prints them; none dropped, no line. Only an excerpt
+    // that would have printed counts: the same test as the `> ` line's (`postExcerptText`), so one that prints empty never claims a drop.
+    const leftOut = !excerpts && listed.some(({ row }) => postExcerptText(toPostRecord(row, { excerpt: true })) !== "")
+      ? [`Excerpts left out for room: a larger max_tokens, or ${callText("list_posts", postsArgs(x))}, prints them.`] : [];
     const handOff = handOffAt(cap, dry);
-    return [POSTS_HEADING[ask.sort], ...posts, ...(handOff === undefined ? [] : [handOff])];
+    return [...(posts.length > 0 ? [postLinksLine()] : []), POSTS_HEADING[ask.sort], ...posts, ...leftOut, ...(handOff === undefined ? [] : [handOff])];
   };
   return {
     lines, shown: shown.length, dropped: raw.length - passing.length,
+    noForumPosts,
     ...(totalCount !== undefined && totalCount >= rawCount && { forumCount: totalCount }),
   };
 }
@@ -343,9 +358,9 @@ function groupedText(t: VisibleTagRef): string {
  * state at index 10 over the same listable rows, with the fingerprint `list_tags` computes for them.
  */
 function groupingLines(set: TagSet, x: { page: RawTagFull; callerTag: string }, svc: Services): string[] {
-  const refs = set.rows.flatMap((row) => visibleRef(row) ?? []);
+  const refs = set.rows.flatMap((row) => visibleRef(row) ?? []).slice(0, PREVIEW_TAGS);
   if (refs.length === 0) return ["Tags grouped under this core tag: none."];
-  const preview = refs.slice(0, PREVIEW_TAGS).map(groupedText).join(SEP);
+  const preview = refs.map(groupedText).join(SEP);
   if (set.rows.length <= PREVIEW_TAGS) return [`Tags grouped under this core tag: ${preview}`];
   const args = { tag: x.callerTag };
   const effective = listTagsEffective(listTagsTool.schema.parse(args) as ListTagsParams, { tagId: x.page._id });
@@ -444,10 +459,8 @@ function factsLine(o: Opened, counts: Counts, afOnly: boolean): { line: string; 
   const { page } = o;
   const facts = [`Page type: ${pageType(page)}`];
   if (page.adminOnly) facts.push(FLAG.ADMIN_ONLY_PAGE);   // The site opens it, but leaves it off posts and out of search
-  const parent = visibleRef(page.parentTag);
+  const { parent, subtags, droppedSubtags } = familyOf(page);
   if (parent !== undefined) facts.push(`parent: ${tagRefText(parent)}`);
-  const subTags = page.subTags ?? [];
-  const subtags = subTags.flatMap((t) => visibleRef(t) ?? []);
   if (subtags.length > 0) facts.push(`subtags: ${subtags.map(tagRefText).join(", ")}`);
   // The page's likes: an opened lens's own are not read, so under a lens header they are named as the page's.
   facts.push(`${o.lens === undefined ? "likes" : "page likes"} ${fmtInt(likersOf(page.extendedScore).length)}`);
@@ -471,7 +484,15 @@ function factsLine(o: Opened, counts: Counts, afOnly: boolean): { line: string; 
       facts.push(`${which} text last saved ${edited} (v${oneLine(o.text.version, VERSION_CAP)})`);
     }
   }
-  return { line: facts.join(SEP), droppedSubtags: subTags.length - subtags.length };
+  return { line: facts.join(SEP), droppedSubtags };
+}
+
+/** The page's visible parent and subtags, as the second header line names them, and how many subtags are hidden. */
+function familyOf(page: RawTagFull): { parent?: VisibleTagRef; subtags: VisibleTagRef[]; droppedSubtags: number } {
+  const parent = visibleRef(page.parentTag);
+  const subTags = page.subTags ?? [];
+  const subtags = subTags.flatMap((t) => visibleRef(t) ?? []);
+  return { ...(parent !== undefined && { parent }), subtags, droppedSubtags: subTags.length - subtags.length };
 }
 
 /** The page's visible lenses, each with `lens_slug`, title and word count. */
@@ -539,14 +560,7 @@ async function request2(input: PageInput, ctx: CallContext, svc: Services): Prom
   const partials: string[] = [];
   const notes: string[] = [];
   const counts: Counts = {};
-  let posts: PostsBlock | undefined;
   const p = partOf(sent, ops, "p", SECTION.posts, partials);
-  if (p.ok) {
-    posts = postsBlock({ page, ask, callerTag: input.callerTag, limitGiven: input.limitGiven }, p.data, svc);
-    if (posts.forumCount !== undefined) counts.forumCount = posts.forumCount;
-    notes.push(...(posts.shown > 0 ? [CAVEAT["C-TAGGED"]] : []), CAVEAT["C-EVENTS"]);
-  }
-  const postsLines = (excerpts: boolean, cap?: number, dry?: boolean): string[] => posts?.lines(excerpts, cap, dry) ?? [];
   const dc = partOf(sent, ops, "dc", SECTION.discussion, partials);
   if (dc.ok) counts.discussion = rowsOf<{ _id: unknown }>(dc.data).length;
 
@@ -577,6 +591,15 @@ async function request2(input: PageInput, ctx: CallContext, svc: Services): Prom
       arbitalDropped = a.dropped;
     }
   }
+
+  // The posts, compact records with every name in full (spec §4).
+  let posts: PostsBlock | undefined;
+  if (p.ok) {
+    posts = postsBlock({ page, ask, callerTag: input.callerTag, limitGiven: input.limitGiven }, p.data, svc);
+    if (posts.forumCount !== undefined) counts.forumCount = posts.forumCount;
+    notes.push(...(posts.noForumPosts ? [] : [CAVEAT["C-TAGGED"]]), CAVEAT["C-EVENTS"]);
+  }
+  const postsLines = (excerpts: boolean, cap?: number, dry?: boolean): string[] => posts?.lines(excerpts, cap, dry) ?? [];
   const dropped = (posts?.dropped ?? 0) + arbitalDropped;
   if (dropped > 0) svc.log.debug("get_tag rows dropped by the visibility rules and re-checks", { posts: posts?.dropped ?? 0, arbital: arbitalDropped });
   return { counts, arbital, partials, posts: postsLines, postCount: posts?.shown ?? 0, grouping, notes };
@@ -616,7 +639,7 @@ async function tagPage(input: PageInput, maxTokens: number, ctx: CallContext, sv
       ...text.head,
     ]
     : [titleLine(opened), ...(edited || slice.shrank ? [editedNote(opened, edited, slice.shrank, (slice.start?.block ?? 0) < text.items.length)] : []), ...(ask.match !== undefined ? text.head : [])];
-  // The summaries and the text get at least 40 % of the budget; a head that leaves less drops the posts' excerpts.
+  // The summaries and the text get at least 40 % of the budget; a head that leaves less drops the posts' excerpts (and says so once).
   const limitTokens = Math.floor(CONFIG.render.fill * maxTokens);
   const headRoom = (lines: readonly string[], share: number): boolean =>
     limitTokens - estimateTokens([...request, ...notes, ...lines].join("\n")) >= share * limitTokens;

@@ -7,6 +7,7 @@ import { createHarness, expectClean } from "../support/harness";
 import { printedCursor } from "../support/requests";
 import { ANON_AUTHOR, gqlEntry, rawCommentList, rawPostCard, rawSeqCard, rawUserCard, searchEntry } from "../support/builders";
 import type { FixtureEntry } from "../support/fixtures";
+import { searchUserManyHits } from "../support/tokenFixtures";
 import type { SearchHit } from "../../src/types";
 
 const FAMS = ["posts", "comments", "joins", "users", "tags", "sequences", "search"] as const;
@@ -148,6 +149,17 @@ describe("search", () => {
     expect(out.text).toContain("1 hit matched the search but not the phrase in its own text and was dropped");
     expect(out.text).not.toContain("titleBodyPost0001");
   });
+  it("C-KARMA: an AF post hit with no AF score prints `karma N · ~M comments · AF`, and the karma note comes with it", async () => {
+    const hit = { objectID: "afNoScorePost0001", _id: "afNoScorePost0001", title: "A made-up AF post", postedAt: "2025-03-01T00:00:00.000Z", body: "zebra" };
+    const { out } = await call({ query: "zebra" }, H([
+      searchEntry({ index: "posts", query: "zebra" }, { hits: [hit], nbHits: 1 }, "§5.2"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["afNoScorePost0001"] } },
+        { results: [rawPostCard({ _id: "afNoScorePost0001", title: "A made-up AF post", af: true, afBaseScore: null, baseScore: 100 })] }, "§6.1"),
+    ]));
+    expect(out.text).toMatch(/karma 100 \([^)]*\) · ~[\d,]+ comments · AF\b/);
+    expect(out.text).not.toMatch(/AF karma \d/);
+    expect(out.text).toContain(CAVEAT["C-KARMA"]);
+  });
   it("Q29 a phrase with punctuation that splits words is quoted, so it keeps exact matching", async () => {
     const { h } = await call({ phrases: ["R&D"] }, H([searchEntry({ index: "posts", query: '"R D"' }, { hits: [], nbHits: 0 }, "§5.2")]));
     expect(bodies(h)[0].queries[0].params.query).toBe('"R D"');
@@ -158,7 +170,8 @@ describe("search", () => {
     expect(out.text).toContain("karma 1,055");
     expect(out.text).not.toContain("karma 170");
     expect(out.text).not.toContain("PLANTED-BODY-TAIL");
-    expect(out.text).toContain(CAVEAT["C-SEARCH"]);
+    expect(out.text).toContain("Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts.");
+    expect(out.text).not.toContain("retracted comments");
     expectClean(h);
   });
   it("phrase hits that matched only elsewhere are dropped and counted; a deadline stops the second round", async () => {
@@ -578,8 +591,8 @@ describe("search: a page cut by max_tokens counts only the hits up to where the 
     ] });
     const dropped = (t: string): number => Number(/(\d+) hits? matched the search but not the phrase/.exec(t)?.[1] ?? 0);
     let page = (await h.call("search", { phrases: ["mesa optimizer"], limit: 20, max_tokens: 2000 })).text;
-    expect(page).toContain("Position: hits 1–6");
-    expect(dropped(page)).toBe(1);
+    expect(page).toContain("Position: hits 1–8");
+    expect(dropped(page)).toBe(2);
     let total = dropped(page);
     const seen = new Set<string>();
     for (let i = 0; i < 20; i++) {
@@ -599,5 +612,49 @@ describe("search: the README says when the match counts are left out", () => {
     const { readFileSync } = await import("node:fs");
     const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
     expect(readme).toContain("Under `user`, and for kind `comment` under `tag`, both the forum's match count and these counts are left out");
+  });
+});
+
+// Spec §5: under a user filter the Request line names the person with ids; no hit line names them again.
+describe("search under a user filter names the person on the Request line only", () => {
+  const FILTER = { _id: "tcFilterUser00001", slug: "tc-filter-user", displayName: "Filter User", deleted: false, deleteContent: false };
+  const OTHER = { _id: "tcOtherWriter0001", slug: "tc-other-writer", displayName: "Other Writer", deleted: false, deleteContent: false };
+  /** The person's two lookups (by slug and by id), without the eight-hit search. */
+  const personEntries = () => searchUserManyHits().filter((e) => !("index" in e.match) && !JSON.stringify(e.match).includes("exactPostIds"));
+  const hitLines = (text: string) => text.split("\n").filter((l) => /^(• |▶ |  )/.test(l));
+
+  it("post hits: the only author prints no author field", async () => {
+    const { h, out } = await call({ query: "lantern", user: "tc-filter-user" }, H(searchUserManyHits()));
+    expect(out.text).toMatch(/^Request: .*user → "Filter User" \(user_slug tc-filter-user/m);
+    expect(out.text).toContain('\n• "Lantern field note 1" · post_id tcFilterPost00001 · ');
+    for (const l of hitLines(out.text)) expect(l).not.toMatch(/Filter User|tc-filter-user|tcFilterUser00001/);
+    expectClean(h);
+  });
+
+  it("a coauthored post hit says the person is the primary author and names the coauthor only", async () => {
+    const hit = { objectID: "tcCoauthored00001", _id: "tcCoauthored00001", title: "A lantern written together", authorDisplayName: "Filter User", body: "A note about a lantern." };
+    const extra = [
+      ...personEntries(),
+      searchEntry({ index: "posts", query: "lantern", page: 0, hitsPerPage: 10, facetFilters: [["userId:tcFilterUser00001"]] }, { hits: [hit], nbHits: 1 }, "coauthored"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: [hit._id] } },
+        { results: [rawPostCard({ _id: hit._id, title: hit.title, slug: "a-lantern-written-together", userId: FILTER._id, user: FILTER, coauthors: [OTHER] })] }, "coauthored"),
+    ];
+    const { h, out } = await call({ query: "lantern", user: "tc-filter-user" }, H(extra));
+    expect(out.text).toContain('\n• "A lantern written together" — primary; coauthors "Other Writer" (user_slug tc-other-writer) · post_id tcCoauthored00001 · ');
+    for (const l of hitLines(out.text)) expect(l).not.toMatch(/Filter User|tc-filter-user|tcFilterUser00001/);
+    expectClean(h);
+  });
+
+  it("comment hits: the person's comments print no author", async () => {
+    const hit = { objectID: "tcFilterCmntHit01", _id: "tcFilterCmntHit01", authorDisplayName: "Filter User", body: "A lantern remark." };
+    const extra = [
+      ...personEntries(),
+      searchEntry({ index: "comments", query: "lantern", facetFilters: [["userId:tcFilterUser00001"]] }, { hits: [hit], nbHits: 1 }, "comment by the person"),
+      gqlEntry({ root: "comment", id: hit._id }, { result: rawCommentList({ _id: hit._id, userId: FILTER._id, user: FILTER as never, contents: { markdown: "A lantern remark.", wordCount: 3 } }) }, "comment by the person"),
+    ];
+    const { h, out } = await call({ kind: "comment", query: "lantern", user: "tc-filter-user" }, H(extra));
+    expect(out.text).toMatch(/\n▶ \d{4}-\d\d-\d\d \d\d:\d\dZ · karma .* · comment_id tcFilterCmntHit01\n/);
+    for (const l of hitLines(out.text)) expect(l).not.toMatch(/Filter User|tc-filter-user|tcFilterUser00001/);
+    expectClean(h);
   });
 });

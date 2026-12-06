@@ -679,7 +679,7 @@ export function samplePersonOnAgiRuin(): FixtureEntry[] {
 
 /**
  * §3.4, §10.2: a `tags` search for `query` (page 0, 10 per page) with `n` hits `manyTag0000000001`…, each a public tag whose
- * description is 600 characters of dense text (a run of slugs, so that ten cards overflow a 2,000-token page), the empty
+ * description is 600 characters of dense text and whose slug is long (a run of words, so that ten cards overflow a 2,000-token page), the empty
  * wiki-only query, and the empty tag and lens lookups of the query's slug.
  */
 export function manyTagHitsFor(query: string, n: number): FixtureEntry[] {
@@ -687,8 +687,10 @@ export function manyTagHitsFor(query: string, n: number): FixtureEntry[] {
   const slug = slugify(query);
   const tags = Array.from({ length: n }, (_, k) => {
     const i = k + 1;
-    const tagSlug = `${slug}-topic-${i}`;
-    const related = Array.from({ length: 12 }, (_, j) => `${tagSlug}/related-page-${j + 1}`).join("/");
+    const short = `${slug}-topic-${i}`;
+    const related = Array.from({ length: 12 }, (_, j) => `${short}/related-page-${j + 1}`).join("/");
+    // A long slug as well (find cuts a tag's excerpt at 100 characters; the slug is printed whole), so that 8 cards fill page 1.
+    const tagSlug = [short, ...Array.from({ length: 11 }, (_, j) => `related-page-${j + 1}`)].join("-");
     return { _id: "manyTag" + String(i).padStart(10, "0"), name: `${query} topic ${i}`, slug: tagSlug, description: related.padEnd(600, "-").slice(0, 600) };
   });
   const hits = tags.map((t) => ({ objectID: t._id, _id: t._id, name: t.name }));

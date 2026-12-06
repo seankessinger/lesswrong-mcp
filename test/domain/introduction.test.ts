@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { findIntroduction, toRevisionRecord, wordDiff, type IntroState } from "../../src/domain/revisions";
+import { diffHunks, findIntroduction, markedText, toRevisionRecord, wordDiff, type IntroState } from "../../src/domain/revisions";
 import { classify } from "../../src/text/phrases";
 import { createCallContext } from "../../src/call/context";
 import { CallStopped, ToolError } from "../../src/errors";
@@ -31,58 +31,65 @@ const kernels = (words: readonly string[], at: readonly number[], i: number) =>
 const phraseAt = (rows: readonly RevisionRecord[], present: (i: number) => boolean) =>
   rows.map((r, i) => [r, present(i) ? "The mesa optimizer appears here." : "The inner optimizer appears here."] as const);
 
+/** A diff as it reads: each changed paragraph's place in the newer text (`after N` for one only the older has) and marked text. */
+const read = (d: ReturnType<typeof wordDiff>) => ({
+  paragraphs: d.paragraphs.map((p) => ({ at: `${p.place.after ? "after " : ""}${p.place.paragraph}`, text: markedText(p.tokens) })),
+  added: d.added, removed: d.removed, changed: d.changed,
+});
+const textOf = (d: ReturnType<typeof wordDiff>, i: number) => markedText(d.paragraphs[i]!.tokens);
+
 describe("wordDiff (¶4.11 step 7)", () => {
-  it("Q98 a local word diff: changed paragraphs only, one paragraph of context, word counts", () => {
+  it("Q98 a local word diff: changed paragraphs only, each placed in the newer text, word counts", () => {
     const a = "Para one stays.\n\nThe inner optimizer is bad.\n\nMiddle stays.\n\nRemoved paragraph here.\n\nEnd stays.";
     const b = "Para one stays.\n\nThe mesa optimizer is bad.\n\nMiddle stays.\n\nEnd stays.\n\nA new closing paragraph.";
-    expect(wordDiff(a, b)).toEqual({
+    expect(read(wordDiff(a, b))).toEqual({
       paragraphs: [
-        { context: "Para one stays.", text: "The [-inner-] {+mesa+} optimizer is bad." },
-        { context: "Middle stays.", text: "[-Removed paragraph here.-]" },
-        { context: "End stays.", text: "{+A new closing paragraph.+}" },
+        { at: "2", text: "The [-inner-] {+mesa+} optimizer is bad." },
+        { at: "after 3", text: "[-Removed paragraph here.-]" },
+        { at: "5", text: "{+A new closing paragraph.+}" },
       ],
       added: 5, removed: 4, changed: 3,
     });
   });
 
-  it("identical texts have no changes; a change in the first paragraph has no context; a region pairs paragraphs in order", () => {
-    expect(wordDiff("Same.\n\nText.", "Same.\n\nText.")).toEqual({ paragraphs: [], added: 0, removed: 0, changed: 0 });
-    expect(wordDiff("Old start.\n\nSame.", "New start.\n\nSame.")).toEqual({ paragraphs: [{ text: "[-Old-] {+New+} start." }], added: 1, removed: 1, changed: 1 });
-    expect(wordDiff("Keep.\n\nOne two.\n\nThree four.", "Keep.\n\nOne five.")).toEqual({
-      paragraphs: [{ context: "Keep.", text: "One [-two.-] {+five.+}" }, { text: "[-Three four.-]" }], added: 1, removed: 3, changed: 2,
+  it("identical texts have no changes; a change in the first paragraph is paragraph 1; a region pairs paragraphs in order", () => {
+    expect(read(wordDiff("Same.\n\nText.", "Same.\n\nText."))).toEqual({ paragraphs: [], added: 0, removed: 0, changed: 0 });
+    expect(read(wordDiff("Old start.\n\nSame.", "New start.\n\nSame."))).toEqual({ paragraphs: [{ at: "1", text: "[-Old-] {+New+} start." }], added: 1, removed: 1, changed: 1 });
+    expect(read(wordDiff("Keep.\n\nOne two.\n\nThree four.", "Keep.\n\nOne five."))).toEqual({
+      paragraphs: [{ at: "2", text: "One [-two.-] {+five.+}" }, { at: "after 2", text: "[-Three four.-]" }], added: 1, removed: 3, changed: 2,
     });
   });
 
   it("a changed paragraph keeps its line breaks: the newer text's for common and added words, the older's for removed ones", () => {
     const a = "Keep.\n\n- one\n- two old\n- three";
     const b = "Keep.\n\n- one\n- two new\n- three\n- four";
-    expect(wordDiff(a, b)).toEqual({
-      paragraphs: [{ context: "Keep.", text: "- one\n- two [-old-] {+new+}\n- three\n{+- four+}" }], added: 3, removed: 1, changed: 1,
+    expect(read(wordDiff(a, b))).toEqual({
+      paragraphs: [{ at: "2", text: "- one\n- two [-old-] {+new+}\n- three\n{+- four+}" }], added: 3, removed: 1, changed: 1,
     });
-    expect(wordDiff("Keep.\n\nOld\nlines.", "Keep.")).toEqual({ paragraphs: [{ context: "Keep.", text: "[-Old\nlines.-]" }], added: 0, removed: 2, changed: 1 });
+    expect(read(wordDiff("Keep.\n\nOld\nlines.", "Keep."))).toEqual({ paragraphs: [{ at: "after 1", text: "[-Old\nlines.-]" }], added: 0, removed: 2, changed: 1 });
   });
 
   it("words removed alone stay on their older line: a removed last line on its own line, a removed line end after its line", () => {
-    expect(wordDiff("line one\nline two\nline three", "line one\nline two").paragraphs[0]!.text).toBe("line one\nline two\n[-line three-]");
-    expect(wordDiff("a b\nc", "a\nc").paragraphs[0]!.text).toBe("a [-b-]\nc");
-    expect(wordDiff("a\nb c", "a\nc").paragraphs[0]!.text).toBe("a\n[-b-] c");
-    expect(wordDiff("a b c", "a\nc").paragraphs[0]!.text).toBe("a [-b-]\nc");
+    expect(textOf(wordDiff("line one\nline two\nline three", "line one\nline two"), 0)).toBe("line one\nline two\n[-line three-]");
+    expect(textOf(wordDiff("a b\nc", "a\nc"), 0)).toBe("a [-b-]\nc");
+    expect(textOf(wordDiff("a\nb c", "a\nc"), 0)).toBe("a\n[-b-] c");
+    expect(textOf(wordDiff("a b c", "a\nc"), 0)).toBe("a [-b-]\nc");
   });
 
-  it("a paragraph whose words are unchanged (only its whitespace differs) is not changed, and serves as context in its newer form", () => {
-    expect(wordDiff("Keep.\n\nA  line\nwrapped here.\n\nOld end.", "Keep.\n\nA line wrapped here.\n\nNew end.")).toEqual({
-      paragraphs: [{ context: "A line wrapped here.", text: "[-Old-] {+New+} end." }], added: 1, removed: 1, changed: 1,
+  it("a paragraph whose words are unchanged (only its whitespace differs) is not changed", () => {
+    expect(read(wordDiff("Keep.\n\nA  line\nwrapped here.\n\nOld end.", "Keep.\n\nA line wrapped here.\n\nNew end."))).toEqual({
+      paragraphs: [{ at: "3", text: "[-Old-] {+New+} end." }], added: 1, removed: 1, changed: 1,
     });
-    expect(wordDiff("One  two.", "One two.")).toEqual({ paragraphs: [], added: 0, removed: 0, changed: 0 });
+    expect(read(wordDiff("One  two.", "One two."))).toEqual({ paragraphs: [], added: 0, removed: 0, changed: 0 });
   });
 
   it("a paragraph pair needing more than 1,000 token edits (a rewritten table) is shown removed and added whole", () => {
     const para = (n: number, mark: string) => Array.from({ length: n }, (_, i) => `k${i} ${mark}${i}`).join(" ");
-    expect(wordDiff(para(500, "x"), para(500, "y"))).toEqual({
-      paragraphs: [{ text: Array.from({ length: 500 }, (_, i) => `k${i} [-x${i}-] {+y${i}+}`).join(" ") }], added: 500, removed: 500, changed: 1,
+    expect(read(wordDiff(para(500, "x"), para(500, "y")))).toEqual({
+      paragraphs: [{ at: "1", text: Array.from({ length: 500 }, (_, i) => `k${i} [-x${i}-] {+y${i}+}`).join(" ") }], added: 500, removed: 500, changed: 1,
     });
-    expect(wordDiff(para(501, "x"), para(501, "y"))).toEqual({
-      paragraphs: [{ text: `[-${para(501, "x")}-] {+${para(501, "y")}+}` }], added: 1002, removed: 1002, changed: 1,
+    expect(read(wordDiff(para(501, "x"), para(501, "y")))).toEqual({
+      paragraphs: [{ at: "1", text: `[-${para(501, "x")}-] {+${para(501, "y")}+}` }], added: 1002, removed: 1002, changed: 1,
     });
   });
 
@@ -92,7 +99,8 @@ describe("wordDiff (¶4.11 step 7)", () => {
     const b = [...words, "INSERTED"].join(" ");   // one common run of 130,000 tokens, then the insertion
     const d = wordDiff(a, b);
     expect([d.added, d.removed, d.changed]).toEqual([1, 0, 1]);
-    expect(d.paragraphs[0]!.text.endsWith("w129999 {+INSERTED+}")).toBe(true);
+    expect(textOf(d, 0).endsWith("w129999 {+INSERTED+}")).toBe(true);
+    expect(diffHunks(d, 60)).toEqual([{ section: null, paragraph: 1, after: false, text: `… ${words.slice(-59).join(" ")} {+INSERTED+}` }]);
   });
 
   it("a text whose paragraph diff needs more than 1,000 edits is diffed as one region, its paragraphs paired in order", () => {
@@ -100,11 +108,11 @@ describe("wordDiff (¶4.11 step 7)", () => {
     const olds = Array.from({ length: n }, (_, i) => `p${i} old`);
     const news = Array.from({ length: n }, (_, i) => `p${i} new`);
     // X moved from the start to the end: the minimal diff keeps it common (1,200 edits), which is over the bound.
-    const d = wordDiff(["X", ...olds].join("\n\n"), [...news, "X"].join("\n\n"));
+    const d = read(wordDiff(["X", ...olds].join("\n\n"), [...news, "X"].join("\n\n")));
     expect(d.changed).toBe(n + 1);
-    expect(d.paragraphs[0]).toEqual({ text: "[-X-] {+p0 new+}" });
-    expect(d.paragraphs[1]).toEqual({ text: "[-p0 old-] {+p1 new+}" });   // the in-order pairing, not the minimal diff's
-    expect(d.paragraphs.at(-1)).toEqual({ text: `[-p${n - 1} old-] {+X+}` });
+    expect(d.paragraphs[0]).toEqual({ at: "1", text: "[-X-] {+p0 new+}" });
+    expect(d.paragraphs[1]).toEqual({ at: "2", text: "[-p0 old-] {+p1 new+}" });   // the in-order pairing, not the minimal diff's
+    expect(d.paragraphs.at(-1)).toEqual({ at: `${n + 1}`, text: `[-p${n - 1} old-] {+X+}` });
   });
 });
 

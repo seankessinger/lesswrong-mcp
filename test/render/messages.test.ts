@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { ToolError } from "../../src/errors";
 import { oneLine } from "../../src/text/sanitize";
+import { estimateTokens } from "../../src/render/budget";
+import { personText } from "../../src/render/records";
 import {
   CAVEAT, CONTINUED, CUT_IN_CODE, DEPTH_HINT, END_DEPTH, END_DEPTH_GUARD, END_SEARCH_DEPTH, FLAG, SHORT_PAGE_NOTE,
   cutMarker, driftNote, emptyText, endDepth, endMostReturned, errorText, filterKeptNote, fmtInt, footerText,
-  listCutMarker, matchLine, partialLine, staleCacheCaveat,
+  listCutMarker, matchLine, partialLine, searchCaveat, staleCacheCaveat,
 } from "../../src/render/messages";
 
 const C = "c_AAECAwQFBgcICQoLDA0ODw";
@@ -41,23 +43,38 @@ describe("errors (¶3.9)", () => {
 describe("caveats (¶3.8.3, exact text)", () => {
   it("has the 17 fixed texts", () => {
     expect(CAVEAT).toEqual({
-      "C-COUNTER": "Numbers marked ~ are the site's own counters and can differ from what is listed.",
-          "C-KARMA": "'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score.",
-      "C-FRONTPAGE": "'not frontpaged' can mean a personal-blog post or a recent post that may still be frontpaged (frontpaging often takes days and can take weeks).",
-      "C-SEARCH": "Search matches each item's current text only, dated by its original posting date, and leaves out posts with negative karma, unlisted posts, retracted comments and comments by authors the site never approved.",
-      "C-COAUTHOR-SEARCH": "Search knows only each post's primary author; coauthored posts are missed.",
-      "C-TAGGED": "'Tagged' means the tag has relevance 1 or more, whether readers or the site's tagging bot applied it; untagged posts on the topic are not in the tagged list.",
-      "C-PRE2019": "Texts from before 13 February 2019 exist only as a February-2019 import snapshot dated to the original posting time; earlier wording and edits were not kept.",
-      "C-REACT-SNAPSHOT": "Reactor and liker names are as of the item's last vote.",
-      "C-FRONTPAGE-APPROX": "An approximation of the home page a first-time logged-out visitor sees: above its list the site shows its welcome post and 2 curated posts (pinned ones first, then the newest) and leaves them out of that list; this list can still include those curated posts.",
-      "C-DEPTH": "This server reads up to about the 2,000th result in this order.",
-      "C-DRIFT": "Rankings can shift between pages as votes arrive.",
-      "C-CHANGEMETRICS": "Change counts are the forum's own.",
-      "C-LABELS": "Labels such as T3.1 are positions in this result and change with sort and filters; refer to comments by comment_id.",
-      "C-HIDDEN-KARMA-ORDER": "Comments whose post hides their karma are left out of karma-ordered and karma-filtered lists.",
-      "C-EVENTS": "Event and meetup posts are not listed here; they open by id and can appear in search.",
-      "C-NO-TEX": "[equation] marks an equation that this version's page holds no text for, so a comparison can show it as changed.",
+      "C-COUNTER": "~ marks the site's own counters, which can differ from what is listed.",
+      "C-KARMA": "karma is LessWrong's; AF karma is the Alignment Forum's.",
+      "C-FRONTPAGE": "'not frontpaged': a personal post, or one not frontpaged yet (can take weeks).",
+      "C-SEARCH": "Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments.",
+      "C-COAUTHOR-SEARCH": "Search knows only primary authors; coauthored posts are missed.",
+      "C-TAGGED": "Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list.",
+      "C-PRE2019": "Texts before 13 Feb 2019 exist only as a Feb-2019 import snapshot dated to first posting; earlier wording and edits are lost.",
+      "C-REACT-SNAPSHOT": "Reactor and liker names: as of the item's last vote.",
+      "C-FRONTPAGE-APPROX": "Approximates a first-time logged-out visitor's home page: the site shows its welcome post and 2 curated posts (pinned first, then newest) above its list and leaves them out of it; this list can include those curated posts.",
+      "C-DEPTH": "This server reads to about the 2,000th result in this order.",
+      "C-DRIFT": "Order can shift between pages as votes arrive.",
+      "C-CHANGEMETRICS": "Change counts: the forum's own.",
+      "C-LABELS": "T3.1-style labels are positions in this reply; cite comment_id.",
+      "C-HIDDEN-KARMA-ORDER": "Comments on posts that hide karma are not in karma-ordered or karma-filtered lists.",
+      "C-EVENTS": "Events and meetups aren't listed here; they open by id and can appear in search.",
+      "C-NO-TEX": "[equation]: an equation with no text on this version's page; comparisons can show it as changed.",
     });
+  });
+  it("every note is shorter than in v1.0.0 (token-cost change 6)", () => {
+    const V1: Readonly<Record<keyof typeof CAVEAT, number>> = {
+      "C-COUNTER": 25, "C-KARMA": 21, "C-FRONTPAGE": 46, "C-SEARCH": 63, "C-COAUTHOR-SEARCH": 23, "C-TAGGED": 48,
+      "C-PRE2019": 51, "C-REACT-SNAPSHOT": 17, "C-FRONTPAGE-APPROX": 81, "C-DEPTH": 20, "C-DRIFT": 15,
+      "C-CHANGEMETRICS": 11, "C-LABELS": 35, "C-HIDDEN-KARMA-ORDER": 34, "C-EVENTS": 26, "C-NO-TEX": 34,
+    };
+    for (const id of Object.keys(V1) as (keyof typeof CAVEAT)[]) expect(estimateTokens(CAVEAT[id]), id).toBeLessThan(V1[id]);
+  });
+  it("C-SEARCH is worded per search kind: post and tag keep what applies, comment keeps all, user and sequence get none", () => {
+    expect(searchCaveat("post")).toBe("Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts.");
+    expect(searchCaveat("comment")).toBe(CAVEAT["C-SEARCH"]);
+    expect(searchCaveat("tag")).toBe("Search sees only current text.");
+    expect(searchCaveat("user")).toBeUndefined();
+    expect(searchCaveat("sequence")).toBeUndefined();
   });
   it("C-STALE-CACHE has its two variants", () => {
     // #192 #195: the forum serves its copy only when it holds as many items as asked for (paginatedResolver), else it recomputes.
@@ -68,7 +85,7 @@ describe("caveats (¶3.8.3, exact text)", () => {
 
 describe("flags (¶3.8.2, exact text)", () => {
   it("has the fixed flag strings", () => {
-    const { afKarma, curated, bestOf, linkpost, review, deletedPlaceholder, replyToDebateTurn, replyToUnnamedDebateTurn, newestListed, withoutPossessive, forumCount, looseCount, ...constants } = FLAG;
+    const { afKarma, curated, coauthorOf, primaryWith, bestOf, linkpost, review, deletedPlaceholder, replyToDebateTurn, replyToUnnamedDebateTurn, newestListed, withoutPossessive, forumCount, looseCount, ...constants } = FLAG;
     expect(constants).toEqual({
       AF: "AF", LW_ONLY: "LW only", NOT_ON_AF: "not on AF", FRONTPAGE: "frontpage",
       NOT_FRONTPAGED: "not frontpaged", PINNED: "pinned on front page", QUESTION: "question",
@@ -83,7 +100,7 @@ describe("flags (¶3.8.2, exact text)", () => {
       ON_HIDDEN_TAG: "on a wiki page that is not publicly visible", PINNED_ON_PROFILE: "pinned on profile",
       NO_COMMENTS_YET: "no comments yet", ONLY_WITH_POSSESSIVE: "matches only with a possessive",
     });
-    expect([afKarma, curated, bestOf, linkpost, review, deletedPlaceholder, replyToDebateTurn, newestListed, withoutPossessive, forumCount, looseCount]
+    expect([afKarma, curated, coauthorOf, primaryWith, bestOf, linkpost, review, deletedPlaceholder, replyToDebateTurn, newestListed, withoutPossessive, forumCount, looseCount]
       .every((f) => typeof f === "function")).toBe(true);
   });
   it("L6 the moderator-comment label is the one constant FLAG.MODERATOR", () => {
@@ -92,13 +109,15 @@ describe("flags (¶3.8.2, exact text)", () => {
   it("builds the parameterized flags", () => {
     expect(FLAG.afKarma(1234)).toBe("AF karma 1,234");
     expect(FLAG.curated("2022-06-07")).toBe("curated 2022-06-07");
+    expect(FLAG.coauthorOf("\"A\" (user_slug a)")).toBe("coauthor; primary \"A\" (user_slug a)");
+    expect(FLAG.primaryWith("\"B\" (user_slug b) +1")).toBe("primary; coauthors \"B\" (user_slug b) +1");
     // #186 #191: the rank runs over the whole year's winners, all categories together (reviewWinnerCreation; "Ranked #N in <year>").
     expect(FLAG.bestOf(2022, "ai safety", 1)).toBe("Best of LessWrong 2022 (ai safety, #1 of the year)");
     expect(FLAG.linkpost("https://example.com/paper")).toBe("linkpost → https://example.com/paper");
     expect(FLAG.review("2022")).toBe("review (2022)");
     expect(FLAG.deletedPlaceholder("spam\nreally")).toBe("comment placeholder (reason: spam really)");
     expect(FLAG.deletedPlaceholder(null)).toBe("comment placeholder");
-    expect(FLAG.replyToDebateTurn("Thomas Kwa")).toBe('reply to a debate turn by "Thomas Kwa"');
+    expect(FLAG.replyToDebateTurn('"Thomas Kwa" (user_slug thomas-kwa)')).toBe('reply to a debate turn by "Thomas Kwa" (user_slug thomas-kwa)');
     expect(FLAG.replyToUnnamedDebateTurn("account not publicly visible")).toBe("reply to a debate turn (account not publicly visible)");
     expect(FLAG.newestListed("2022-07-01")).toBe("newest listed comment 2022-07-01");
     expect(FLAG.withoutPossessive("Newcomb problem")).toBe('matches without the possessive ("Newcomb problem")');
@@ -135,25 +154,25 @@ describe("footers (¶3.6: exactly one of four forms)", () => {
     expect(footerText({ kind: "more", tool: "list_posts", cursor: C, next: "items 11–20" }))
       .toBe('More available: call list_posts with cursor "c_AAECAwQFBgcICQoLDA0ODw" (next: items 11–20).');
     expect(footerText({ kind: "reachable", reason: END_DEPTH }))
-      .toBe("End of reachable results: this server reads up to about the 2,000th result in this order.");
+      .toBe("End of reachable results: this server reads to about the 2,000th result in this order.");
     expect(footerText({ kind: "stopped", why: "request cap", tool: "get_history", cursor: C }))
       .toBe('Stopped early (request cap); call get_history with cursor "c_AAECAwQFBgcICQoLDA0ODw" to continue.');
   });
   it("Q15 drift appends the C-DRIFT sentence to the cursor forms", () => {
     expect(footerText({ kind: "more", tool: "list_posts", cursor: C, next: "items 11–20", drift: true }))
-      .toBe('More available: call list_posts with cursor "c_AAECAwQFBgcICQoLDA0ODw" (next: items 11–20). Rankings can shift between pages as votes arrive.');
+      .toBe('More available: call list_posts with cursor "c_AAECAwQFBgcICQoLDA0ODw" (next: items 11–20). Order can shift between pages as votes arrive.');
     expect(footerText({ kind: "stopped", why: "time limit", tool: "get_feed", cursor: C, drift: true }))
-      .toBe('Stopped early (time limit); call get_feed with cursor "c_AAECAwQFBgcICQoLDA0ODw" to continue. Rankings can shift between pages as votes arrive.');
+      .toBe('Stopped early (time limit); call get_feed with cursor "c_AAECAwQFBgcICQoLDA0ODw" to continue. Order can shift between pages as votes arrive.');
   });
   it("¶3.6 the C-DEPTH end line is the bare forum-limit sentence plus the printing tool's hint, when it has one", () => {
     expect(endDepth()).toBe(END_DEPTH);
-    expect(END_DEPTH).toBe("this server reads up to about the 2,000th result in this order");
+    expect(END_DEPTH).toBe("this server reads to about the 2,000th result in this order");
     expect(footerText({ kind: "reachable", reason: endDepth(DEPTH_HINT.dates) }))
-      .toBe("End of reachable results: this server reads up to about the 2,000th result in this order; narrow with date_from/date_to, or use sort new or old.");
-    expect(endDepth(DEPTH_HINT.datesOnly)).toBe("this server reads up to about the 2,000th result in this order; narrow with date_from/date_to");
-    expect(endDepth(DEPTH_HINT.afOnly)).toBe("this server reads up to about the 2,000th result in this order; use af_only to shorten the list");
+      .toBe("End of reachable results: this server reads to about the 2,000th result in this order; narrow with date_from/date_to, or use sort new or old.");
+    expect(endDepth(DEPTH_HINT.datesOnly)).toBe("this server reads to about the 2,000th result in this order; narrow with date_from/date_to");
+    expect(endDepth(DEPTH_HINT.afOnly)).toBe("this server reads to about the 2,000th result in this order; use af_only to shorten the list");
     // the description caveat stays the one sentence (C6: the descriptions quote it)
-    expect(CAVEAT["C-DEPTH"]).toBe("This server reads up to about the 2,000th result in this order.");
+    expect(CAVEAT["C-DEPTH"]).toBe("This server reads to about the 2,000th result in this order.");
   });
   it("has the canonical end reasons", () => {
     expect(footerText({ kind: "reachable", reason: END_DEPTH_GUARD })).toBe(
@@ -219,10 +238,11 @@ describe("rules the exact strings leave open", () => {
     expect(FLAG.linkpost(long)).toBe(`linkpost → ${oneLine(long, CONFIG.render.caps.title)}`);
     expect(Array.from(FLAG.linkpost(long).slice("linkpost → ".length))).toHaveLength(CONFIG.render.caps.title);
   });
-  it("replyToDebateTurn puts the name on one line cut to 60 characters", () => {
-    expect(FLAG.replyToDebateTurn("Thomas\nKwa")).toBe('reply to a debate turn by "Thomas Kwa"');
-    expect(FLAG.replyToDebateTurn("n".repeat(100))).toBe(`reply to a debate turn by "${"n".repeat(59)}…"`);
-    expect(FLAG.replyToDebateTurn('Thomas "TK" Kwa')).toBe('reply to a debate turn by "Thomas \\"TK\\" Kwa"');
+  it("replyToDebateTurn takes the person's full form, whose name is on one line cut to 60 characters", () => {
+    const turn = (name: string) => FLAG.replyToDebateTurn(personText({ kind: "user", id: "u1", slug: "tk", name }));
+    expect(turn("Thomas\nKwa")).toBe('reply to a debate turn by "Thomas Kwa" (user_slug tk)');
+    expect(turn("n".repeat(100))).toBe(`reply to a debate turn by "${"n".repeat(59)}…" (user_slug tk)`);
+    expect(turn('Thomas "TK" Kwa')).toBe('reply to a debate turn by "Thomas \\"TK\\" Kwa" (user_slug tk)');
   });
   it("matchLine cuts the needle to 200 characters, also in the empty-result match template", () => {
     expect(matchLine(1, 2, "comments", "z".repeat(250))).toBe(`1 of 2 comments contain "${"z".repeat(199)}…".`);
@@ -250,6 +270,6 @@ describe("rules the exact strings leave open", () => {
   it("the caveat and flag tables cannot be changed at run time", () => {
     expect(() => { (CAVEAT as Record<string, string>)["C-DRIFT"] = "changed"; }).toThrow(TypeError);
     expect(() => { (FLAG as Record<string, unknown>).MODERATOR = "changed"; }).toThrow(TypeError);
-    expect(CAVEAT["C-DRIFT"]).toBe("Rankings can shift between pages as votes arrive.");
+    expect(CAVEAT["C-DRIFT"]).toBe("Order can shift between pages as votes arrive.");
   });
 });

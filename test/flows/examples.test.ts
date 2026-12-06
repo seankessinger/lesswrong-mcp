@@ -68,7 +68,9 @@ describe("¶5b the example requests, end to end (example 4, one first_use call, 
     expect(b.text).toContain("Counted: 731 publicly visible comments (17 of them placeholders) in 158 threads, 214 people (site counter ~717)");
     expect(b.text).toContain("Disagreement signals:");
     expect(b.text).toContain('back-and-forth: "paulfchristiano" (user_slug paulfchristiano) and "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky), 6 comments in T1');
-    expect(b.text).toContain('## T1 · root by "paulfchristiano" (user_slug paulfchristiano) · comment_id HRDoDnHv8bvoW7oPZ · karma 299 · AF karma 87 · 18 comments · 7 people · contested 6 · newest 2022-06-20');
+    // The thread header leaves the root's author, id and karma to the root's own line right below it (spec §5).
+    expect(b.text).toContain('## T1 · 18 comments · 7 people · contested 6 · newest 2022-06-20\n▶ T1 · "paulfchristiano" (user_slug paulfchristiano) · ');
+    expect(b.text).toMatch(/^▶ T1 · "paulfchristiano" \(user_slug paulfchristiano\) · .* · karma 299 \(.* · AF karma 87 · .*comment_id HRDoDnHv8bvoW7oPZ$/m);
     expect(b.used).toBe(2);
     expect(gqlTexts(f.h.forum).at(-1)).toContain("commentIds");
     expectClean(f.h);

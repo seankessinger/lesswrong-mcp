@@ -30,8 +30,8 @@ import {
 } from "../paging/pager";
 import { FORUM_TEXT, P } from "../params/vocabulary";
 import { renderPage } from "../render/layout";
-import { DEPTH_HINT, emptyText, fmtInt, partialLine } from "../render/messages";
-import { commentRefText, counted, personText, postLine, postRefText, seqRefText, tagRefText, wikiEditPageText } from "../render/records";
+import { DEPTH_HINT, emptyText, fmtInt, partialLine, postLinksLine } from "../render/messages";
+import { commentRefText, compactPostLine, counted, personText, postRefText, seqRefText, tagRefText, wikiEditPageText } from "../render/records";
 import { oneLine } from "../text/sanitize";
 import type {
   AliasResults, CallContext, CollectionSlug, Consumed, CursorEntry, CursorState, Footer, PageItem, PageSpec, ParsedRef, RawCommentRef,
@@ -57,7 +57,7 @@ type ListState = Extract<StreamState, { kind: "list" }>;
 const TITLE = "What links to this post, and what does it link to?";
 /** The tool description, verbatim. */
 const DESCRIPTION_QUOTE =
-  "Links between posts and wiki pages. post=…: incoming = posts whose current text links to this post, as the forum's link index records them (only links in post bodies count, not comments, wiki pages, sequences or profiles; the forum leaves out linking posts with zero or negative karma; links via a comment link or an old #anchor can be missing; the list reflects each linking post's text as of its last edit, so a linking post's date is not the date the link was added); outgoing = every link in this post's current text, with forum links resolved to titles or names (each post and comment with its id and AF status) and external links grouped by site. tag=…: incoming = the wiki pages the forum's link index records as linking here, often only some of them (the forum keeps no list of posts linking to a tag; links to a lens are not recorded, so a lens slug gives its page's list); outgoing = the links in the wiki text (for a lens slug, in that lens's text). direction: both (default), incoming, outgoing. sort (incoming posts only): top (karma; default), new, old; new and old rank at most 2,000 linking posts; wiki-page backlinks come newest page first, then the lens pages that link here, and take no sort. For sort top, this server reads up to about the 2,000th result in this order, and rankings can shift between pages as votes arrive. af_only keeps AF posts and comments among the links; links to wiki pages, people, sequences, collections and external sites are kept whatever their AF status; with tag and direction incoming it is refused. limit counts incoming items; outgoing links are listed in order of first appearance and continue with the cursor.";
+  "Links between posts and wiki pages. post=...: incoming = posts whose current text links here, from the forum's link index (only links in post bodies count; the forum leaves out linking posts with zero or negative karma; links via a comment link or an old #anchor can be missing; a linking post's date is not when the link was added); outgoing = every link in this post's current text, forum links resolved to titles or names. tag=...: incoming = the wiki pages the link index records as linking here, often only some (the forum keeps no list of posts linking to a tag); outgoing = the links in the wiki text (a lens slug: the lens's). sort: top (karma), new, old. af_only keeps AF posts and comments among the links. limit counts incoming items; outgoing links, in order of first appearance, continue with the cursor.";
 
 const SUBJECT_TASK = "reading the post";
 const INCOMING_TASK = "listing the links to this page";
@@ -205,8 +205,11 @@ async function tagSubject(input: string, ctx: CallContext, svc: Services): Promi
 
 /** One incoming list's page, whatever its kind: the printed items, the rows they came from and the state that continues after them. */
 interface Incoming {
-  /** The printed items; `at` is the item's place among the page's rows (a hydrate can drop rows). */
-  items(hydrated: ReadonlyMap<string, RawPostCard>): { text: string; at: number }[];
+  /**
+   * The printed items; `at` is the item's place among the page's rows (a hydrate can drop rows); `post` marks a compact post
+   * record (spec §1).
+   */
+  items(hydrated: ReadonlyMap<string, RawPostCard>): InItem[];
   /** The posts of a `new` or `old` page, to hydrate with the outgoing links' request; none for the other lists. */
   hydrate: string[];
   /** The rows on the page, and how many rows the list holds when it is known. */
@@ -233,6 +236,15 @@ interface Incoming {
   stopped?: StopReason;
 }
 
+/** An incoming item: see `Incoming.items`. */
+interface InItem { text: string; at: number; post?: true }
+
+/** A linking post as a compact record. */
+const postItem = (card: RawPostCard, at: number): InItem => {
+  const rec = toPostRecord(card);
+  return { text: compactPostLine(rec), at, post: true };
+};
+
 const POSTS_HEADING = (shown: number): string =>
   `Incoming (${fmtInt(shown)} shown; the forum's link index: linking posts with positive karma, as of each one's last edit; it can miss a link made through a comment's link or an old #anchor)`;
 
@@ -256,9 +268,8 @@ async function incomingTop(subject: Subject, ask: Ask, start: StreamState | unde
   };
   // Events stay, flagged; a post is listed when it is public, listed and not a quick-takes container.
   const c = await collect(source, start, ask.limit, (row) => postListable(row) && (!ask.afOnly || row.af), ctx, { unit: "posts", keepOn: isForumFailure });
-  const lines = c.items.map((card) => postLine(toPostRecord(card)));
   return {
-    items: () => lines.map((text, at) => ({ text, at })),
+    items: () => c.items.map(postItem),
     hydrate: [],
     rows: c.items.length,
     checked: c.checked,
@@ -314,7 +325,7 @@ async function incomingScan(subject: Subject, ask: Ask, start: StreamState | und
     items: (hydrated) => page.items.flatMap((row, at) => {
       const card = hydrated.get(row._id);
       // The hydrate is by id, so every row is checked again.
-      return card !== undefined && postListable(card) && (!ask.afOnly || card.af) ? [{ text: postLine(toPostRecord(card)), at }] : [];
+      return card !== undefined && postListable(card) && (!ask.afOnly || card.af) ? [postItem(card, at)] : [];
     }),
     hydrate: page.items.map(idOf),
     rows: page.items.length,
@@ -822,7 +833,9 @@ function requestEcho(x: PageInput): string[] {
   return [
     `${echoOf(subject.param, subject.resolved, { opens: "lens" })}${pagesIncoming ? ` ${INCOMING_ARE_PAGES}` : ""}`,
     setting(echo, "direction", ask.direction),
-    ...(subject.param === "post" && (ask.direction !== "outgoing" || echo.given.has("sort")) ? [setting(echo, "sort", ask.sort)] : []),
+    // Sort orders incoming posts only: given with outgoing links alone it is echoed as not applied (as get_history's unused sort).
+    ...(subject.param === "post" && ask.direction !== "outgoing" ? [setting(echo, "sort", ask.sort)] : []),
+    ...(subject.param === "post" && ask.direction === "outgoing" && echo.given.has("sort") ? [`sort ${ask.sort} (not applied to outgoing links)`] : []),
     ...(ask.afOnly || echo.given.has("af_only") ? [setting(echo, "af_only", ask.afOnly)] : []),
     ...(ask.afOnly && ask.direction !== "incoming" ? [AF_ECHO] : []),
     setting(echo, "limit", ask.limit),
@@ -842,6 +855,8 @@ async function linksPage(x: PageInput, maxTokens: number, ctx: CallContext, svc:
   const stopped = incoming?.stopped ?? outgoing.stopped;
 
   const inItems = incoming?.items(outgoing.hydrated) ?? [];
+  // The incoming items as printed, every name in full (spec §4): an incoming item is never resumed inside its text.
+  const inTexts: PageItem[] = inItems.map((item) => ({ text: item.text }));
   // Where the outgoing part resumes: the stored place, moved past a block the edited text no longer reaches (as get_post's).
   const outStart = outgoing.outcome === "shown" ? sliceStart(outgoing.blocks.map((text) => ({ text })), start.outgoing.state).start : start.outgoing.state;
   const outItems = outgoing.outcome === "shown" ? outgoingItems(outgoing.blocks, outStart) : [];
@@ -884,13 +899,14 @@ async function linksPage(x: PageInput, maxTokens: number, ctx: CallContext, svc:
     // A page whose items are only the outgoing head line names no range: it gets no position line.
     const ranged = k > 0 || outLinks;
     const outShown = k > 0 ? outItems.map(({ text }) => ({ text })) : outItems;
-    const items: PageItem[] = [...inItems.slice(0, k).map((item) => ({ text: item.text })), ...(withOut ? outShown : [])];
+    const items: PageItem[] = [...inTexts.slice(0, k), ...(withOut ? outShown : [])];
     return {
       tool: "get_links", subject: subject.label, request: requestEcho(x), ...(items.length > 0 && ranged && { position }), oneItem: wholeResult, notes,
       head: [
         ...outgoing.partials, ...(incoming?.partials ?? []),
         // A failed refill's line only on a page that shows every incoming item read; one cut before then continues after its last item.
         ...(incoming?.refillFailed !== undefined && k === inItems.length ? [incoming.refillFailed] : []),
+        ...(inItems.slice(0, k).some((item) => item.post === true) ? [postLinksLine()] : []),
         ...(k > 0 && incoming !== undefined ? [incoming.heading(k)] : empty),
       ],
       items,

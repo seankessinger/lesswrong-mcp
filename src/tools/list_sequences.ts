@@ -39,7 +39,7 @@ type ListState = Extract<StreamState, { kind: "list" }>;
 const TITLE = "What sequences exist, by X, or curated?";
 /** The tool description, verbatim. */
 const DESCRIPTION_QUOTE =
-  "List sequences: every sequence in the site's sequence lists (default; hidden ones open by id with get_sequence and are not listed), a person's (user=…), or the curated ones (curated_only=true; with user, that person's curated ones). limit counts sequences. \"Curated\" means the site gave the sequence a curated rank; the site's curated and community pages show only those with a cover image, while this list includes all. A person's list is the one their profile page shows. sort: site_order (default: newest first for all sequences; the curated rank, higher first, for curated ones, where ties are common; the person's chosen profile order for a person's, also when curated_only is added), new, old (creation date). af_only keeps AF sequences. Each item: ids, title, author, number of posts (~, site counter), created date, AF status and a description excerpt. Open one with get_sequence.";
+  "List sequences: all in the site's sequence lists (default; hidden ones open by id with get_sequence), a person's (user=..., as their profile shows), or curated ones (curated_only=true: given a curated rank by the site). limit counts sequences. sort: site_order (default: newest first for all; curated rank, higher first, for curated ones, ties common; the person's chosen order for a person's, also with curated_only), new, old (creation date). af_only keeps AF sequences. Open one with get_sequence.";
 
 const SET_TASK = "listing the sequences";
 const HYDRATE_TASK = "reading the sequences shown";

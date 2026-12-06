@@ -1,0 +1,194 @@
+{
+  "toolsList": [
+    {
+      "name": "find",
+      "description": 809,
+      "schema": 211
+    },
+    {
+      "name": "search",
+      "description": 1252,
+      "schema": 320
+    },
+    {
+      "name": "get_post",
+      "description": 722,
+      "schema": 137
+    },
+    {
+      "name": "get_comments",
+      "description": 1096,
+      "schema": 214
+    },
+    {
+      "name": "list_posts",
+      "description": 867,
+      "schema": 291
+    },
+    {
+      "name": "list_comments",
+      "description": 600,
+      "schema": 208
+    },
+    {
+      "name": "get_user",
+      "description": 434,
+      "schema": 120
+    },
+    {
+      "name": "get_tag",
+      "description": 637,
+      "schema": 181
+    },
+    {
+      "name": "get_sequence",
+      "description": 690,
+      "schema": 139
+    },
+    {
+      "name": "list_sequences",
+      "description": 357,
+      "schema": 156
+    },
+    {
+      "name": "get_history",
+      "description": 768,
+      "schema": 238
+    },
+    {
+      "name": "first_use",
+      "description": 809,
+      "schema": 155
+    },
+    {
+      "name": "get_links",
+      "description": 582,
+      "schema": 177
+    },
+    {
+      "name": "get_reactions",
+      "description": 402,
+      "schema": 114
+    },
+    {
+      "name": "get_feed",
+      "description": 982,
+      "schema": 215
+    },
+    {
+      "name": "list_tags",
+      "description": 298,
+      "schema": 100
+    }
+  ],
+  "replies": [
+    {
+      "name": "list_posts ten authors",
+      "tokens": 410
+    },
+    {
+      "name": "list_posts ten posts",
+      "tokens": 2400
+    },
+    {
+      "name": "get_sequence shared coauthors",
+      "tokens": 1169
+    },
+    {
+      "name": "find five titles best match",
+      "tokens": 7479
+    },
+    {
+      "name": "get_post long header section",
+      "tokens": 714
+    },
+    {
+      "name": "get_feed recent_discussion same post",
+      "tokens": 494
+    },
+    {
+      "name": "get_history two-word edit",
+      "tokens": 1141
+    },
+    {
+      "name": "get_comments many signals 5000",
+      "tokens": 3738
+    },
+    {
+      "name": "get_comments many signals 5000 (page 2)",
+      "tokens": 2392
+    },
+    {
+      "name": "search user filter many hits",
+      "tokens": 1351
+    },
+    {
+      "name": "list_comments user filter",
+      "tokens": 720
+    },
+    {
+      "name": "find example 2",
+      "tokens": 612
+    },
+    {
+      "name": "get_post body",
+      "tokens": 574
+    },
+    {
+      "name": "get_post long",
+      "tokens": 1680
+    },
+    {
+      "name": "get_post long (page 2)",
+      "tokens": 1677
+    },
+    {
+      "name": "get_comments top",
+      "tokens": 864
+    },
+    {
+      "name": "get_tag example 6",
+      "tokens": 2088
+    },
+    {
+      "name": "get_user example 5",
+      "tokens": 2034
+    },
+    {
+      "name": "get_history Lean4 versions",
+      "tokens": 637
+    },
+    {
+      "name": "get_feed recent_discussion",
+      "tokens": 548
+    },
+    {
+      "name": "get_feed recent_discussion (page 2)",
+      "tokens": 266
+    },
+    {
+      "name": "search phrases",
+      "tokens": 390
+    },
+    {
+      "name": "search phrases (page 2)",
+      "tokens": 352
+    },
+    {
+      "name": "get_links post both",
+      "tokens": 1658
+    },
+    {
+      "name": "get_links post both (page 2)",
+      "tokens": 1283
+    },
+    {
+      "name": "get_reactions continuation",
+      "tokens": 1674
+    },
+    {
+      "name": "get_reactions continuation (page 2)",
+      "tokens": 1634
+    }
+  ]
+}

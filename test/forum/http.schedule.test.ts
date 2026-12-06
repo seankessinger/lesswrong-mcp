@@ -6,7 +6,7 @@ import { caught } from "../support/errors";
 import { httpRig, jsonResponse, req } from "../support/httpStub";
 
 const UA =
-  "lesswrong-mcp/1.0.0 (read-only research extension for Claude Desktop; single user; one request at a time)";
+  "lesswrong-mcp/1.1.0 (read-only research extension for Claude Desktop; single user; one request at a time)";
 const OK = () => jsonResponse({ data: { a: 1 } });
 const limited = (until: string, status = 429) =>
   `The forum is ${status === 503 ? "unavailable or limiting requests" : "limiting requests"} (HTTP ${status}). This server sends nothing to it until ${until}; try again after that.`;

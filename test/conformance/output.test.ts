@@ -11,7 +11,7 @@ const C = "c_AAECAwQFBgcICQoLDA0ODw";
 const ok = [
   "get_reactions — comment reactsCmnt0000001",
   'Request: comment → comment_id reactsCmnt0000001 (AF) by "paulfchristiano" (user_slug paulfchristiano) on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)',
-  "Notes: Reactor and liker names are as of the item's last vote.",
+  "Notes: Reactor and liker names: as of the item's last vote.",
   '▶ "paulfchristiano" (user_slug paulfchristiano) · 2022-06-20 09:00Z · karma 299 (120 votes) · AF karma 87 · comment_id reactsCmnt0000001',
   '  on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)',
   "> a quoted body that says End of results. and post_id XYZ and foo_id 1",
@@ -71,10 +71,10 @@ describe("shapeViolations (¶9.3)", () => {
     for (const footer of [
       "End of results.",
       `More available: call get_reactions with cursor "${C}" (next: reactions from 40 %).`,
-      `More available: call get_reactions with cursor "${C}" (next: items 11–20). Rankings can shift between pages as votes arrive.`,
-      "End of reachable results: this server reads up to about the 2,000th result in this order.",
+      `More available: call get_reactions with cursor "${C}" (next: items 11–20). Order can shift between pages as votes arrive.`,
+      "End of reachable results: this server reads to about the 2,000th result in this order.",
       `Stopped early (time limit); call get_reactions with cursor "${C}" to continue.`,
-      `Stopped early (request cap); call get_reactions with cursor "${C}" to continue. Rankings can shift between pages as votes arrive.`,
+      `Stopped early (request cap); call get_reactions with cursor "${C}" to continue. Order can shift between pages as votes arrive.`,
     ]) expect(ends(footer), footer).toEqual([]);
     expect(ends(`More available: call get_post with cursor "${C}" (next: text from 5 %).`)).toEqual(["footer: names get_post instead of get_reactions"]);
     expect(ends(`Stopped early (time limit); call get_post with cursor "${C}" to continue.`)).toEqual(["footer: names get_post instead of get_reactions"]);
@@ -100,6 +100,14 @@ describe("shapeViolations (¶9.3)", () => {
     expect(withLine("best answer: comment_id bestAnswer000001 (karma 3)")).toEqual(["ref: comment_id bestAnswer000001 reference without AF or LW only"]);
     expect(withLine("links: (post_id PostOne00000001, LW only) (post_id PostTwo00000002) (post_id PostThree0000003, AF)"))
       .toEqual(["ref: post_id PostTwo00000002 reference without AF or LW only"]);
+  });
+  it("ref: a ` · post_id X · ` or ` · sequence_id X · ` reference outside parentheses carries AF or LW only on its line", () => {
+    const withLine = (line: string) => shapeViolations("get_reactions", reply([...okBody, line]), false, afIds);
+    expect(withLine('• "T" — "A" · post_id PostOne00000001 · 2022-06-19 · karma 3 · AF karma 2')).toEqual([]);
+    expect(withLine('  3. "T" · post_id PostOne00000001 · "A" · 2022-06-19 · LW only')).toEqual([]);
+    expect(withLine('  3. "T" · sequence_id SeqOne000000001 · AF')).toEqual([]);
+    expect(withLine('  3. "T" · post_id PostOne00000001 · "A" · 2022-06-19')).toEqual(["ref: post_id PostOne00000001 reference without AF or LW only"]);
+    expect(withLine('  3. "T" · sequence_id SeqOne000000001 · 2022-06-19')).toEqual(["ref: sequence_id SeqOne000000001 reference without AF or LW only"]);
   });
   it("ref (¶3.5, ¶3.8.1): a parent named in `reply to …` carries AF or LW only; the status-free deleted form and a quoted title are left alone", () => {
     const withLine = (line: string) => shapeViolations("get_reactions", reply([...okBody, line]), false, afIds);
@@ -143,6 +151,12 @@ describe("shapeViolations (¶9.3)", () => {
     // A reply-map line has no `· karma` after its id (its facts are in the parenthesis), and a quoted title forges nothing.
     expect(withLine('  ★ comment_id reactsCmnt0000001 (T1 · 2022-06-19 · AF karma 87 · "Paul\'s root comment."):')).toEqual([]);
     expect(withLine('  on "comment_id reactsCmnt0000001 · karma 5" (post_id P1, AF)')).toEqual([]);
+    // A thread header with its root right below it (spec §5) drops the root's author, id, karma and AF mark: the root's own line
+    // carries them, so the header is exempt and the root line is checked.
+    const rootBelow = (mid: string) => shapeViolations("get_reactions", reply([...okBody, "## T1 · 18 comments · 7 people · newest 2022-07-01",
+      `▶ T1 · "Ann" (user_slug ann) · 2022-06-19 16:02Z · karma 299 (120 votes)${mid} · comment_id reactsCmnt0000001`]), false, afIds);
+    expect(rootBelow(" · AF karma 87")).toEqual([]);
+    expect(rootBelow("")).toEqual(missing);
   });
   it("item: a block is its first line and the indented lines after it; only a label outside quotes counts; the first 60 characters are named", () => {
     const frame = (...items: string[]) => shapeViolations("find", ["find — 2 items", "Request: items 1–2", ...items, "End of results."].join("\n"), false);
@@ -151,6 +165,10 @@ describe("shapeViolations (¶9.3)", () => {
     expect(frame('• "A post (post_id uMQ3cqWDPHhjtiesc)"')).toEqual(['item: no id label in "• "A post (post_id uMQ3cqWDPHhjtiesc)""']);
     expect(frame('• "A post"', "Note: post_id uMQ3cqWDPHhjtiesc")).toEqual(['item: no id label in "• "A post""']);
     expect(frame('## T2 · root by "Bob"')).toEqual(['item: no id label in "## T2 · root by "Bob""']);
+    // A thread header whose root line follows it (spec §5) has no id of its own: it and that line are one item.
+    expect(frame("## T1 · 3 comments · 2 people · newest 2022-06-21", '▶ T1 · "Ann" (user_slug ann) · comment_id rootAnn0000000001')).toEqual([]);
+    expect(frame("## T1 · 3 comments · 2 people · newest 2022-06-21")).toEqual(['item: no id label in "## T1 · 3 comments · 2 people · newest 2022-06-21"']);
+    expect(frame("## T1 · 3 comments · 2 people · newest 2022-06-21", '• "A post"')).toEqual(['item: no id label in "## T1 · 3 comments · 2 people · newest 2022-06-21"', 'item: no id label in "• "A post""']);
     const long = `▶ T1 · "${"x".repeat(80)}"`;
     expect(frame(long)).toEqual([`item: no id label in "${long.slice(0, 60)}"`]);
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allListed, labelRevisions, originalOf, toRevisionRecord } from "../../src/domain/revisions";
+import { allListed, diffHunks, labelRevisions, originalOf, toRevisionRecord, wordDiff } from "../../src/domain/revisions";
 import type { RawRevRow, RevisionDoc } from "../../src/types";
 import { SAMPLE_PERSON, rawRevRow, rawTagRef, rawUserRef } from "../support/builders";
 
@@ -259,5 +259,119 @@ describe("allListed (¶3.6 fullness test)", () => {
     expect(allListed({ rows: 1000, limit: 1000, totalCount: 1000 })).toBe(false);
     expect(allListed({ rows: 40, limit: 1000, totalCount: null })).toBe(true);
     expect(allListed({ rows: 1000, limit: 1000, totalCount: null })).toBe(false);
+  });
+});
+
+// ---------------- diff hunks (spec §8) ----------------
+
+const count = (s: string, mark: string): number => s.split(mark).length - 1;
+/** `{+`/`+}` and `[-`/`-]` occur as often as each other. */
+const balanced = (s: string): boolean => count(s, "{+") === count(s, "+}") && count(s, "[-") === count(s, "-]");
+const wordsIn = (s: string): number => s.split(/\s+/u).filter(Boolean).length;
+const filler = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `w${from + i}`).join(" ");
+
+describe("diffHunks: each change as the sentences it touches, up to 60 words", () => {
+  it("an abbreviation's period does not end the sentence, so the hunk starts at the sentence's real start", () => {
+    const hunk = (a: string, b: string): string[] => diffHunks(wordDiff(a, b), 60).map((h) => h.text);
+    expect(hunk("Mr. Smith went. Dr. Who came.", "Mr. Smith left. Dr. Who came.")).toEqual(["Mr. Smith [-went.-] {+left.+}"]);
+    expect(hunk("Before. One (e.g. this) changes now.", "Before. One (e.g. this) changed now."))
+      .toEqual(["One (e.g. this) [-changes-] {+changed+} now."]);
+    expect(hunk("Before. The U.S. and J. Doe agree here.", "Before. The U.S. and J. Doe agreed here."))
+      .toEqual(["The U.S. and J. Doe [-agree-] {+agreed+} here."]);
+  });
+
+  it("a two-word edit in a long paragraph is one hunk: the whole changed sentence, both marks, no other sentence", () => {
+    const sentences = Array.from({ length: 30 }, (_, i) => `Sentence ${i} says ${filler(8, i * 10)}.`);
+    const edited = sentences.map((s, i) => (i === 14 ? s.replace("w140 w141", "harbor ladder") : s));
+    const a = `Intro.\n\n${sentences.join(" ")}`;
+    const b = `Intro.\n\n${edited.join(" ")}`;
+    const hunks = diffHunks(wordDiff(a, b), 60);
+    expect(hunks).toEqual([{
+      section: null, paragraph: 2, after: false,
+      text: "Sentence 14 says [-w140 w141-] {+harbor ladder+} w142 w143 w144 w145 w146 w147.",
+    }]);
+    expect(wordsIn(hunks[0]!.text)).toBeLessThanOrEqual(60);
+  });
+
+  it("a change inside a 200-word sentence is a word window around it, cut on both sides with …, its marks balanced", () => {
+    const a = `${filler(200)}.`;
+    const b = `${filler(100)} inserted words ${filler(100, 100)}.`;
+    const [hunk, ...rest] = diffHunks(wordDiff(a, b), 60);
+    expect(rest).toHaveLength(0);
+    expect(hunk!.text.startsWith("… ")).toBe(true);
+    expect(hunk!.text.endsWith(" …")).toBe(true);
+    expect(hunk!.text).toContain("{+inserted words+}");
+    expect(balanced(hunk!.text)).toBe(true);
+    // 60 words of the diff, plus the two … marks
+    expect(wordsIn(hunk!.text)).toBe(62);
+    // A second change 50 words on: the two windows overlap, so they are one hunk (tokens 71–182 of the diff's 203: w71 to w179).
+    const two = diffHunks(wordDiff(a, b.replace("w150", "changed")), 60);
+    expect(two).toHaveLength(1);
+    expect(two[0]!.text).toMatch(/^… w71 .*\{\+inserted words\+\}.*\[-w150-\] \{\+changed\+\}.* w179 …$/u);
+  });
+
+  it("a window never cuts a mark open: a change longer than the window is shown whole, cut only around it", () => {
+    const a = `${filler(100)}.`;
+    const b = `${filler(50)} ${filler(80, 500)} ${filler(50, 50)}.`;
+    for (const h of diffHunks(wordDiff(a, b), 60)) expect(balanced(h.text)).toBe(true);
+    const long = diffHunks(wordDiff(`${filler(300)}.`, `${filler(150)} ${filler(5, 900)} ${filler(150, 150)}.`), 20);
+    expect(long).toHaveLength(1);
+    expect(long[0]!.text).toMatch(/^… .*\{\+w900 w901 w902 w903 w904\+\}.* …$/u);
+    expect(balanced(long[0]!.text)).toBe(true);
+  });
+
+  it("windows are cut on diff tokens, never inside a removed or added run: marks stay balanced whatever the window", () => {
+    const a = `${filler(200)}.`;
+    const b = `${filler(200)}`.replace(/w(7\d)\b/gu, "x$1") + ".";   // w70–w79 changed, a run of 20 tokens
+    for (const max of [5, 10, 25, 60]) {
+      for (const h of diffHunks(wordDiff(a, b), max)) expect(balanced(h.text), `${max}: ${h.text}`).toBe(true);
+    }
+  });
+
+  it("changes whose hunks overlap or touch merge; far apart in one paragraph they are separate hunks with the same place", () => {
+    const s = (i: number, w = "word") => `Sentence ${i} has a ${w} here.`;
+    const all = Array.from({ length: 20 }, (_, i) => s(i));
+    const a = all.join(" ");
+    const near = all.map((x, i) => (i === 3 ? s(3, "change") : i === 4 ? s(4, "edit") : x)).join(" ");
+    expect(diffHunks(wordDiff(a, near), 60).map((h) => h.text)).toEqual([
+      "Sentence 3 has a [-word-] {+change+} here. Sentence 4 has a [-word-] {+edit+} here.",
+    ]);
+    const far = all.map((x, i) => (i === 2 ? s(2, "change") : i === 15 ? s(15, "edit") : x)).join(" ");
+    expect(diffHunks(wordDiff(a, far), 60)).toEqual([
+      { section: null, paragraph: 1, after: false, text: "Sentence 2 has a [-word-] {+change+} here." },
+      { section: null, paragraph: 1, after: false, text: "Sentence 15 has a [-word-] {+edit+} here." },
+    ]);
+  });
+
+  it("a sentence ends at . ! or ? (closing quotes, brackets and emphasis after it included) or at a line break", () => {
+    const a = 'He said "Stop!" Then it moved. Was it? *Yes.* The list:\n- one item\n- two item';
+    const b = 'He said "Stop!" Then it ran. Was it? *Yes.* The list:\n- one item\n- two items';
+    expect(diffHunks(wordDiff(a, b), 60).map((h) => h.text)).toEqual(["Then it [-moved.-] {+ran.+}", "- two [-item-] {+items+}"]);
+  });
+
+  it("places: the newer text's paragraph numbers and sections, as match counts them; a paragraph only the older text has is after one", () => {
+    const a = "Intro stays.\n\nOld first.\n\n# Heading\n\nKept here.\n\nGone paragraph.\n\nEnd stays.";
+    const b = "Intro stays.\n\nNew first.\n\n# Heading\n\nKept here.\n\nEnd stays.\n\nAdded at the end.";
+    expect(diffHunks(wordDiff(a, b), 60)).toEqual([
+      { section: null, paragraph: 2, after: false, text: "[-Old-] {+New+} first." },
+      { section: 1, paragraph: 4, after: true, text: "[-Gone paragraph.-]" },
+      { section: 1, paragraph: 6, after: false, text: "{+Added at the end.+}" },
+    ]);
+    expect(diffHunks(wordDiff("Gone first.\n\nStays.", "Stays."), 60)).toEqual([{ section: null, paragraph: 0, after: true, text: "[-Gone first.-]" }]);
+  });
+
+  it("a paragraph under 60 words changed throughout prints whole, as the paragraph diff reads", () => {
+    const a = "Keep.\n\n- one\n- two old\n- three";
+    const b = "Keep.\n\n- one\n- two new\n- three\n- four";
+    expect(diffHunks(wordDiff(a, b), 60).map((h) => h.text)).toEqual(["- two [-old-] {+new+}", "{+- four+}"]);
+    expect(diffHunks(wordDiff("Same.", "Same. And a new sentence."), 60).map((h) => h.text)).toEqual(["{+And a new sentence.+}"]);
+    expect(diffHunks(wordDiff("Same.\n\nText.", "Same.\n\nText."), 60)).toEqual([]);
+  });
+
+  it("in a named dialogue a hunk opens with the label of the turn its change is in, which takes no paragraph number", () => {
+    const a = "**Alice:**\n\nHello there, Bob.\n\n**Bob:**\n\nHi Alice.";
+    const b = "**Alice:**\n\nHello there, Bob.\n\n**Bob:**\n\nHi Alice, how are you?";
+    const hunks = diffHunks(wordDiff(a, b, { labels: [0, 4], turnEnds: [2, 6] }), 60);
+    expect(hunks).toEqual([{ section: null, paragraph: 2, after: false, text: "**Bob:**\n\nHi [-Alice.-] {+Alice, how are you?+}" }]);
   });
 });

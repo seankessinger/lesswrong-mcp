@@ -16,7 +16,9 @@
 // a quarter of the page (its root, `↑ … N more ancestors`, its nearest ancestors), so the comment always reaches the page. With
 // `comment`, the comment chooses the thread: `user` only limits the reply map. A cached comment target its discussion does not
 // list is read again before it is shown alone. A deadline that passes once the forest has arrived ends the page `Stopped early`
-// with the forest cached.
+// with the forest cached. People always print in full (spec §4): every item, the outline, the signals and the reply map name each
+// person with their id. A thread header whose root prints right below it drops what the root's line repeats (spec §5); the header a
+// page repeats when it resumes inside a thread keeps its full form.
 import { z } from "zod";
 import { CONFIG } from "../config";
 import { backAndForths, toCommentRecord } from "../domain/comments";
@@ -63,7 +65,7 @@ const TOOL = "get_comments";
 const TITLE = "What is the discussion, who disagreed, who replied to whom?";
 /** The tool description, verbatim. */
 const DESCRIPTION_QUOTE =
-  "Read a discussion as threads, ready for summarizing: exactly one of post (the whole discussion of a post), comment (the thread containing this comment, which is marked ◆) or tag (a wiki page's discussion). Returns whole threads, rebuilt from every publicly listed comment, ranked by sort: top (the thread's first comment by karma; default; computed here because the forum's own \"top\" order is distorted), af_top (AF threads by their first comment's AF karma, then the rest), new / old (its date), largest (most comments), contested (most disagreement signals: disagree-type reactions, negative or split agreement votes, split karma votes, and two people replying back and forth; ties by size, then karma), active (its most recent comment). Older discussions often have no reactions or agreement votes; the first page then says so (not with comment or match), and if nothing at all signals disagreement it says so (under contested, that threads were ranked by size and karma), which does not show that nobody disagreed. limit counts threads (with match: matching comments). On question posts the answer threads (A1, A1.1, …) come first; replies inside a thread are in time order and labelled T3, T3.1, T3.1.2. Labels change with sort and filters: refer to comments by comment_id. Each comment shows author, date, karma and vote count, agreement, reader reactions, flags (answer, retracted, edited, comment placeholder, review, quick take, moderator comment), its ids, and its AF karma if it is on AF; in an AF post's discussion, comments not on AF are marked \"not on AF\", and in other discussions comments without an AF mark are not on AF. The first page also lists (not with comment or match) the strongest disagreement signals (up to 10 comments, then every back-and-forth) and the comments readers marked as cruxes or as having changed their mind (up to 10 of each; each comment's own reactions and agreement are also shown on it in the threads), and one line for each thread that did not fit, each with its comment_id. user=<person> keeps the threads that person wrote in, marks their comments ★, and lists for each of their comments who replied directly (with ids) and whether the person replied back further down (with ids). match=<text> keeps only the comments containing that text as whole words (case and accents ignored, punctuation read as a space, so \"GPT-4\" also finds \"GPT-4.5\"), each with its thread and parent. af_only keeps the threads that contain at least one AF comment; their non-AF comments stay, labelled \"not on AF\". With comment: user limits the reply map to that thread, match searches only that thread, sort only changes the reported rank, and af_only is refused. Position and ranks count the threads left after user and af_only (Position, with match: the matching comments; with comment: that thread's comments). Threads mark a reply whose parent is not shown \"parent comment not shown\" (\"reply to a debate turn by …\" for the debate's turns). Comments the site shows as placeholders keep their place without author or text. The header gives the number of publicly visible comments in the discussion and, for a post's, the site's own counter, which can differ; with comment it gives that thread's rank instead. The debate turns of old-style debate posts are in get_post.";
+  "Read a discussion as threads, ready for summarizing: exactly one of post, comment (its thread, the comment marked ◆) or tag (a wiki page's discussion). Whole threads, rebuilt from every publicly listed comment, ranked by sort: top (first comment's karma; computed here), af_top (AF threads by first comment's AF karma, then the rest), new / old (its date), largest (most comments), contested (most disagreement signals: disagree reactions, negative or split agreement votes, split karma votes, back-and-forth replies; ties by size, then karma), active (its most recent comment). limit counts threads (with match: matching comments). Answer threads come first on question posts; replies are in time order. user=<person> keeps the threads they wrote in, marks their comments ★, and maps who replied to each and whether they replied back. match=<text> keeps only the comments containing it as whole words (case and accents ignored, punctuation read as a space, so \"GPT-4\" also finds \"GPT-4.5\"), each with its thread and parent. af_only keeps threads with an AF comment. With comment, user and match apply to its thread only. The debate turns of old-style debate posts are in get_post.";
 
 const SUBJECT_TASK = "checking the discussion";
 
@@ -664,7 +666,7 @@ function afOnlyLine(kept: readonly RankedThread[], post: PostHeader | undefined)
 /** A thread item's caller-made flags: an orphan's missing parent, or the debate turn a reply answered. */
 function flagsOf(node: TreeNode): string[] {
   const turn = node.debateReplyTo;
-  if (turn !== undefined) return [turn.kind === "user" ? FLAG.replyToDebateTurn(turn.name) : FLAG.replyToUnnamedDebateTurn(turn.why)];
+  if (turn !== undefined) return [turn.kind === "user" ? FLAG.replyToDebateTurn(personText(turn)) : FLAG.replyToUnnamedDebateTurn(turn.why)];
   // The forum's thread views never return a hidden comment, so a missing parent may be hidden, a debate turn the views drop,
   // another post's comment or a row past a cut list; all the flag can say is that it is not shown.
   return node.orphan ? [FLAG.PARENT_UNREAD] : [];
@@ -721,8 +723,8 @@ function upLines(s: Slot, labels: ReadonlyMap<string, string>, allowance: number
 }
 
 /**
- * Paging: a page that begins inside a thread repeats its header, `(continued)`, and one line per ancestor of its first
- * comment, held to `allowance` tokens.
+ * Paging: a page that begins inside a thread repeats its header (in full: no root line follows it), `(continued)`, and one line
+ * per ancestor of its first comment, held to `allowance` tokens.
  */
 function leadOf(s: Slot, labels: ReadonlyMap<string, string>, postAf: boolean, allowance: number): string {
   return [`${threadHeader(s.rt, postAf)} (continued)`, ...upLines(s, labels, allowance)].join("\n");
@@ -747,7 +749,8 @@ function markerFor(targetId: string | undefined, userId: string | undefined): Ma
  * The page's items: one per comment, in page order, the first of a thread after its header (and, when the thread is read from a
  * comment target on, the chain of that comment's ancestors); a page that begins inside a thread begins with the lead, and a
  * comment cut on the previous page is rebuilt as it was (its `↑` lines with `chain.text`) and resumed at its offset under the lead
- * (with `chain.lead`). The page ends before the first comment whose body was not fetched.
+ * (with `chain.lead`). The page ends before the first comment whose body was not fetched. A thread header whose root prints right
+ * below it drops what the root line repeats (spec §5).
  */
 function itemsOf(v: View, postAf: boolean, marker: Marker, chain: Chain): PageItem[] {
   const items: PageItem[] = [];
@@ -757,7 +760,7 @@ function itemsOf(v: View, postAf: boolean, marker: Marker, chain: Chain): PageIt
     const mark = marker(s.node);
     const block = commentBlock(c, { form: "thread", label: v.labels.get(c.id)!, postAf, extraFlags: flagsOf(s.node), ...(mark !== undefined && { marker: mark }) });
     // A thread's first comment has `↑` lines only when the thread is read from its target (the target comes first, on page 1).
-    const own = s.i === 0 ? [threadHeader(s.rt, postAf), ...upLines(s, v.labels, chain.text), block].join("\n") : block;
+    const own = s.i === 0 ? [threadHeader(s.rt, postAf, { rootBelow: s.node === s.rt.thread.root }), ...upLines(s, v.labels, chain.text), block].join("\n") : block;
     if (x > 0 || !v.inside) {
       items.push({ text: own });
       continue;
@@ -879,11 +882,14 @@ function mapBodyIds(entries: readonly ReplyMapEntry[], at: MapAt, maxTokens: num
 /** Items shown, the cut one included. */
 const shownCount = (c: Consumed): number => c.items + (c.sliceTo === undefined ? 0 : 1);
 
-/** One outline line per ranked thread none of whose comments was printed, in rank order. Pure. */
-function outlineOf(v: View, sort: CommentSort, postAf: boolean): TrailingBlock {
+/**
+ * One outline line per ranked thread none of whose comments was printed, in rank order. Pure.
+ * Its share is `getCommentsSmallPage.outlineShare` below that `max_tokens`, else `shares.outline`.
+ */
+function outlineOf(v: View, sort: CommentSort, postAf: boolean, maxTokens: number): TrailingBlock {
   return {
     title: `Other threads (by ${rankedByDate(sort, v.ranked) ? "date" : sort}):`,
-    share: CONFIG.render.shares.outline,
+    share: maxTokens < CONFIG.render.getCommentsSmallPage.below ? CONFIG.render.getCommentsSmallPage.outlineShare : CONFIG.render.shares.outline,
     lines: (c) => {
       const printed = new Set(v.slots.slice(0, shownCount(c)).map((s) => s.rt.thread.rootId));
       return v.ranked.filter((rt) => !printed.has(rt.thread.rootId)).map((rt) => outlineLine(rt, postAf));
@@ -1004,8 +1010,6 @@ async function discussionPage(input: PageInput, maxTokens: number, ctx: CallCont
   // A post's header fields are known once the forest has been read (`checked.post`, set by the companion).
   const subjectLine = subjectLineOf(checked);
   const notesOf = (forest: Forest, labelled: boolean): string[] => [
-    ...(checked.post !== undefined ? [CAVEAT["C-COUNTER"]] : []),
-    ...(checked.post?.af === true || checked.joinedPost?.af === true || forest.afCount > 0 ? [CAVEAT["C-KARMA"]] : []),
     ...(labelled ? [CAVEAT["C-LABELS"]] : []),
   ];
   const headOf = (forest: Forest, scope: Scope, drift: string | undefined): string[] => {
@@ -1069,9 +1073,8 @@ async function discussionPage(input: PageInput, maxTokens: number, ctx: CallCont
 
   // The capped blocks: the signals (a discussion's first page) and the reply map (with `user`), each resumed where it stopped.
   const sBlock = showSignals ? signalsBlock(forest, scope, first ? 0 : start!.data.signals!, postAf, ask.sort) : undefined;
-  const map = mapAt === undefined || checked.user === undefined
-    ? undefined
-    : mapLines(replyMap(forest, scope.labels, checked.user.id, scope.target?.rootId), mapAt, postAf);
+  const entries = mapAt === undefined || checked.user === undefined ? undefined : replyMap(forest, scope.labels, checked.user.id, scope.target?.rootId);
+  const map = entries === undefined || mapAt === undefined ? undefined : mapLines(entries, mapAt, postAf);
   const mapBlock: CappedBlock | undefined = map === undefined || map.lines.length === 0 || checked.user === undefined
     ? undefined
     : { key: MAP_KEY, title: `Reply map for ${personText(userPerson(checked.user))}:`, lines: map.lines, share: CONFIG.render.shares.replyMap };
@@ -1103,7 +1106,7 @@ async function discussionPage(input: PageInput, maxTokens: number, ctx: CallCont
   const allowance = chainAllowance(maxTokens);
   const pageWith = (s: Scope, rotated: boolean, lead: number): ThreadsBuilt => {
     const v = viewOf(forest, s, ask.limit, start);
-    return threadsPage(frame, v, s, ask, start, postAf, marker, rotated, { text: v.from > 0 ? start?.data.chain ?? allowance : lead, lead });
+    return threadsPage(frame, v, s, ask, start, postAf, marker, rotated, { text: v.from > 0 ? start?.data.chain ?? allowance : lead, lead }, maxTokens);
   };
   let pageScope = scope;
   let rotated = fromTarget;
@@ -1138,7 +1141,7 @@ type ThreadsBuilt = Built & { slots: number; chained: boolean };
  * every cursor of the page keeps. `chain`: the `↑` allowances of the first item; a cursor that resumes inside it keeps `chain.text`.
  */
 function threadsPage(
-  f: Frame, v: View, scope: Scope, ask: Ask, start: Start | undefined, postAf: boolean, marker: Marker, fromTarget: boolean, chain: Chain,
+  f: Frame, v: View, scope: Scope, ask: Ask, start: Start | undefined, postAf: boolean, marker: Marker, fromTarget: boolean, chain: Chain, maxTokens: number,
 ): ThreadsBuilt {
   const items = itemsOf(v, postAf, marker, chain);
   const target = scope.target;
@@ -1201,7 +1204,7 @@ function threadsPage(
     tool: TOOL, subject: f.title, request: f.request, ...(position !== undefined && { position }), oneItem,
     notes: f.notesOf(v.forest, true), head: f.headOf(v.forest, scope, v.drift),
     ...(f.blocks.length > 0 && { blocks: f.blocks }), items,
-    ...(first && target === undefined && { trailing: outlineOf(v, ask.sort, postAf) }),
+    ...(first && target === undefined && { trailing: outlineOf(v, ask.sort, postAf, maxTokens) }),
   };
   const firstSlot = v.slots[0];
   return {
@@ -1280,7 +1283,7 @@ function alonePage(t: Target, page: PageArgs, start: Start | undefined, maxToken
   const item: PageItem = from > 0 ? { text: block, from, header: block.split("\n", 1)[0]! } : { text: block };
   const spec: PageSpec = {
     tool: TOOL, subject: `comment_id ${c.id}${why.flag === undefined ? "" : ` ${why.flag}`}`, request: requestEcho(t, ask, echo),
-    notes: c.af ? [CAVEAT["C-KARMA"]] : [], head, items: kept ? [item] : [],
+    notes: [], head, items: kept ? [item] : [],
   };
   const footerFor = (k: Consumed): Footer => k.sliceTo === undefined ? { kind: "end" } : {
     kind: "more", tool: TOOL, next: `the rest of comment_id ${c.id}`,

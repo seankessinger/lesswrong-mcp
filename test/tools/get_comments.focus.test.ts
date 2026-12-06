@@ -47,7 +47,7 @@ describe("get_comments: comment target, user and match", () => {
   it("◆ the comment's thread only, ranked by sort, which changes only the reported rank", async () => {
     const out = (await H().call("get_comments", { comment: "replyPaul00000001", sort: "old" })).text;
     expect(out).toContain("thread 3 of 3 by old");
-    expect(out).toContain('## T1 · root by "paulfchristiano"');
+    expect(out).toMatch(/^## T1 · .*\n▶ T1 · "paulfchristiano" /m);
     expect(out).toMatch(/◆.*comment_id replyPaul00000001|comment_id replyPaul00000001.*◆/);
     expect(out).not.toContain("rootAnn0000000001");
   });
@@ -172,7 +172,7 @@ describe("get_comments: comment target, user and match", () => {
     for (const i of mapPages) expect(pages[i]).toContain("  ★ comment_id mapRootManyReply1 (T1 · 2025-03-01 · ");
     for (const i of mapPages.slice(0, -1)) expect(pages[i]).toMatch(/\(next: reply map from comment 1\)\.$/);
     // The thread itself follows the map and is shown once (its header repeats only as `(continued)`).
-    expect(pages.flatMap((t) => t.split("\n")).filter((l) => l.startsWith('## T1 · root by "paulfchristiano"') && !l.endsWith(" (continued)"))).toHaveLength(1);
+    expect(pages.flatMap((t) => t.split("\n")).filter((l) => l.startsWith("## T1 · ") && !l.endsWith(" (continued)"))).toHaveLength(1);
     expect(pages.flatMap(replyIds).filter((id) => id === "mapRootManyReply1")).toHaveLength(1);
     expect(pages.at(-1)).toContain("End of results.");
     expectClean(h);
@@ -280,6 +280,24 @@ describe("get_comments: comment target, user and match", () => {
     const head = (await h.call("get_comments", { comment: "debateTurnCmnt001" })).text.split("\n").find((l) => l.startsWith("▶"))!;
     expect(head).toBe('▶ ◆ "A Commenter" (user_slug a-commenter) · 2023-04-02 12:00Z · karma 6 · AF · reacts: crux 1 · debate turn · comment_id debateTurnCmnt001');
     expectClean(h);
+  });
+
+  // A debate turn prints `karma N · AF` with no AF karma (no page shows it): the one karma beside an AF flag is what the note is for.
+  it("C-KARMA: a debate turn shown alone (`karma 6 · AF`, no AF karma) carries the karma note", async () => {
+    const turn = JSON.parse(JSON.stringify(loadFamilies(...FAMS).find((e) => "root" in e.match && e.match.root === "comment" && (e.match as { id?: string }).id === "debateTurnCmnt001")!));
+    Object.assign(turn.result.result, { af: true, afBaseScore: 5 });
+    turn.result.result.post.debate = false;
+    const out = (await H([turn]).call("get_comments", { comment: "debateTurnCmnt001" })).text;
+    expect(out).not.toMatch(/AF karma \d/);
+    expect(out).toContain("karma 6 · AF");
+    expect(out).toContain("karma is LessWrong's");
+  });
+  it("C-KARMA: a lone AF comment shown alone with AF karma N carries the karma note", async () => {
+    const c = JSON.parse(JSON.stringify(loadFamilies(...FAMS).find((e) => "root" in e.match && e.match.root === "comment" && (e.match as { id?: string }).id === "injectionCmnt0001")!));
+    Object.assign(c.result.result, { af: true, afBaseScore: 5 });
+    const out = (await H([c, ...smallAgiRuinForest()]).call("get_comments", { comment: "injectionCmnt0001" })).text;
+    expect(out).toMatch(/AF karma 5/);
+    expect(out).toContain("karma is LessWrong's");
   });
 
   it("#116 a turn cached with every COMMENT_LIST field but its post's debate flag is read again, so the pointer still holds", async () => {

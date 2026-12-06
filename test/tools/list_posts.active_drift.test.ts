@@ -17,7 +17,7 @@ describe("list_posts sort active: the drift sentence", () => {
   it("says the order shifts as comments arrive, not that rankings shift as votes arrive", async () => {
     const h = createHarness({ families: FAMS, extra: view([card("activeA0000000001", { commentCount: 3 }), card("activeB0000000001", { commentCount: 2 })]) });
     const out = (await h.call("list_posts", { sort: "active", date_from: "2024", date_to: "2024", limit: 1 })).text;
-    expect(out.split("\n").at(-1)).toMatch(/^More available: call list_posts with cursor "c_[A-Za-z0-9_-]{22}" \(next: posts 2–2\)\. The order can shift between pages as comments arrive\.$/);
-    expect(out).not.toContain("Rankings can shift between pages as votes arrive.");
+    expect(out.split("\n").at(-1)).toMatch(/^More available: call list_posts with cursor "c_[A-Za-z0-9_-]{22}" \(next: posts 2–2\)\. Order can shift between pages as comments arrive\.$/);
+    expect(out).not.toContain("Order can shift between pages as votes arrive.");
   });
 });

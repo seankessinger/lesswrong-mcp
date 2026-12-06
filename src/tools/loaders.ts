@@ -315,15 +315,16 @@ export function bookSequenceRow(c: RawCollection, id: string): RawBook["sequence
 }
 
 /**
- * A neighbour in the adjacent sequence: the post reference with `, in the next sequence of <slug>: "<title>"` inside its
- * parentheses (`"…" (post_id …, LW only, in the next sequence of rationality: "Fake Beliefs")`), and the sequence's flag after its
- * title when it is hidden from lists. The slug and the sequence title are single-line fields, the title cut at the title
+ * A neighbour in the adjacent sequence: the post reference with `, in the next sequence of <slug>: "<title>" (sequence_id …)` inside
+ * its parentheses (`"…" (post_id …, LW only, in the next sequence of rationality: "Fake Beliefs" (sequence_id …))`), the sequence's
+ * flag after its id when it is hidden from lists. The slug and the sequence title are single-line fields, the title cut at the title
  * cap; a post that is not publicly visible stays its plain reference.
  */
-export function crossText(post: RawPostRef, dir: Dir, slug: string, seq: { title: string | null; hidden: boolean }): string {
+export function crossText(post: RawPostRef, dir: Dir, slug: string, seq: { _id: string; title: string | null; hidden: boolean }): string {
   const ref = postRefText(maskPostRef(post));
-  const flag = seq.hidden ? `, ${FLAG.HIDDEN_SEQUENCE}` : "";
-  const note = `, in the ${DIR_WORD[dir]} sequence of ${oneLine(slug, CONFIG.render.caps.name)}: ${inQuotes(oneLine(seq.title, CONFIG.render.caps.title))}${flag}`;
+  // A row of the collection's books is confirmed public, so its id prints as in every full form; hidden-from-lists adds its flag.
+  const label = `(sequence_id ${seq._id}${seq.hidden ? `, ${FLAG.HIDDEN_SEQUENCE}` : ""})`;
+  const note = `, in the ${DIR_WORD[dir]} sequence of ${oneLine(slug, CONFIG.render.caps.name)}: ${inQuotes(oneLine(seq.title, CONFIG.render.caps.title))} ${label}`;
   return ref.endsWith(")") ? `${ref.slice(0, -1)}${note})` : ref;
 }
 
@@ -454,10 +455,11 @@ export async function readRevisions(ops: readonly GqlOp[], task: string, ctx: Ca
 
 /**
  * A post's text from a forum answer holding its `html`; `undefined` without one. `get_history` and `first_use` read it so;
- * `speakers` names a named dialogue's speakers, as its page does.
+ * `speakers` names a named dialogue's speakers, as its page does, and marks their label lines and turn ends (`pageText`'s
+ * `markLabels`), so such a text is read only through `processBody`, which records the marks and clears them.
  */
 export function postText(field: Record<string, unknown>, speakers = false): string | undefined {
-  return pageText({ html: typeof field.html === "string" ? field.html : undefined, speakers });
+  return pageText({ html: typeof field.html === "string" ? field.html : undefined, speakers, markLabels: speakers });
 }
 
 /** A revision whose text is wanted: its id, the revision whose page is read (`source`), and the document both are of. */

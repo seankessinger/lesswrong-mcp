@@ -7,7 +7,7 @@ import { feed, h0 } from "../support/feeds";
 import { gqlTexts, printedCursor } from "../support/requests";
 import { gqlEntry, rawCommentList } from "../support/builders";
 
-const MORE = /^More available: call get_feed with cursor "c_[A-Za-z0-9_-]{22}" \(next: items 3–12\)\. Rankings can shift between pages as votes arrive\.$/;
+const MORE = /^More available: call get_feed with cursor "c_[A-Za-z0-9_-]{22}" \(next: items 3–12\)\. Order can shift between pages as votes arrive\.$/;
 
 describe("get_feed: an offset feed's refill failing", () => {
   it("quick_takes keeps the items read, says the rest is unavailable, and the cursor reads the failed page again", async () => {

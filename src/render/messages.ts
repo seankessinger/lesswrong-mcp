@@ -1,15 +1,16 @@
 // Layer 3. The shared wording of what the server says besides record data (footers and notes, the match line and cut
 // markers, number format and approximation notations, flags, caveats, the error prefix, empty results and `Partial:`
 // lines), kept here; the masked-person labels are also the Person type's values (domain/visibility.ts, domain/posts.ts).
-// Tests assert these strings, and descriptions quote some of them verbatim. A tool's own lines live in its file. Free text
+// Tests assert these strings; a description sentence cut because one of these lines states it is listed in
+// docs/superpowers/description-cuts.md. A tool's own lines live in its file. Free text
 // that goes inside a message passes `oneLine` (forum content is quoted data); everything else is built from numbers, ids
 // and the caller's own already-clean words. Pure: no I/O, never throws.
 import { CONFIG } from "../config";
 import type { ToolError } from "../errors";
 import { VOCAB } from "../params/vocabulary";
 import { oneLine } from "../text/sanitize";
-import { inQuotes } from "../text/format";
-import type { Drift, Footer } from "../types";
+import { inQuotes, SEP } from "../text/format";
+import type { Drift, Footer, KindValue } from "../types";
 
 const MINUS = "−";   // U+2212
 
@@ -51,23 +52,42 @@ export type CaveatId =
 
 /** The fixed caveat texts, verbatim. C-STALE-CACHE has two variants and is `staleCacheCaveat`. */
 export const CAVEAT: Readonly<Record<Exclude<CaveatId, "C-STALE-CACHE">, string>> = Object.freeze({
-  "C-COUNTER": "Numbers marked ~ are the site's own counters and can differ from what is listed.",
-  "C-KARMA": "'karma' is LessWrong karma; 'AF karma' is the Alignment Forum score.",
-  "C-FRONTPAGE": "'not frontpaged' can mean a personal-blog post or a recent post that may still be frontpaged (frontpaging often takes days and can take weeks).",
-  "C-SEARCH": "Search matches each item's current text only, dated by its original posting date, and leaves out posts with negative karma, unlisted posts, retracted comments and comments by authors the site never approved.",
-  "C-COAUTHOR-SEARCH": "Search knows only each post's primary author; coauthored posts are missed.",
-  "C-TAGGED": "'Tagged' means the tag has relevance 1 or more, whether readers or the site's tagging bot applied it; untagged posts on the topic are not in the tagged list.",
-  "C-PRE2019": "Texts from before 13 February 2019 exist only as a February-2019 import snapshot dated to the original posting time; earlier wording and edits were not kept.",
-  "C-REACT-SNAPSHOT": "Reactor and liker names are as of the item's last vote.",
-  "C-FRONTPAGE-APPROX": "An approximation of the home page a first-time logged-out visitor sees: above its list the site shows its welcome post and 2 curated posts (pinned ones first, then the newest) and leaves them out of that list; this list can still include those curated posts.",
-  "C-DEPTH": "This server reads up to about the 2,000th result in this order.",
-  "C-DRIFT": "Rankings can shift between pages as votes arrive.",
-  "C-CHANGEMETRICS": "Change counts are the forum's own.",
-  "C-LABELS": "Labels such as T3.1 are positions in this result and change with sort and filters; refer to comments by comment_id.",
-  "C-HIDDEN-KARMA-ORDER": "Comments whose post hides their karma are left out of karma-ordered and karma-filtered lists.",
-  "C-EVENTS": "Event and meetup posts are not listed here; they open by id and can appear in search.",
-  "C-NO-TEX": "[equation] marks an equation that this version's page holds no text for, so a comparison can show it as changed.",
+  "C-COUNTER": "~ marks the site's own counters, which can differ from what is listed.",
+  "C-KARMA": "karma is LessWrong's; AF karma is the Alignment Forum's.",
+  "C-FRONTPAGE": "'not frontpaged': a personal post, or one not frontpaged yet (can take weeks).",
+  "C-SEARCH": "Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts, retracted comments and unapproved authors' comments.",
+  "C-COAUTHOR-SEARCH": "Search knows only primary authors; coauthored posts are missed.",
+  "C-TAGGED": "Tagged = relevance 1 or more, by readers or the site's tagging bot; untagged posts on the topic are not in the tagged list.",
+  "C-PRE2019": "Texts before 13 Feb 2019 exist only as a Feb-2019 import snapshot dated to first posting; earlier wording and edits are lost.",
+  "C-REACT-SNAPSHOT": "Reactor and liker names: as of the item's last vote.",
+  "C-FRONTPAGE-APPROX": "Approximates a first-time logged-out visitor's home page: the site shows its welcome post and 2 curated posts (pinned first, then newest) above its list and leaves them out of it; this list can include those curated posts.",
+  "C-DEPTH": "This server reads to about the 2,000th result in this order.",
+  "C-DRIFT": "Order can shift between pages as votes arrive.",
+  "C-CHANGEMETRICS": "Change counts: the forum's own.",
+  "C-LABELS": "T3.1-style labels are positions in this reply; cite comment_id.",
+  "C-HIDDEN-KARMA-ORDER": "Comments on posts that hide karma are not in karma-ordered or karma-filtered lists.",
+  "C-EVENTS": "Events and meetups aren't listed here; they open by id and can appear in search.",
+  "C-NO-TEX": "[equation]: an equation with no text on this version's page; comparisons can show it as changed.",
 });
+
+/**
+ * C-SEARCH worded for the kind searched: what applies to it and nothing else. Posts: current text, first-posting dates, and the
+ * posts the index omits. Tags: current text only. Comments keep the whole note (nobody has checked whether comments on
+ * negative-karma or unlisted posts are left out too). Users and sequences: none (the omissions describe posts and comments).
+ */
+export function searchCaveat(kind: KindValue): string | undefined {
+  switch (kind) {
+    case "post": return "Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts.";
+    case "tag": return "Search sees only current text.";
+    case "comment": return CAVEAT["C-SEARCH"];
+    case "user": case "sequence": return undefined;
+    default: {
+      // Exhaustive: a new search kind fails to compile here until its note is decided.
+      const unhandled: never = kind;
+      return unhandled;
+    }
+  }
+}
 
 /**
  * C-STALE-CACHE: the age of the forum's copy, plus the 2 minutes this server keeps a feed. The forum serves its copy
@@ -120,6 +140,10 @@ export const FLAG = Object.freeze({
   ONLY_WITH_POSSESSIVE: "matches only with a possessive",
 
   afKarma: (n: number): string => `AF karma ${fmtInt(n)}`,
+  /** Compact post line under a `user` filter: the filtered person is a coauthor; `primary` is the primary author as already printed. */
+  coauthorOf: (primary: string): string => `coauthor; primary ${primary}`,
+  /** Compact post line under a `user` filter: the filtered person is the primary author; `coauthors` are the others as already printed. */
+  primaryWith: (coauthors: string): string => `primary; coauthors ${coauthors}`,
   curated: (day: string): string => `curated ${day}`,
   /** `rank` is the 1-based rank (`reviewRanking + 1`, already added by `domain/status`), over the whole year's winners. */
   bestOf: (year: number, category: string, rank: number): string => `Best of LessWrong ${year} (${category}, #${rank} of the year)`,
@@ -131,7 +155,8 @@ export const FLAG = Object.freeze({
     const why = oneLine(reason, CONFIG.render.caps.title);
     return why === "" ? "comment placeholder" : `comment placeholder (reason: ${why})`;
   },
-  replyToDebateTurn: (name: string): string => `reply to a debate turn by ${inQuotes(oneLine(name, CONFIG.render.caps.name))}`,
+  /** `person` is the turn author's full form as `personText` prints it (`"Name" (user_slug …)`). */
+  replyToDebateTurn: (person: string): string => `reply to a debate turn by ${person}`,
   /** A reply to a debate turn whose author is not named (a reason such as `account not publicly visible`, never quoted as a name). */
   replyToUnnamedDebateTurn: (why: string): string => `reply to a debate turn (${why})`,
   /** recent_discussion: the day of the newest comment listed under an item (the forum lists only those of karma above 0). */
@@ -199,7 +224,7 @@ export function emptyText(t: EmptyTemplate): string {
 // ---------- footers and their end lines
 
 /** The drift sentence of a list in latest-comment order (list_posts sort active), which shifts as comments arrive, not votes. */
-const DRIFT_COMMENTS = "The order can shift between pages as comments arrive.";
+const DRIFT_COMMENTS = "Order can shift between pages as comments arrive.";
 const driftText = (drift: Drift): string => (drift === "comments" ? DRIFT_COMMENTS : CAVEAT["C-DRIFT"]);
 
 /**
@@ -229,7 +254,7 @@ export function footerText(f: Footer): string {
  * and the AF (`maxDocumentsPerRequest` in their shared settings; 10,000 by default), so it could list further; this server's
  * pages of at most 100 rows end there. The tool that prints it adds its hint with `endDepth`. Has no final period; `footerText` adds it.
  */
-export const END_DEPTH = "this server reads up to about the 2,000th result in this order";
+export const END_DEPTH = "this server reads to about the 2,000th result in this order";
 
 /**
  * The hints a tool may add to the C-DEPTH end line, each naming only parameters that tool accepts with the
@@ -302,4 +327,10 @@ export const CUT_IN_CODE = "(cut inside a code block)";
 /** The end of a comment body cut in a list (`list_comments`, `get_user`, `get_feed`). */
 export function listCutMarker(commentId: string): string {
   return `[… cut; full text: get_comments {comment: "${commentId}"}]`;
+}
+
+/** The one line a reply with compact post records prints, once, so every listed post can be cited without another call. */
+export function postLinksLine(): string {
+  return `Post links: https://www.lesswrong.com/posts/<post_id> (www.alignmentforum.org for AF posts)${SEP}`
+    + 'full record without the body: get_post {post: "<post_id>", include_body: false}';
 }

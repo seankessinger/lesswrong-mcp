@@ -5,7 +5,7 @@
 import type { CacheNs, CollectionSlug, HttpConfig, ToolName } from "./types";
 
 /** The manifest and package.json version; it goes in the User-Agent and a test keeps all three equal. */
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 
 /** The machine name: package.json and manifest.json `name`, the MCP serverInfo name and the bundle's file stem; a test keeps them equal. */
 const NAME = "lesswrong-mcp";
@@ -110,6 +110,7 @@ export const CONFIG = deepFreeze({
     fill: 0.95,                      // pages are filled to at most this share of max_tokens
     shares: { outline: 0.25, signals: 0.15, replyMap: 0.25 },
     getTagTextMinShare: 0.4,
+    getCommentsSmallPage: { below: 10_000, outlineShare: 0.15 }, // get_comments below this max_tokens: the "Other threads" outline's share (shares.outline elsewhere)
     listCommentCapTokens: 1500,
     bioCapTokens: 3000,
     excerptChars: 280,
@@ -120,6 +121,7 @@ export const CONFIG = deepFreeze({
     mindChangeMax: 10,
     reactsShown: 6,
     replyBackIdsMax: 5,
+    diffHunkWords: 60,               // get_history compare_to: the most words a hunk shows of the sentences its change touches
     caps: { name: 60, title: 300, snippet: 300, reactQuote: 200, signalQuote: 100, message: 200, version: 40 }, // version: a forum version string, on one line
   },
 

@@ -23,8 +23,8 @@ import { echoOf } from "../ids/resolve";
 import { searchPageAllowed } from "../paging/pager";
 import { renderPage } from "../render/layout";
 import { FORUM_TEXT, P, searchSorts } from "../params/vocabulary";
-import { CAVEAT, emptyText, END_SEARCH_DEPTH, FLAG, fmtInt, partialLine, SHORT_PAGE_NOTE } from "../render/messages";
-import { afWord, commentBlock, personText, postLine, sequenceLine, snippetText, tagCard, userCard } from "../render/records";
+import { CAVEAT, emptyText, END_SEARCH_DEPTH, FLAG, fmtInt, partialLine, postLinksLine, searchCaveat, SHORT_PAGE_NOTE } from "../render/messages";
+import { afWord, commentBlock, compactPostLine, personText, sequenceLine, snippetText, tagCard, userCard, type CommentOpts } from "../render/records";
 import { effectiveDate, parseRange } from "../text/dates";
 import { classify, contains, normalizeText, onlyStopWords, plainForm, queryTermsIn, queryWordsInHandle, sanitizeQuery, stopWordsRefusal } from "../text/phrases";
 import { oneLine } from "../text/sanitize";
@@ -52,7 +52,7 @@ interface Pos { page: number; index: number }
 const TITLE = "Where is X discussed?";
 /** The tool description, verbatim. */
 const DESCRIPTION_QUOTE =
-  "Full-text search of LessWrong and the Alignment Forum (one index for both; AF items are flagged). kind: post (default; titles and text), comment, user (display name, bio, job, organization, the \"how I can help\" texts), tag (wiki pages: name and text, including extra tabs) or sequence. limit counts hits. query words match loosely: with several words most but not all must match (two need only one), word endings match, typos barely, OR and AND are ignored. Kind user: the forum matches parts of names, so without phrases a person is kept if a listed field holds a query word whole or name or handle holds them all. Posts and comments rank by relevance weighted by karma, not by recency; other kinds by the forum's own mix. A person's name in query also matches what they wrote; use user to filter by author. For exact wording use phrases: every phrase must occur in the same item, as exact words with no word endings, a possessive among them; for several forms (\"mesa optimizer\", \"mesa optimizers\"), search each separately or use query. Hyphens count as spaces; a phrase reads across commas, not sentence or paragraph ends. Kind sequence searches phrases as plain words, checked here. Every hit is checked here for the phrases in its own text (a post's title and text); hits that matched only elsewhere (an author name, formatting, other punctuation) are dropped. The forum's exact matching can't reach a word it keeps whole with punctuation inside (\"Goodhart's\", \"Node.js\", \"GPT-4.5\", \"1,000\", \"cousin_it\") or a word with accented letters (\"Gödel\"), so a phrase holding one is searched loosely and then checked here exactly (hits with only the other apostrophe form are labelled). Not every hit of such a search contains the phrase, so read on with the cursor; it may miss some uses. Other punctuation inside a word (\"R&D\", \"and/or\", \"P(doom)\") splits it, and the parts are matched exactly. With exclude and no phrases, any one of the query words is enough; with phrases, query words only affect ranking, unless every phrase is searched loosely, when they count as words to match; beside a quoted phrase, or exclude and no phrases, query words lose punctuation and accented letters. exclude: single words to leave out (the forum can't exclude a phrase; kind user applies it here, as if none was sent). Filters: user (the primary author only, so coauthored posts are missed; kinds post and comment; for sequences by a person use list_sequences), tag (kind post: tagged posts; kind comment: comments whose post had that tag when the comment was indexed; retagging a post doesn't update them), post (kind comment: comments on one post), af_only (posts, comments and sequences on AF; for kind user, AF members; not for kind tag), date_from/date_to (kinds post and comment; UTC; date_to includes the whole day, month or year it names). sort: relevance (default); for post and comment also new, old and top (karma as of the search index's last update); for user new and old (account creation) and top (karma); for sequence new and old; tag hits by relevance only. Abbreviations and synonyms are not expanded: search \"LLM\" and \"language model\" separately. Search matches each item's current text only, dated by its original posting date, and leaves out posts with negative karma, unlisted posts, retracted comments and comments by authors the site never approved. first_use checks edit history. Comment results can include the turns of old-style debates, flagged \"debate turn\"; post results include event posts, flagged. Each hit shows its ids, context, author, date, live karma, AF status and snippet; the match count is the forum's loose count, not how many items discuss the topic. Results stop 10,000 deep. query or phrases is required, except that a filter (user, tag, post) with sort new, old or top lists everything matching the filters.";
+  "Full-text search of LessWrong and the Alignment Forum (one index). kind: post (title and text), comment, user (name and profile texts), tag (wiki pages, extra tabs included) or sequence. limit counts hits. query words match loosely: with several words most but not all must match (two need only one), word endings match, typos barely, OR and AND are ignored. Posts and comments rank by relevance weighted by karma, not recency; other kinds by the forum's mix. Events and meetups: here, flagged; list_posts omits them. A person's name in query also matches what they wrote; use user to filter by author. For exact wording use phrases: all must occur in the same item, as exact words with no word endings, a possessive among them; for several forms (\"mesa optimizer\", \"mesa optimizers\") search each or use query. Hyphens count as spaces; a phrase reads across commas, not sentence or paragraph ends. The forum's exact matching can't reach a word it keeps whole with punctuation inside (\"Goodhart's\", \"GPT-4.5\", \"1,000\") or with accented letters (\"Gödel\"): such a phrase is searched loosely, checked here, and may miss some uses. With exclude and no phrases, any one of the query words is enough; with phrases, query words only rank, unless every phrase is searched loosely (then they must match); beside a quoted phrase, or with exclude and no phrases, query words lose punctuation and accented letters. exclude: single words to leave out. Filters: user (the primary author only, so coauthored posts are missed), tag (for comments: their post's tags when indexed), post (comments on it), af_only (for kind user: AF members), date_from/date_to (UTC; date_to includes the whole day, month or year it names). sort: relevance, new, old, top (karma as of the search index's last update; for people: account creation, karma). Abbreviations and synonyms are not expanded: search \"LLM\" and \"language model\" separately. first_use checks edit history. Without query or phrases, a filter (user, tag, post) with sort new, old or top lists all it matches.";
 
 const SEARCH_TASK = "searching the forum";
 const HYDRATE_TASK = "reading the search hits";
@@ -348,6 +348,21 @@ function withSnippet(record: string, snippet: string, labels: readonly string[])
   return lines.join("\n");
 }
 
+/** How a hit prints. */
+type Show = string;
+
+/**
+ * A post hit: the compact record, its snippet line and its phrase-form label line. Under a user filter the person, whom the Request
+ * line names, is not named again (spec §5).
+ */
+function postShow(d: RawPostCard, snippet: string, labels: readonly string[], filterUserId: string | undefined): Show {
+  const rec = toPostRecord(d);
+  const text = oneLine(snippet, SNIPPET_CAP);
+  const opts = { ...(text !== "" && { snippet: text }), ...(filterUserId !== undefined && { filterUserId }) };
+  const line = compactPostLine(rec, opts);
+  return labels.length > 0 ? `${line}\n  ${labels.join(SEP)}` : line;
+}
+
 /** The fields a person's hit is checked on and snippeted from. */
 function userFields(u: RawUserCard): string {
   return [u.displayName, u.biography?.plaintextDescription, u.jobTitle, u.organization, u.howOthersCanHelpMe?.markdown, u.howICanHelpOthers?.markdown]
@@ -359,7 +374,7 @@ function userFields(u: RawUserCard): string {
  * What one walked hit adds to the page: its text when shown, whether it holds every phrase and whether the local phrase check
  * dropped it (the dropped line counts it).
  */
-interface Judged { text?: string; contained: boolean; phraseDrop?: true; nameDrop?: true }
+interface Judged { show?: Show; contained: boolean; phraseDrop?: true; nameDrop?: true }
 
 /**
  * Whether a hit is hidden by the privacy rules, whatever the phrase check said: no publicly visible document, or an anonymous post
@@ -397,13 +412,13 @@ function privacyHidden(plan: Plan, f: Filters, h: Checked, doc: Record<string, u
  * The filters on a post, comment, tag or sequence hit that passed the local phrase check and the privacy rules (`privacyHidden`):
  * undefined when it is not shown.
  */
-function shownText(plan: Plan, f: Filters, h: Checked, doc: Record<string, unknown> | undefined): string | undefined {
+function shownText(plan: Plan, f: Filters, h: Checked, doc: Record<string, unknown> | undefined): Show | undefined {
   const afOnly = plan.ask.afOnly;
   switch (plan.ask.kind) {
     case "post": {
       const d = doc as RawPostCard | undefined;
       if (!postPublic(d) || (afOnly && !d.af)) return undefined;
-      return withSnippet(postLine(toPostRecord(d)), h.forumSnippet ?? h.localSnippet, h.labels);
+      return postShow(d, h.forumSnippet ?? h.localSnippet, h.labels, f.user?.id);
     }
     case "comment": {
       const d = doc as RawCommentList | undefined;
@@ -416,7 +431,9 @@ function shownText(plan: Plan, f: Filters, h: Checked, doc: Record<string, unkno
       // Under top, comments with hidden karma are left out.
       if (plan.sort === "top" && (rec.karmaHidden || rec.karma === null)) return undefined;
       const snippet = rec.placeholder !== undefined ? "" : h.forumSnippet ?? h.localSnippet;
-      return withSnippet(commentBlock({ ...rec, body: undefined }, { form: "list" }), snippet, h.labels);
+      // Under a user filter the person's own comments print no author (spec §5): the Request line names them.
+      const opts: CommentOpts = { form: "list", ...(f.user !== undefined && { filterUserId: f.user.id }) };
+      return withSnippet(commentBlock({ ...rec, body: undefined }, opts), snippet, h.labels);
     }
     case "tag": {
       const d = doc as RawTagCard | undefined;
@@ -453,7 +470,7 @@ function judgeUser(plan: Plan, doc: Record<string, unknown> | undefined, exclude
   }
   const contained = labels.length === 0;
   if (excludeLocally && excludedIn(fields, plan.exclude)) return { contained };
-  return { contained, text: withSnippet(userCard(toUserRecord(d)), localSnippet(fields, plan), labels) };
+  return { contained, show: withSnippet(userCard(toUserRecord(d)), localSnippet(fields, plan), labels) };
 }
 
 /**
@@ -466,8 +483,8 @@ function judge(plan: Plan, f: Filters, h: Checked, doc: Record<string, unknown> 
   if (h.verdict === "phrase") return { contained: false, phraseDrop: true };
   const contained = h.labels.length === 0;
   if (h.verdict === "exclude" || privacyHidden(plan, f, h, doc)) return { contained };
-  const text = shownText(plan, f, h, doc);
-  return { contained, ...(text !== undefined && { text }) };
+  const show = shownText(plan, f, h, doc);
+  return { contained, ...(show !== undefined && { show }) };
 }
 
 // the rounds
@@ -476,7 +493,7 @@ function judge(plan: Plan, f: Filters, h: Checked, doc: Record<string, unknown> 
 interface Counts { checked: number; contained: number; phraseDrops: number; nameDrops: number }
 
 /** A hit shown, where it is, whether it holds every phrase as written, and the counts of the walk through it: a page cut after it reports those. */
-interface Item { text: string; pos: Pos; contained: boolean; counts: Counts }
+interface Item { show: Show; pos: Pos; contained: boolean; counts: Counts }
 
 /** What the rounds of one call collected and where the next page starts. */
 interface Outcome {
@@ -598,8 +615,8 @@ async function collect(plan: Plan, f: Filters, start: Pos, ctx: CallContext, svc
         if (j.phraseDrop) o.phraseDrops += 1;
         if (j.nameDrop) o.nameDrops += 1;
       }
-      if (j.text !== undefined) {
-        o.items.push({ text: j.text, pos: h.pos, contained: j.contained, counts: { checked: o.checked, contained: o.contained, phraseDrops: o.phraseDrops, nameDrops: o.nameDrops } });
+      if (j.show !== undefined) {
+        o.items.push({ show: j.show, pos: h.pos, contained: j.contained, counts: { checked: o.checked, contained: o.contained, phraseDrops: o.phraseDrops, nameDrops: o.nameDrops } });
       }
     }
     o.depth = depth;
@@ -698,7 +715,8 @@ async function searchPage(input: PageInput, maxTokens: number, ctx: CallContext,
   const depth = o.depth || (o.resume !== undefined && resume === undefined);
   const items = o.items;
 
-  const notes = [CAVEAT["C-SEARCH"]];
+  const searchNote = searchCaveat(kind);
+  const notes = searchNote === undefined ? [] : [searchNote];
   if (filters.user !== undefined && kind === "post") notes.push(CAVEAT["C-COAUTHOR-SEARCH"]);
   if (plan.sort === "top") notes.push(TOP_NOTE);
   if (kind === "comment" && plan.sort === "top") notes.push(CAVEAT["C-HIDDEN-KARMA-ORDER"]);
@@ -712,6 +730,8 @@ async function searchPage(input: PageInput, maxTokens: number, ctx: CallContext,
     // the pages show are printed there: how many hits shown hold the phrase, and on the page that ends the result, how many
     // were listed in all (`ends`: no hit of the page goes on to the next).
     const countHidden = filters.user !== undefined || (kind === "comment" && filters.tag !== undefined);
+    // One links line for the compact post records the page lists.
+    if (kind === "post" && list.length > 0) head.push(postLinksLine());
     if (o.nbHits > 0 && !countHidden) head.push(FLAG.looseCount(o.nbHits));
     const read = state.page === 0 && state.index === 0 ? "first" : "next";
     if (plan.anyLoose && k.checked > 0 && !countHidden) head.push(`${fmtInt(k.contained)} of the ${read} ${fmtInt(k.checked)} hits contain the exact phrase`);
@@ -746,8 +766,9 @@ async function searchPage(input: PageInput, maxTokens: number, ctx: CallContext,
     return head;
   };
 
+  // Post hits print compact records, every name in full (spec §4); the user filter's person is named on the Request line.
   const pageItemsOf = (list: readonly Item[]): PageItem[] =>
-    list.map((it, j) => ({ text: it.text, ...(j === 0 && input.from !== undefined && { from: input.from }) }));
+    list.map((it, j) => ({ text: it.show, ...(j === 0 && input.from !== undefined && { from: input.from }) }));
   const positionOf = (list: readonly Item[]) => list.length === 0 ? undefined : (c: Consumed): string =>
     positionText("hits", shown0 + 1, shown0 + Math.max(1, Math.min(c.items, list.length) + (c.sliceTo === undefined ? 0 : 1)));
   // The position line is left out only when the page is the whole result (one hit of a longer list keeps it).

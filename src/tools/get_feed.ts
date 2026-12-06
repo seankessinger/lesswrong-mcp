@@ -11,13 +11,15 @@
 // the feed ends when the forum answers `cutoff: null`, which is never sent back. A whole-list feed that came back with
 // exactly the most this server asks for says more may exist; only `best_of` is sorted here (by review year and rank).
 // Every row the forum answers is checked again (trust but verify): only the number dropped is debug-logged.
+// A post in a list feed prints as a compact record, every name in full (spec §4); the spotlight's one post keeps the full record. A recent_discussion comment under its own post's
+// line prints no place line (spec §5); a page that resumes inside such an item opens with a header naming the post.
 import { z } from "zod";
 import { CONFIG } from "../config";
 import { toCommentRecord } from "../domain/comments";
 import { toPostRecord } from "../domain/posts";
 import { toSequenceRecord } from "../domain/sequences";
 import { toTagRecord } from "../domain/tags";
-import { authorOf, commentPublic, maskTagRef, postListable, postPublic, sequencePublic, tagPublic, tagSurfaced, wikiEditPage } from "../domain/visibility";
+import { authorOf, commentPublic, maskPostRef, maskTagRef, postListable, postPublic, sequencePublic, tagPublic, tagSurfaced, wikiEditPage } from "../domain/visibility";
 import { badInput, CallStopped, internalError, isForumFailure, type ToolError } from "../errors";
 import { FEED_LIMITS, feedOp, frontpageAfter } from "../forum/templates/get_feed";
 import {
@@ -25,10 +27,12 @@ import {
 } from "../paging/pager";
 import { FORUM_TEXT, P } from "../params/vocabulary";
 import {
-  CAVEAT, emptyText, endMostReturned, filterKeptNote, FLAG, fmtInt, partialLine, SHORT_PAGE_NOTE, staleCacheCaveat,
+  CAVEAT, emptyText, endMostReturned, filterKeptNote, FLAG, fmtInt, partialLine, postLinksLine, SHORT_PAGE_NOTE, staleCacheCaveat,
 } from "../render/messages";
 import { renderPage } from "../render/layout";
-import { afWord, commentBlock, personText, postLine, sequenceLine, tagCard, tagRefText } from "../render/records";
+import {
+  afWord, commentBlock, compactPostLine, personText, postLine, postRefText, sequenceLine, tagCard, tagRefText,
+} from "../render/records";
 import { day, effectiveDate, instant, parseRange } from "../text/dates";
 import { oneLine } from "../text/sanitize";
 import type {
@@ -49,18 +53,17 @@ type GetFeedParams = {
 const TITLE = "What is on the front page, active, or Best of?";
 /** The tool description, verbatim: the quote block, one line per entry. */
 const DESCRIPTION_QUOTE = [
-  "Site-level feeds. limit counts items per page (not accepted for spotlight); every feed pages with its cursor, and each except best_of keeps the forum's own order. feed:",
-  "- frontpage — an approximation of the post list a logged-out visitor sees on the home page: the site's \"hot\" ranking with its default settings; pinned posts first; posts over about 90 days old and event posts excluded;",
-  "- recent_discussion — posts, quick takes and wiki pages ordered by the forum's date of their latest comment or edit, each with its latest comments (the forum includes only positive-karma comments posted since 18 hours before its stored latest-comment date; a quick take with none is dropped, a post too unless never commented on). The forum leaves out posts with zero or negative karma and posts moderators removed from recent discussion;",
-  "- popular_comments — for each frontpage post, at most its single top comment from the last 7 days, if it has karma 15 or more; quick takes and retracted comments are excluded; ordered by the forum's mix of karma and age; up to about 7 minutes old;",
-  "- quick_takes — the home page's Quick Takes: frontpage quick takes from the last 5 days, with karma at least 1 once older than 2 hours, ranked by the site's hotness score (updated by a background task, so it can lag);",
-  "- this_week — posts curated in the last 7 days, plus posts frontpaged in the last 7 days that were never curated (by curation or frontpage date, not posting date), in the forum's order; events, group posts and posts moderators excluded from recommendations are left out;",
-  "- wiki_activity — new tags, wiki edits and wiki discussion comments, newest first (extra tabs and summaries not included);",
-  "- dialogues — the 100 newest dialogues by posting or dialogue message, up to about 12 minutes old;",
-  "- best_of — Best of LessWrong (Annual Review) winners, from 2018 on, filtered with date_from/date_to on the posting date (a winner's review year can differ); dates are UTC and date_to includes the whole day, month or year it names; sort new (default: newest review year first, then rank) or old;",
-  "- spotlight — the home page's current featured item (it changes about daily).",
-  "",
-  "For frontpage and quick_takes, this server reads up to about the 2,000th result in this order; for these and popular_comments, rankings can shift between pages as votes arrive. When the forum returns the most items this server asks for (this_week 300, popular_comments and dialogues 100), the last page says more may exist. af_only keeps AF items in the same order (frontpage: the LessWrong pinned posts that are on AF stay first; pages can be short); recent_discussion keeps wiki items, which have no AF status; not available for wiki_activity. For the latest or curated posts use list_posts (sort=new, curated_only=true); for the latest comments use list_comments.",
+  "Site-level feeds. limit counts items per page; each feed but best_of keeps the forum's order. feed:",
+  "- frontpage: the home page's post list, approximated;",
+  "- recent_discussion: posts, quick takes and wiki pages by latest comment or edit, with their latest comments (the forum includes only positive-karma comments posted since 18 hours before its stored latest-comment date; a quick take with none is dropped, a post too unless never commented on). The forum leaves out posts with zero or negative karma and posts moderators removed from recent discussion;",
+  "- popular_comments: recent top comments on frontpage posts, no quick takes or retracted comments, by the forum's mix of karma and age;",
+  "- quick_takes: frontpage quick takes from the last 5 days, with karma at least 1 once older than 2 hours (hotness ranking can lag);",
+  "- this_week: posts curated or frontpaged in the last 7 days (by that date), without events, group posts and posts moderators excluded from recommendations;",
+  "- wiki_activity: new tags, wiki edits and wiki discussion comments (not extra tabs or summaries);",
+  "- dialogues: the newest dialogues;",
+  "- best_of: Best of LessWrong winners, filtered with date_from/date_to on the posting date (a winner's review year can differ; UTC; date_to includes the whole day, month or year it names); sort new (newest review year first, then rank) or old;",
+  "- spotlight: the home page's featured item.",
+  "af_only keeps AF items in order (frontpage: pinned AF posts stay first; recent_discussion keeps wiki items). Latest or curated posts: list_posts (sort=new, curated_only=true); latest comments: list_comments.",
 ].join("\n");
 
 /** Each feed's one-line definition (the last part of the request echo) and its window (the empty-feed template). */
@@ -147,10 +150,14 @@ function rangeOf(feed: FeedName, dateFrom: string | undefined, dateTo: string | 
 /** What every feed yields for the page: its rendered items, and the states that continue the feed. */
 interface Listing {
   /** The rendered items, in the forum's order. */
-  texts: string[];
+  items: string[];
+  /** Per item, the line a page that resumes inside it opens with (`PageItem.header`), where the item has one. */
+  headers?: readonly (string | undefined)[];
+  /** Whether an item holds a compact post record (the page then prints the links line). */
+  posts: boolean;
   /** The state this page started from. */
   first: StreamState;
-  /** The state right after the first `n` items, for `n` below `texts.length`. */
+  /** The state right after the first `n` items, for `n` below `items.length`. */
   stateAt(n: number): StreamState;
   /** The state after every item; undefined once the feed has ended. */
   resume?: StreamState;
@@ -178,6 +185,7 @@ interface Listing {
   partial?: string;
 }
 
+
 /**
  * A page of the pager's `Collected` items, each rendered as `render` says. A later raw page that failed (a forum failure, as for
  * the cutoff feeds) ends the page with the items already read and a `Partial:` line; the cursor reads that raw page again.
@@ -185,7 +193,7 @@ interface Listing {
 function listingOf<T>(feed: "frontpage" | "quick_takes", c: Collected<T>, render: (row: T) => string): Listing {
   const resume = c.ended ? undefined : stateAfter(c, c.items.length);
   return {
-    texts: c.items.map(render), first: c.first, stateAt: (n) => stateAfter(c, n)!, ...(resume !== undefined && { resume }),
+    items: c.items.map(render), posts: feed === "frontpage" && c.items.length > 0, first: c.first, stateAt: (n) => stateAfter(c, n)!, ...(resume !== undefined && { resume }),
     ...(c.endLine !== undefined && { endLine: c.endLine }), ...(c.stopped !== undefined && { stopped: c.stopped }), drift: c.drift,
     checked: c.checked, notes: c.note === undefined ? [] : [c.note],
     ...(c.failed !== undefined && { partial: partialLine(`${feed} items after ${fmtInt(c.first.shown + c.items.length)}`, c.failed) }),
@@ -233,7 +241,7 @@ async function frontpageListing(plan: Plan, start: StreamState | undefined, ctx:
     ? await scanThenKeep(source, start, plan.limit, keep, ctx, { ...AF_SCAN, filterName: "af_only", unit: "posts", keepOn: isForumFailure })
     : await collect(source, start, plan.limit, keep, ctx, { keepOn: isForumFailure });
   log();
-  return listingOf("frontpage", col, (row) => postLine(toPostRecord(row)));
+  return listingOf("frontpage", col, (row) => compactPostLine(toPostRecord(row)));
 }
 
 /** `quick_takes`: the logged-out set in the forum's hotness order; the comments pass the visibility rules. */
@@ -277,8 +285,11 @@ interface RawFeedItem {
 interface RawFeedPage { cutoff: string | null; endOffset: number; results: RawFeedItem[]; unsendable?: true }
 /** Where a raw page starts: the `cutoff` and `endOffset` the page before it answered (`null` and 0 for the first page, which is sent with neither). */
 interface PageAt { cutoff: string | null; endOffset: number }
-/** An item as it is shown; `edit` marks a wiki edit (C-CHANGEMETRICS). */
-interface Shown { text: string; edit: boolean }
+/**
+ * An item as it is shown; `edit` marks a wiki edit (C-CHANGEMETRICS), `post` an item that opens with a compact post record,
+ * `header` the line a page that resumes inside it opens with.
+ */
+interface Shown { text: string; edit: boolean; post?: true; header?: string }
 /** What the items of one call lost: rows the visibility rules or the type list removed (only their number is logged), and rows `af_only` removed. */
 interface Losses { dropped: number; filtered: number }
 
@@ -298,8 +309,11 @@ function neverCommented(raw: { postedAt: string; lastCommentedAt: string | null 
   return raw.lastCommentedAt == null || Date.parse(raw.lastCommentedAt) - Date.parse(raw.postedAt) < NEVER_COMMENTED_MS;
 }
 
-/** The latest comments of an item that are public, each in the list form, and the date of the newest. */
-function recentCommentsOf(rows: readonly RawCommentList[] | null | undefined, loss: Losses): { blocks: string[]; newest?: string } {
+/**
+ * The latest comments of an item that are public, each in the list form, and the date of the newest. Under a post's own line
+ * (`underPostId`) a comment on that post prints no place line (spec §5): the post line above names it.
+ */
+function recentCommentsOf(rows: readonly RawCommentList[] | null | undefined, loss: Losses, underPostId?: string): { blocks: string[]; newest?: string } {
   const blocks: string[] = [];
   let newest: string | undefined;
   for (const row of rows ?? []) {
@@ -307,7 +321,7 @@ function recentCommentsOf(rows: readonly RawCommentList[] | null | undefined, lo
       loss.dropped++;
       continue;
     }
-    blocks.push(commentBlock(toCommentRecord(row), LIST_COMMENT));
+    blocks.push(commentBlock(toCommentRecord(row), underPostId === undefined ? LIST_COMMENT : { ...LIST_COMMENT, underPostId }));
     // The newest readable date: an unreadable one says nothing about the others.
     if (Number.isFinite(Date.parse(row.postedAt)) && (newest === undefined || Date.parse(row.postedAt) > Date.parse(newest))) newest = row.postedAt;
   }
@@ -332,7 +346,7 @@ function discussedPost(raw: RawDiscussed | null | undefined, afOnly: boolean, lo
   }
   const post = toPostRecord(raw);
   // `lastCommentedAt` starts at `postedAt`, so a post nobody has commented on still arrives as an item.
-  const { blocks: comments, newest } = recentCommentsOf(raw.recentComments, loss);
+  const { blocks: comments, newest } = recentCommentsOf(raw.recentComments, loss, post.id);
   // Its stored date moved, yet none of its comments is shown: what moved it is hidden, and the forum's feeds leave it out.
   if (comments.length === 0 && raw.recentComments != null && !neverCommented(raw)) {
     loss.dropped++;
@@ -342,7 +356,9 @@ function discussedPost(raw: RawDiscussed | null | undefined, afOnly: boolean, lo
   const none = raw.commentCount === 0 && comments.length === 0;
   const rest = comments.length > 0 ? comments : none ? [] : [noRecentComments(post.id)];
   const last = newest !== undefined ? { newestListed: newest } : none ? { newestListed: null } : {};
-  return { text: [postLine(post, last), ...rest].join("\n"), edit: false };
+  const text = [compactPostLine(post, last), ...rest].join("\n");
+  // A page that resumes inside the item has no post line above its slice: the header names the post, as the place lines would.
+  return { text, edit: false, post: true, header: `• ${postRefText(maskPostRef(raw))}, continued` };
 }
 
 /** A `shortformCommented` item: one person's quick takes (the container is public), then their latest comments or the way to read them. */
@@ -355,7 +371,8 @@ function discussedTakes(raw: RawTakes | null | undefined, afOnly: boolean, loss:
     loss.filtered++;
     return undefined;
   }
-  const owner = personText(authorOf(raw.user ?? null, { hideAuthor: raw.hideAuthor }));
+  const person = authorOf(raw.user ?? null, { hideAuthor: raw.hideAuthor });
+  const owner = personText(person);
   // As for a post, only a quick take listed here dates the item: the container's stored date is set by every quick take, a draft's
   // too, and publishing the draft does not move it (commentsNewOperations, handleDraftState). A container whose list the forum didn't
   // send, at a zero counter (commentIncludedInCounts), has none yet.
@@ -564,7 +581,7 @@ async function cutoffFeedListing(feed: CutoffFeed, plan: Plan, start: StreamStat
     notes.push(loss.filtered > 0 ? filterKeptNote("af_only", shown.length, shown.length + loss.filtered, "items") : SHORT_PAGE_NOTE);
   }
   return {
-    texts: shown.map((s) => s.text), first, stateAt: (n) => (n === 0 ? first : after[n - 1]!),
+    items: shown.map((s) => s.text), headers: shown.map((s) => s.header), posts: shown.some((s) => s.post === true), first, stateAt: (n) => (n === 0 ? first : after[n - 1]!),
     ...(resume !== undefined && { resume }), ...(endLine !== undefined && { endLine }), ...(stopped !== undefined && { stopped }),
     drift: false, checked, notes, ...(failure !== undefined && { partial: partialLine(`${feed} items after ${fmtInt(s0 + shown.length)}`, failure) }),
   };
@@ -596,7 +613,7 @@ async function readSet<T>(feed: SetFeed, ctx: CallContext, svc: Services): Promi
  */
 function setListing<T>(
   feed: SetFeed, fetched: number, kept: readonly T[], afLeftOut: number, start: StreamState | undefined, plan: Plan,
-  item: { idOf: (row: T) => string; timeOf: (row: T) => number; render: (row: T) => string },
+  item: { idOf: (row: T) => string; timeOf: (row: T) => number; render: (row: T) => string; posts: boolean },
 ): Listing {
   if (start !== undefined && start.kind !== "list") throw internalError("get_feed", `a ${start.kind} state for the ${feed} feed`);
   const page = listPage(kept, start, plan.limit, item.idOf, item.timeOf);
@@ -605,7 +622,7 @@ function setListing<T>(
   const startAt = page.after.length === 0 ? kept.length : (page.after[0] as { index: number }).index - 1;
   const most = FEED_LIMITS[feed];
   return {
-    texts: page.items.map(item.render), first, stateAt: (n) => (n === 0 ? first : page.after[n - 1]!),
+    items: page.items.map(item.render), posts: item.posts && page.items.length > 0, first, stateAt: (n) => (n === 0 ? first : page.after[n - 1]!),
     ...(resume !== undefined && { resume }), ...(page.ended && fetched === most && { endLine: endMostReturned(most) }),
     drift: feed === "popular_comments", checked: page.items.length, afLeftOut, leftAfter: (n) => Math.max(0, kept.length - startAt - n), notes: page.driftNote === undefined ? [] : [page.driftNote],
   };
@@ -618,7 +635,7 @@ async function popularCommentsListing(plan: Plan, start: StreamState | undefined
   const kept = rows.filter(keep);
   log();
   return setListing("popular_comments", rows.length, kept, afLeftOut(), start, plan, {
-    idOf: (row) => row._id, timeOf: (row) => Date.parse(row.postedAt), render: (row) => commentBlock(toCommentRecord(row), LIST_COMMENT),
+    idOf: (row) => row._id, timeOf: (row) => Date.parse(row.postedAt), render: (row) => commentBlock(toCommentRecord(row), LIST_COMMENT), posts: false,
   });
 }
 
@@ -634,7 +651,7 @@ async function postSetListing(
   const kept = rows.filter(keep);
   log();
   return setListing(feed, rows.length, kept, afLeftOut(), start, plan, {
-    idOf: (row) => row._id, timeOf: (row) => Date.parse(row.postedAt), render: (row) => postLine(toPostRecord(row)),
+    idOf: (row) => row._id, timeOf: (row) => Date.parse(row.postedAt), render: (row) => compactPostLine(toPostRecord(row)), posts: true,
   });
 }
 
@@ -660,7 +677,7 @@ async function bestOfListing(plan: Plan, start: StreamState | undefined, ctx: Ca
     .sort((a, b) => dir * (a.year - b.year) || a.rank - b.rank);
   log();
   return setListing("best_of", rows.length, kept, afLeftOut(), start, plan, {
-    idOf: (w) => w.post._id, timeOf: (w) => Date.parse(w.post.postedAt), render: (w) => postLine(toPostRecord(w.post)),
+    idOf: (w) => w.post._id, timeOf: (w) => Date.parse(w.post.postedAt), render: (w) => compactPostLine(toPostRecord(w.post)), posts: true,
   });
 }
 
@@ -681,14 +698,14 @@ function listingFor(feed: ListingFeed, plan: Plan, start: StreamState | undefine
 /** The caveats a feed's page always carries; a listing adds the ones its items call for. */
 function caveatsOf(feed: ListingFeed, afOnly: boolean): string[] {
   switch (feed) {
-    case "frontpage": return [CAVEAT["C-FRONTPAGE-APPROX"], CAVEAT["C-COUNTER"]];
+    case "frontpage": return [CAVEAT["C-FRONTPAGE-APPROX"]];
     case "quick_takes": return [];
-    case "recent_discussion": return [CAVEAT["C-COUNTER"]];
+    case "recent_discussion": return [];
     case "wiki_activity": return [];
     case "popular_comments": return [staleCacheCaveat(5), ...(afOnly ? [POPULAR_AF_WINDOW] : [])];
     case "this_week":
-    case "best_of": return [CAVEAT["C-COUNTER"]];
-    case "dialogues": return [staleCacheCaveat(10), CAVEAT["C-COUNTER"]];
+    case "best_of": return [];
+    case "dialogues": return [staleCacheCaveat(10)];
   }
 }
 
@@ -735,10 +752,10 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   if (feed === "spotlight") return spotlightPage(input, maxTokens, ctx, svc);
   const main = await listingFor(feed, plan, state?.streams[0], ctx, svc);
   const shown0 = main.first.shown;
-  const count = main.texts.length;
+  const count = main.items.length;
   const goesOn = main.resume !== undefined;
 
-  const head: string[] = [];
+  const head: string[] = main.posts ? [postLinksLine()] : [];
   if (count === 0) {
     // A page with no items that still has a cursor never uses empty-result wording.
     if (goesOn) {
@@ -751,11 +768,15 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
     }
   }
 
-  // The cut item resumes only when this page's first item is still the one that was cut (`resumesCut`).
-  const first = main.texts[0];
+  // The cut item resumes only when this page's first item is still the one that was cut (`resumesCut`). Every item prints every
+  // name in full (spec §4), so its text is the same on every page.
+  const first = main.items[0];
   const resumes = input.from !== undefined && first !== undefined && resumesCut(first, input.from, input.tail);
   if (input.from !== undefined && first !== undefined && !resumes) head.push(CUT_ITEM_CHANGED);
-  const items: PageItem[] = main.texts.map((text, j) => ({ text, ...(j === 0 && resumes && { from: input.from }) }));
+  const items: PageItem[] = main.items.map((text, j) => {
+    const header = j === 0 && resumes ? main.headers?.[j] : undefined;
+    return { text, ...(j === 0 && resumes && { from: input.from }), ...(header !== undefined && { header }) };
+  });
   const position = count === 0 ? undefined : (c: Consumed): string => {
     const touched = Math.max(1, Math.min(c.items, count) + (c.sliceTo === undefined ? 0 : 1));
     return positionText(UNIT, shown0 + 1, shown0 + touched);
@@ -773,7 +794,7 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
     // The page ends inside the feed (the budget cut it): the cursor continues after the items shown whole, or inside the sliced one.
     if (n < count) {
       const from = c.sliceTo;
-      const tail = from === undefined ? undefined : cutTail(main.texts[n]!, from);
+      const tail = from === undefined ? undefined : cutTail(items[n]!.text, from);
       return more(cursorAt(main.stateAt(n), from, tail), n);
     }
     if (main.resume !== undefined) {
@@ -863,7 +884,7 @@ function featuredPage(data: unknown, plan: Plan, svc: Services): Featured {
   // A wiki page has no AF status, so `af_only` keeps it and the echo says so.
   const echo = plan.afOnly && record.af === undefined ? ["af_only does not apply to wiki pages"] : [];
   // The record's version is its kind of document and the time it was last promoted: another item, or the same one promoted again, is another text.
-  return { head: [spotlightLine(s)], text: record.text, notes: [CAVEAT["C-COUNTER"]], echo, version: `${s.documentType}@${s.lastPromotedAt}` };
+  return { head: [spotlightLine(s)], text: record.text, notes: [], echo, version: `${s.documentType}@${s.lastPromotedAt}` };
 }
 
 /**

@@ -26,7 +26,7 @@ const QUOTED = /"(?:[^"\\]|\\.)*"/g;
 const LABELS = Object.keys(LABEL_PARAMS);
 const HAS_LABEL = new RegExp(`\\b(?:${LABELS.join("|")}) `);
 const ANY_LABEL = /\b([a-z]+(?:_[a-z]+)*_(?:id|slug))\b/g;
-const DRIFT = "( Rankings can shift between pages as votes arrive\\.| The order can shift between pages as comments arrive\\.)?";
+const DRIFT = "( Order can shift between pages as votes arrive\\.| Order can shift between pages as comments arrive\\.)?";
 /** The four footer forms of ¶3.6; `tool` is the capture group that names the tool to call, when the form names one. */
 const FOOTERS: readonly { re: RegExp; tool?: number }[] = [
   { re: /^End of results\.$/ },
@@ -65,7 +65,11 @@ function visibleLines(text: string): Line[] {
   return out;
 }
 
-/** The items of a reply: an item's first line and its visible continuation lines (those that start with a space and start no item). */
+/**
+ * The items of a reply: an item's first line and its visible continuation lines (those that start with a space and start no item).
+ * A thread header with no id of its own (spec §5: its root comment's line follows and carries the root's author and id) is one item
+ * with that `▶` line.
+ */
 function itemBlocks(visible: readonly Line[], threadHeaders: boolean): Block[] {
   const starts = (line: string): boolean => ITEM_START.test(line) || (threadHeaders && THREAD_HEADER.test(line));
   const blocks: Block[] = [];
@@ -75,6 +79,8 @@ function itemBlocks(visible: readonly Line[], threadHeaders: boolean): Block[] {
     current = undefined;
   };
   for (const { text } of visible) {
+    const rootBelow = current !== undefined && current.lines.length === 1 && THREAD_HEADER.test(current.first) && !HAS_LABEL.test(stripQuoted(current.first));
+    if (rootBelow && text.startsWith("▶ ")) { current!.lines.push(text); continue; }
     if (starts(text)) { close(); current = { first: text, lines: [text] }; }
     else if (current && text.startsWith(" ")) current.lines.push(text);
     else close();
@@ -128,6 +134,10 @@ export function shapeViolations(tool: ToolName, text: string, isError: boolean, 
       // The post rule needs a boundary after the id (no backtracking into it), and the comment rule leaves the position-labelled facts
       // of thread and reply-map lines (`comment_id X (T1 · … · AF karma 87 · …)`) to their own checks.
       for (const m of bare.matchAll(/\(post_id ([A-Za-z0-9]+)(?![A-Za-z0-9])(?!, (?:AF|LW only))/g)) add(`ref: post_id ${m[1]} reference without AF or LW only`);
+      // A compact or minimal line names its post or sequence as ` · post_id X · ` outside parentheses; its AF status is then on the same line.
+      if (!/\b(?:AF|LW only)\b/.test(bare)) {
+        for (const m of bare.matchAll(/ · (post|sequence)_id ([A-Za-z0-9]+)(?![A-Za-z0-9]) · /g)) add(`ref: ${m[1]}_id ${m[2]} reference without AF or LW only`);
+      }
       for (const m of bare.matchAll(/comment_id ([A-Za-z0-9]+) \((?!AF\)|LW only\)|[TA]\d)/g)) add(`ref: comment_id ${m[1]} reference without AF or LW only`);
       // The parent of a list-form comment (¶3.8.1) prints `reply to "<Name>" (user_slug …, comment_id X, AF | LW only)`; the quoted name
       // is already gone from `bare`, so it leaves `reply to  (`. The id needs the same no-backtracking boundary as the post rule. A deleted

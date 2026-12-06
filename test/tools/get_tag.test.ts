@@ -7,6 +7,11 @@ import { CAVEAT } from "../../src/render/messages";
 import { gqlTexts, handOffCursor, printedCursor } from "../support/requests";
 import { deepNewTagEntries, gqlEntry, longWikiPageEntries, rawMdocRef, rawPostCard, rawTagFull, rawTagRef } from "../support/builders";
 import { ANY_FORUM_COUNT } from "../support/text";
+import { renderFullRecords } from "../support/renderFullRecords";
+
+// A page 1 whose head leaves no room for any text item needs a head larger than compact records make it: that test renders
+// its records in full form (`renderFullRecords`); every other call here is compact.
+vi.mock("../../src/render/records", async (orig) => (await import("../support/renderFullRecords")).recordsWithSwitch(orig));
 
 const FAMILIES = ["tags", "lists", "joins", "posts", "users"] as const;
 const SLOW = "Error (timeout): get_tag ran out of time before its next forum request could go out (no new request starts after 40 s of a call): earlier answers were slow, or it waited behind other calls (the server sends one request at a time, at least 3 s apart). Try again, make fewer calls at once, or narrow the request.";
@@ -149,7 +154,8 @@ describe("get_tag: example 6", () => {
   });
 
   it("the position counts the summaries with the text, and says so; a page 1 that shows none of them is at 0 %", async () => {
-    const { h, out } = await interp({ max_tokens: 2000 });
+    // limit 15: with the shorter notes (token-cost change 6), 10 full records no longer fill page 1's head.
+    const { h, out } = await renderFullRecords(() => interp({ max_tokens: 2000, limit: 15 }));
     expect(out.text).toMatch(/^Position: summaries and text 0–0 %$/m);
     expect(out.text).toContain("(next: summaries and text from 0 %)");
     const next = await h.call("get_tag", { cursor: printedCursor(out.text)!, max_tokens: 2000 });
@@ -240,6 +246,21 @@ describe("get_tag: example 6", () => {
     for (let i = 0; i < 10; i++) expect(small.text).toContain(`post_id ExcerptPost${String(i).padStart(6, "0")}`);
     expect(small.text).not.toContain("> Excerpt 0");
     expect(large.text).toContain("> Excerpt 0 word");
+    // The page says so once, with the call that prints them (the hand-off's own arguments, no cursor); a page that kept them says nothing.
+    const said = 'Excerpts left out for room: a larger max_tokens, or list_posts {tag: "interpretability-ml-and-ai", sort: "top"}, prints them.';
+    expect(small.text.split("\n").filter((l) => l.startsWith("Excerpts left out"))).toEqual([said]);
+    expect(large.text).not.toContain("Excerpts left out");
+  });
+
+  it("¶4.8 step 5 excerpts that print empty are never said to be left out", async () => {
+    const rows = Array.from({ length: 15 }, (_, i) => ({
+      ...rawPostCard({ _id: `BlankExcerpt${String(i).padStart(6, "0")}`, af: false, tagRelevance: { [INTERP]: 4 } }),
+      contents: { plaintextDescription: " \n\t " },
+    }));
+    const extra = [gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: INTERP, sortedBy: "top" }, limit: 15 }, { results: rows, totalCount: 15 }, "§10.4")];
+    const small = await createHarness({ families: FAMILIES, extra }).call("get_tag", { tag: "interpretability-ml-and-ai", max_tokens: 2000 });
+    expect(small.text).toContain("post_id BlankExcerpt000000");
+    expect(small.text).not.toContain("Excerpts left out");
   });
 
   it("P12 #135 visible subtags are listed, an admin-only one flagged: the site's page shows its sub-tags unfiltered; a deleted one is not", async () => {
@@ -351,6 +372,13 @@ describe("get_tag: lenses, summaries, wiki-only and Arbital pages", () => {
     const out = await createHarness({ families: FAMILIES, extra: [none] }).call("get_tag", { tag: "interpretability-ml-and-ai" });
     expect(out.text).toContain("Page type: tag");
     expect(out.text).not.toContain("Wiki-only page");
+    expect(out.text).toContain(CAVEAT["C-TAGGED"]);
+  });
+
+  it("a filter that leaves nothing still says what tagged means", async () => {
+    const h = createHarness({ families: FAMILIES, extra: [bayesPosts({ results: [], totalCount: 0 })] });
+    const out = await h.call("get_tag", { tag: "bayes-rule", af_only: true });
+    expect(out.text).toContain(CAVEAT["C-TAGGED"]);
   });
 
   it("posts that exist but can't be shown are not a page with no tagged posts", async () => {
@@ -745,7 +773,7 @@ describe("get_tag: a head too long for a small max_tokens", () => {
   it("page 1 keeps the header and as many posts as fit, and the list_posts hand-off starts after the last one shown", async () => {
     const limit = 20;
     const rows = Array.from({ length: limit + 5 }, (_, i) => ({
-      ...rawPostCard({ _id: `BudgetPost${String(i).padStart(7, "0")}`, title: `A fairly long title for tagged post number ${i} about interpretability`, af: false, tagRelevance: { [INTERP]: 4 } }),
+      ...rawPostCard({ _id: `BudgetPost${String(i).padStart(7, "0")}`, title: `A fairly long title for tagged post number ${i} about interpretability, `.repeat(4), af: false, tagRelevance: { [INTERP]: 4 } }),
       contents: { plaintextDescription: `Excerpt ${i} `.repeat(20) },
     }));
     const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: INTERP, sortedBy: "top" }, limit: limit + 5 }, { results: rows, totalCount: 400 }, "a long list")] });
@@ -762,6 +790,10 @@ describe("get_tag: a head too long for a small max_tokens", () => {
     expect(shown).toEqual(rows.slice(0, shown.length).map((r) => r._id));
     expect(out).toMatch(/More posts: list_posts \{tag: "interpretability-ml-and-ai", sort: "top", limit: 20, cursor: "c_/);
     expect(handOffCursor(out, "list_posts")).toBeDefined();
+    // The capped posts dropped their excerpts too: one line says so, not two.
+    expect(out.split("\n").filter((l) => l.startsWith("Excerpts left out"))).toEqual([
+      'Excerpts left out for room: a larger max_tokens, or list_posts {tag: "interpretability-ml-and-ai", sort: "top", limit: 20}, prints them.',
+    ]);
   });
 });
 
@@ -781,7 +813,7 @@ describe("get_tag: the page-1 post cap counts the outline, and a cap of none han
   for (const [maxTokens, limit] of [[3000, 20], [5000, 30]] as const) {
     it(`max_tokens ${maxTokens}, limit ${limit}, 40 headings: the header, the outline, some posts and the hand-off all show`, async () => {
       const rows = Array.from({ length: limit + 5 }, (_, i) => ({
-        ...rawPostCard({ _id: `OutPost${String(i).padStart(10, "0")}`, title: `A fairly long title for tagged post number ${i} about interpretability`, af: false, tagRelevance: { [INTERP]: 4 } }),
+        ...rawPostCard({ _id: `OutPost${String(i).padStart(10, "0")}`, title: `A fairly long title for tagged post number ${i} about interpretability, `.repeat(4), af: false, tagRelevance: { [INTERP]: 4 } }),
         contents: { plaintextDescription: `Excerpt ${i} `.repeat(20) },
       }));
       const md = Array.from({ length: 40 }, (_, i) => `## Section ${i + 1} on circuits, features and superposition\n\n${"Some words about this section. ".repeat(40)}`).join("\n\n");

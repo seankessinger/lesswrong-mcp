@@ -18,13 +18,14 @@ describe("¶9 offline harness", () => {
 
 describe("¶10 repository", () => {
   it("package.json: name, version, module type, licence, Node floor and scripts", () => {
-    expect(pkg).toMatchObject({ name: "lesswrong-mcp", version: "1.0.0", private: true, type: "module", license: "MIT", engines: { node: ">=22.12" } });
+    expect(pkg).toMatchObject({ name: "lesswrong-mcp", version: "1.1.0", private: true, type: "module", license: "MIT", engines: { node: ">=22.12" } });
     expect(pkg.scripts).toEqual({
       typecheck: "tsc --noEmit",
       test: "vitest run",
       build: "node scripts/build.mjs",
       pack: "npm run build && node scripts/pack.mjs",
       smoke: "tsx scripts/smoke.ts",
+      measure: "tsx scripts/measure-tokens.ts",
     });
   });
 

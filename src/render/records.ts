@@ -3,9 +3,11 @@
 // `get_comments`, and the outline line and match hits of a text (`get_post`, `get_tag`). Each field has exactly one format and the tests assert the strings; tools never vary them. Fields are
 // joined with ` · `; a field that does not apply is left out. Every single-line forum string passes `oneLine` here even
 // where the domain already cut it (idempotent on clean text): names at 60 characters (display names, tag, page
-// and lens names), titles at 300 (posts, sequences), post and tag excerpts at 280, sequence excerpts at 200, bios at 150,
+// and lens names), titles at 300 (posts, sequences), post and tag excerpts at 280 (a tag card's at its caller's cap: find's 100), sequence excerpts at 200, bios at 150,
 // snippets at 300. Block text (a comment body) is only
 // ever printed as a `> ` quote. Nothing here prints an id the caller did not hand in as a visible reference.
+// Names (spec §4): people, tags and post and sequence titles always print in full (with their labelled id), every time.
+// Masked people print their fixed wording.
 // Pure: no I/O, never throws.
 import { CONFIG } from "../config";
 import { outlineText, type Heading, type MatchHit } from "../domain/markdown";
@@ -179,10 +181,94 @@ export function postLine(r: PostRecord, opts: PostLineOpts = {}): string {
   lines.push(indent + facts.join(SEP), indent + r.url);
 
   if (r.tags.length > 0) lines.push(`${indent}tags (relevance): ${tagsText(r.tags)}`);
-  if (opts.excerpt && r.excerpt !== undefined) {
-    const excerpt = oneLine(r.excerpt, CONFIG.render.excerptChars);
+  if (opts.excerpt) {
+    const excerpt = postExcerptText(r);
     if (excerpt !== "") lines.push(`${indent}> ${excerpt}`);
   }
+  return lines.join("\n");
+}
+
+/** A compact post line shows at most this many authors (then `+N`) and tags (then `+N more`). */
+const COMPACT_AUTHORS = 3;
+const COMPACT_TAGS = 3;
+/** Status flags the compact line leaves out: the front-page state is noise in a list. */
+const COMPACT_DROPPED = new Set<string>([FLAG.FRONTPAGE, FLAG.NOT_FRONTPAGED, FLAG.PINNED]);
+
+export interface CompactOpts {
+  /** Print the `> <excerpt>` line, when the record has an excerpt. */
+  excerpt?: boolean;
+  /** A search snippet, printed as `snippet: "…"` on its own line. */
+  snippet?: string;
+  /** Under a tag filter, that tag prints its relevance after its name, and stays among the tags shown. */
+  filterTagSlug?: string;
+  /**
+   * Under a user filter (spec §5; the Request line names the person): the only author prints no author field; a coauthor prints
+   * `coauthor; primary <primary>`; the primary author of a coauthored post prints `primary; coauthors <the others>`.
+   */
+  filterUserId?: string;
+  /** Replaces the bullet `• `; the excerpt and snippet lines are indented two spaces more than the prefix's leading spaces. */
+  prefix?: string;
+  /** As `PostLineOpts.newestListed`: `newest listed comment <date>`, or `no comments yet` for `null`. */
+  newestListed?: string | null;
+}
+
+/** The post excerpt as its `> ` line prints it (capped, one line); empty when it has none or it prints empty, and then no line prints. */
+export function postExcerptText(r: PostRecord): string {
+  return r.excerpt === undefined ? "" : oneLine(r.excerpt, CONFIG.render.excerptChars);
+}
+
+/**
+ * The post as one line for lists of many posts (spec §1): title, up to 3 authors and `+N`, post_id, date, karma with votes,
+ * `~N comments`, AF field, status flags except front-page state and `pinned on front page`, the top 3 tags and `+N more`; then the optional
+ * excerpt and snippet lines. The title (with post_id), people and tags print in full every time (spec §4).
+ */
+export function compactPostLine(r: PostRecord, opts: CompactOpts = {}): string {
+  const prefix = opts.prefix ?? "• ";
+  const indent = " ".repeat(/^ */.exec(prefix)![0].length + 2);
+  let head = `${prefix}${titleText(r.title)}`;
+
+  const filtered = opts.filterUserId === undefined ? -1 : r.authors.findIndex((a) => a.kind === "user" && a.id === opts.filterUserId);
+  if (filtered > 0) {
+    const primary = personText(r.authors[0]!);
+    // The filtered person and the primary are accounted for; `+N` counts the rest, as the other branch does.
+    const rest = r.authors.length - 2;
+    head += ` — ${FLAG.coauthorOf(primary)}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
+  } else if (!(filtered === 0 && r.authors.length === 1) && r.authors.length > 0) {
+    // The filtered person as primary is left out of the list, which the `+N` still counts from the full record's first three.
+    const listed = r.authors.slice(filtered === 0 ? 1 : 0, COMPACT_AUTHORS);
+    const shown = listed.map(personText);
+    const rest = r.authors.length - COMPACT_AUTHORS;
+    const list = `${shown.join(", ")}${rest > 0 ? ` +${fmtInt(rest)}` : ""}`;
+    head += ` — ${filtered === 0 ? FLAG.primaryWith(list) : list}`;
+  }
+
+  const af = r.af ? (r.afKarma === null ? FLAG.AF : FLAG.afKarma(r.afKarma)) : FLAG.LW_ONLY;
+  const facts = [
+    head, `post_id ${r.id}`, day(r.postedAt), `karma ${fmtInt(r.karma)} (${counted(r.votes, "vote")})`,
+    `~${counted(r.commentCount, "comment")}`, af, ...statusTexts(r.status).filter((f) => !COMPACT_DROPPED.has(f)),
+  ];
+  if (opts.newestListed === null) facts.push(FLAG.NO_COMMENTS_YET);
+  else if (opts.newestListed !== undefined) facts.push(FLAG.newestListed(day(opts.newestListed)));
+
+  const top = r.tags.slice(0, COMPACT_TAGS);
+  const pinned = opts.filterTagSlug === undefined ? undefined : r.tags.find((t) => t.tag.slug === opts.filterTagSlug);
+  if (pinned !== undefined && !top.includes(pinned)) top[COMPACT_TAGS - 1] = pinned;
+  if (top.length > 0) {
+    const shown = top.map(({ tag, relevance }) => {
+      const num = tag.slug === opts.filterTagSlug ? ` ${fmtInt(relevance)}` : "";
+      return `${nameText(tag.name)}${num} (tag_slug ${tag.slug})`;
+    });
+    // The tags not shown are counted as the full record counts them (`tagsText`): `+N more`, never a bare `+N` after a relevance number.
+    const rest = r.tags.length - top.length;
+    facts.push(`tags ${shown.join(", ")}${rest > 0 ? ` +${fmtInt(rest)} more` : ""}`);
+  }
+
+  const lines = [facts.join(SEP)];
+  if (opts.excerpt) {
+    const excerpt = postExcerptText(r);
+    if (excerpt !== "") lines.push(`${indent}> ${excerpt}`);
+  }
+  if (opts.snippet !== undefined) lines.push(`${indent}${snippetText(opts.snippet)}`);
   return lines.join("\n");
 }
 
@@ -225,10 +311,23 @@ export interface CommentOpts {
   bodyCapTokens?: number;
   /** Caller-made flags (`parent comment not shown`, `reply to a debate turn by "…"`, a hidden place), printed after the record's own. A placeholder has no flags of its own, but these still print before its `comment_id`. */
   extraFlags?: readonly string[];
+  /** List form under a `user` filter (spec §5): a comment by this person (by id) prints no author; the Request line names them. */
+  filterUserId?: string;
+  /**
+   * List form, a comment printed under its own post's line (spec §5): a place on this post (by id) is left out of the place line,
+   * which the post line above already names.
+   */
+  underPostId?: string;
 }
 
 /** The author slot of a header: a placeholder names no author, only its deletion reason. */
 const authorText = (c: CommentRecord): string => (c.placeholder === undefined ? personText(c.author) : FLAG.deletedPlaceholder(c.placeholder.reason));
+
+/** The author slot (`authorText`); undefined when the user filter leaves it out. */
+function authorSlot(c: CommentRecord, opts: CommentOpts): string | undefined {
+  if (c.placeholder === undefined && opts.form === "list" && opts.filterUserId !== undefined && c.author.kind === "user" && c.author.id === opts.filterUserId) return undefined;
+  return authorText(c);
+}
 
 /** `karma N (V votes)`, or `karma hidden on this post`, never 0. A placeholder prints no score at all, so it never comes here. */
 function karmaText(karma: number | null, votes: number | null, hidden: boolean): string {
@@ -269,7 +368,9 @@ function commentFlags(c: CommentRecord, form: "thread" | "list"): string[] {
 function headerLine(c: CommentRecord, opts: CommentOpts): string {
   const fields: string[] = [];
   if (opts.form === "thread" && opts.label !== undefined) fields.push(opts.label);
-  fields.push(authorText(c), minute(c.postedAt));
+  const author = authorSlot(c, opts);
+  if (author !== undefined) fields.push(author);
+  fields.push(minute(c.postedAt));
   if (c.placeholder === undefined) {
     const hidden = c.karmaHidden || c.karma === null;
     // No page draws a debate turn's vote buttons, so its vote count, AF karma and agreement are shown nowhere; its karma
@@ -287,11 +388,15 @@ function headerLine(c: CommentRecord, opts: CommentOpts): string {
   return `▶ ${opts.marker === undefined ? "" : `${opts.marker} `}${fields.join(SEP)}`;
 }
 
-/** Thread form: the one header line. List form: that line plus, when the record has a place or a parent, the indented place line. */
+/**
+ * Thread form: the one header line. List form: that line plus, when the record has a place or a parent, the indented place line
+ * (a place on `opts.underPostId` left out). People (the author, a parent's author) and places print in full.
+ */
 export function commentHeader(r: CommentRecord, opts: CommentOpts): string {
   const head = headerLine(r, opts);
   if (opts.form === "thread") return head;
-  const where = [r.place === undefined ? "" : placeText(r.place), r.parent === undefined ? "" : parentText(r.parent)].filter((s) => s !== "");
+  const underPost = r.place?.kind === "post" && r.place.post.id === opts.underPostId;
+  const where = [r.place === undefined || underPost ? "" : placeText(r.place), r.parent === undefined ? "" : parentText(r.parent)].filter((s) => s !== "");
   return where.length === 0 ? head : `${head}\n  ${where.join(SEP)}`;
 }
 
@@ -326,16 +431,25 @@ function rootScore(t: Thread, postAf: boolean): string[] {
   return out;
 }
 
-/** `## <label> · root by <person> · comment_id … · karma … · <AF mark> · N comments · M people · [contested N · ]newest <date>`. */
-export function threadHeader(rt: RankedThread, postAf: boolean): string {
+/**
+ * `## <label> · root by <person> · comment_id … · karma … · <AF mark> · N comments · M people · [contested N · ]newest <date>`.
+ * With `rootBelow` (spec §5: the root's own line prints right below it and repeats those) the header drops the root's author,
+ * id, karma and AF mark: `## <label> · N comments · M people · [contested N · ]newest <date>`. A header repeated above a page that
+ * resumes inside the thread keeps the full form, since no root line follows it.
+ */
+export function threadHeader(rt: RankedThread, postAf: boolean, opts: { rootBelow: boolean } = { rootBelow: false }): string {
   const t = rt.thread;
-  const fields = [`## ${rt.label}`, `root by ${authorText(t.root.c)}`, `comment_id ${t.rootId}`, ...rootScore(t, postAf), counted(t.size, "comment"), counted(t.participants, "person", "people")];
+  const root = opts.rootBelow ? [] : [`root by ${authorText(t.root.c)}`, `comment_id ${t.rootId}`, ...rootScore(t, postAf)];
+  const fields = [`## ${rt.label}`, ...root, counted(t.size, "comment"), counted(t.participants, "person", "people")];
   if (t.contested > 0) fields.push(`contested ${fmtInt(t.contested)}`);
   fields.push(`newest ${day(t.newestMs)}`);
   return fields.join(SEP);
 }
 
-/** `<label> · <person> · comment_id … · karma … · <AF mark> · N comments · [contested N · ]<date> · "<opening 60 characters>"`, the opening only once the root's text is fetched. */
+/**
+ * `<label> · <person> · comment_id … · karma … · <AF mark> · N comments · [contested N · ]<date> · "<opening 60 characters>"`, the
+ * opening only once the root's text is fetched.
+ */
 export function outlineLine(rt: RankedThread, postAf: boolean): string {
   const t = rt.thread;
   const root = t.root.c;
@@ -353,10 +467,10 @@ export function outlineLine(rt: RankedThread, postAf: boolean): string {
 
 /**
  * `Outline (<n>): 1 A · 2 B · 3   B.1 …` on one line; over 25 % of the budget of `maxTokens`, only the top two levels, and
- * should even those pass it, as many of them as fit, then `…`.
+ * should even those pass it, as many of them as fit, then `…`. `capTokens` replaces that 25 % cap (get_post's slim header).
  */
-export function textOutlineLine(raw: readonly Heading[], maxTokens: number): string {
-  const cap = Math.floor(CONFIG.render.shares.outline * Math.floor(CONFIG.render.fill * maxTokens));
+export function textOutlineLine(raw: readonly Heading[], maxTokens: number, capTokens?: number): string {
+  const cap = capTokens ?? Math.floor(CONFIG.render.shares.outline * Math.floor(CONFIG.render.fill * maxTokens));
   const head = `Outline (${fmtInt(raw.length)}): `;
   // A heading is a single-line field of forum text; the indentation `outlineText` adds is the line's own.
   const headings = raw.map((h) => ({ ...h, text: oneLine(h.text, CONFIG.render.caps.title) }));
@@ -408,15 +522,22 @@ export function userCard(u: UserRecord, index?: number): string {
   return lines.join("\n");
 }
 
+export interface TagCardOpts {
+  /** Print the `  > <excerpt>` line of the description. */
+  excerpt?: boolean;
+  /** The excerpt's cap, when it is not the post and tag excerpt cap (`find` cuts it at 100). */
+  excerptChars?: number;
+}
+
 /** The tag card (its name at the name cap), its parent as a tag reference; `opts.excerpt` adds the `  > <excerpt>` line of the description. The post counter is the site's own and appears in cards only. */
-export function tagCard(t: TagRecord, opts: { excerpt?: boolean } = {}): string {
+export function tagCard(t: TagRecord, opts: TagCardOpts = {}): string {
   const facts = [
     nameText(t.name), `tag_slug ${t.slug}`, `tag_id ${t.id}`, `page type: ${t.pageType}`,
     ...(t.adminOnly ? [FLAG.ADMIN_ONLY_PAGE] : []), `~${counted(t.postCount, "tagged post")} ${SITE_COUNTER}`,
   ];
   if (t.parent !== undefined) facts.push(`parent: ${tagRefText(t.parent)}`);
   const lines = [`• ${facts.join(SEP)}`];
-  const excerpt = opts.excerpt ? oneLine(t.excerpt, CONFIG.render.excerptChars) : "";
+  const excerpt = opts.excerpt ? oneLine(t.excerpt, opts.excerptChars ?? CONFIG.render.excerptChars) : "";
   if (excerpt !== "") lines.push(`  > ${excerpt}`);
   return lines.join("\n");
 }

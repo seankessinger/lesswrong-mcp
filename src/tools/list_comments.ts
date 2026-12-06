@@ -7,7 +7,8 @@
 // `list`; only the page shown is hydrated by id, refilled from the next rows when a hydrated row is dropped. With `af_only`, the offset and keyset lists are scanned as light rows (500
 // per page, at most 3 pages) and only the kept ids are hydrated; a dropped hydrated row is not refilled, and the page counts the hidden ones. Every row the forum answers is re-checked here (trust but
 // verify): visibility, deleted placeholders, debate turns, the anonymity rule and every requested filter; only the
-// number dropped is debug-logged. No other list view is used.
+// number dropped is debug-logged. No other list view is used. People always print in full (spec §4); under `user` the person's own
+// comments print no author (spec §5), since the Request line names them with ids.
 import { z } from "zod";
 import { CONFIG } from "../config";
 import { parentOf, placeOf, toCommentRecord } from "../domain/comments";
@@ -25,7 +26,7 @@ import {
 import { FORUM_TEXT, P } from "../params/vocabulary";
 import { CAVEAT, DEPTH_HINT, emptyText, fmtInt, partialLine, SHORT_PAGE_NOTE } from "../render/messages";
 import { renderPage } from "../render/layout";
-import { commentBlock, personText } from "../render/records";
+import { commentBlock, personText, type CommentOpts } from "../render/records";
 import { effectiveDate, isoMs, parseRange, requireWindow, toViewTerms } from "../text/dates";
 import type {
   CallContext, Consumed, CursorEntry, PageSpec, CursorState, DateRange, Footer, GqlOp, PageItem, RawCommentLight, RawCommentList, Resolved,
@@ -47,7 +48,8 @@ type Sort = ListCommentsParams["sort"];
 
 const TITLE = "What has X been commenting on? What is being said lately?";
 /** The tool description, verbatim. */
-const DESCRIPTION_QUOTE = `List comments across the site or by one person: what someone has been commenting on, the latest comments site-wide, or quick takes. limit counts comments. Filters: user, date_from/date_to (posting date), af_only, quick_takes_only (top-level quick takes, i.e. shortform posts, only), min_karma. sort: new (default), old, top (karma). Without user, sort top and quick_takes_only each need both date_from and date_to, at most 31 days apart (e.g. date_from "2024-03-01", date_to "2024-03-31"). Dates are UTC; date_to includes the whole day, month or year it names. Quick takes, and a person's comments by top, are ranked over at most 2,000 matching comments, counted before af_only and min_karma (narrow the dates beyond that). Comments whose post hides their karma are left out of sort top and min_karma. Each comment shows where it is (its post with post_id and AF status, its wiki page, or "quick take" ("in a quick take" for a reply)), who it replies to (name and ids; no text), date, karma and votes, agreement, reactions, flags, AF karma or "LW only", its ids and its text (cut at about 1,500 tokens; get_comments comment=<comment_id> shows it whole in its thread). Not listed: comment placeholders and the turns of old-style debates. With af_only, a page can hold fewer comments than limit; it then says how many of the AF comments it read are hidden from logged-out visitors. For one post's discussion use get_comments. Paging: new and old go back without limit (site-wide lists filtered by nothing but af_only stop after 500 comments). For sort top, this server reads up to about the 2,000th result in this order, and rankings can shift between pages as votes arrive.`;
+const DESCRIPTION_QUOTE =
+  "List comments site-wide or by one person: what someone has been commenting on, the latest comments, or quick takes. limit counts comments. Filters: user, date_from/date_to (posting date), af_only, quick_takes_only (top-level quick takes, i.e. shortform posts), min_karma. sort: new, old, top (karma). Without user, sort top and quick_takes_only need both date_from and date_to, at most 31 days apart. Dates are UTC; date_to includes the whole day, month or year it names. Each comment shows its post, wiki page or quick take, who it replies to, and its text. Comment placeholders and old-style debate turns are not listed. For one post's discussion use get_comments.";
 
 const LIST_TASK = "listing comments";
 const SCAN_TASK = "scanning comments";
@@ -551,7 +553,9 @@ async function pageOf(input: PageInput, maxTokens: number, ctx: CallContext, svc
   const headWith = (hidden: number): string[] => hidden === 0 ? head
     : [...head.slice(0, noteAt), `${fmtInt(hidden)} AF comment${hidden === 1 ? "" : "s"} read for this page ${hidden === 1 ? "is" : "are"} hidden from logged-out visitors and not shown.`, ...head.slice(noteAt)];
 
-  const texts = records.map((rec) => commentBlock(rec, { form: "list", bodyCapTokens: CONFIG.render.listCommentCapTokens }));
+  // Under `user` the person's own comments print no author (spec §5): the Request line names them with ids.
+  const opts: CommentOpts = { form: "list", bodyCapTokens: CONFIG.render.listCommentCapTokens, ...(plan.user !== undefined && { filterUserId: plan.user.id }) };
+  const texts = records.map((rec) => commentBlock(rec, opts));
   // The cut comment resumes only when this page's first row is still the one that was cut (`resumesCut`); else it is shown whole.
   const resumes = input.from !== undefined && texts[0] !== undefined && resumesCut(texts[0], input.from, input.tail);
   if (input.from !== undefined && texts[0] !== undefined && !resumes) head.push(CUT_ITEM_CHANGED);

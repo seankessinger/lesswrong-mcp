@@ -34,7 +34,7 @@ describe("resolve: posts", () => {
     expect(forum.requests).toHaveLength(1);
     expect(forum.requests[0].body).toContain('post(selector: {_id: \\"uMQ3cqWDPHhjtiesc\\"}, allowNull: true)');
     expect(r).toMatchObject({ kind: "post", id: "uMQ3cqWDPHhjtiesc", slug: "agi-ruin-a-list-of-lethalities", af: true });
-    expect(echoOf("post", r)).toBe('post → "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc) by "Eliezer Yudkowsky"');
+    expect(echoOf("post", r)).toBe('post → "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)');
     expect(c.isConfirmed("post", "uMQ3cqWDPHhjtiesc")).toBe(true);
     expect(c.isConfirmed("doc", "uMQ3cqWDPHhjtiesc")).toBe(true);
   });
