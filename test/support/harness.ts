@@ -1,4 +1,4 @@
-// The tool-test harness (¶9.2): calls tools through the server's own `callTool` (strict parse, bad_input wording, CallContext,
+// The tool-test harness: calls tools through the server's own `callTool` (strict parse, bad_input wording, CallContext,
 // error wrapper) with the deterministic services of support/services.ts over a fake forum loaded with fixture families, on a
 // fake clock. `expectClean` asserts that the run sent only lint-clean requests, every one answered by a fixture whose documents
 // carried every field asked for.

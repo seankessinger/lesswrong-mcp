@@ -3,11 +3,11 @@ import { feed, h0 } from "../support/feeds";
 import { printedCursor } from "../support/requests";
 import { gqlEntry, rawPostCard } from "../support/builders";
 
-// After the whole list shrank between pages, the clamped `next:` range must not run backwards.
+// After the whole list shrank between pages, the clamped `next:` range still runs forward.
 describe("get_feed whole-list next range after the list shrank", () => {
   it("dialogues: 25 rows, limit 5, three pages, 6 earlier rows gone, page 4: next range is not inverted", async () => {
     const dl = Array.from({ length: 25 }, (_, i) => rawPostCard({ _id: `dlgShrnk${String(i).padStart(9, "0")}`, collabEditorDialogue: true }));
-    const h = h0([gqlEntry({ root: "RecentlyActiveDialogues" }, { results: dl }, "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentlyActiveDialogues" }, { results: dl }, "get_feed.next_range_shrink")]);
     let out = await feed(h, { feed: "dialogues", limit: 5 });
     out = await feed(h, { cursor: printedCursor(out)! });
     out = await feed(h, { cursor: printedCursor(out)! });

@@ -1,6 +1,6 @@
 // find, request 3: the commented_on discussion stopped at the 40 s mark (its one transient retry refused, or the request
 // itself unable to start) fails only the item that needs it, as a forum failure there does: that item prints the Partial line
-// and the other items are listed (S7-1).
+// and the other items are listed.
 import { describe, expect, it } from "vitest";
 import { createHarness } from "../support/harness";
 import { paulCommentsOnAgiRuin } from "../support/builders";

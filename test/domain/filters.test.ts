@@ -46,11 +46,11 @@ describe("recheck (posts)", () => {
     ["window: at the exclusive end", { postedAt: "2025-01-01T00:00:00.000Z" }],
     ["min_karma: karma 9 < 10", { baseScore: 9 }],
     ["user: neither owner nor coauthor", { userId: OTHER_ID, coauthorUserIds: [] }],
-  ])("Q8 Q55 drops a planted non-matching row (%s)", (_label, o) => {
+  ])("drops a planted non-matching row (%s)", (_label, o) => {
     expect(recheck({ ...LIGHT, ...o }, ALL)).toBe(false);
   });
 
-  it("Q55 a relevance of exactly 1 counts as tagged", () => {
+  it("a relevance of exactly 1 counts as tagged", () => {
     expect(recheck({ ...LIGHT, tagRelevance: { [INTERP]: 1 } }, ALL)).toBe(true);
   });
 
@@ -77,31 +77,31 @@ describe("recheck (posts)", () => {
     expect(recheck({ ...CARD, userId: OTHER_ID, coauthors: null }, { authorId: COAUTHOR_ID })).toBe(false);
   });
 
-  it("D11 P2 P3 events, quick-take containers, rejected and unlisted posts are always dropped", () => {
+  it("events, quick-take containers, rejected and unlisted posts are always dropped", () => {
     for (const o of LIST_RULES) expect(recheck({ ...LIGHT, ...o }, {})).toBe(false);
   });
 
-  it("Q58 sub-questions and group posts are kept only under a user filter", () => {
+  it("sub-questions and group posts are kept only under a user filter", () => {
     for (const o of [{ hiddenRelatedQuestion: true }, { groupId: "groupId0000000001" }]) {
       expect(recheck({ ...LIGHT, ...o }, {})).toBe(false);
       expect(recheck({ ...LIGHT, ...o }, { authorId: OWNER_ID })).toBe(true);
     }
   });
 
-  it("P7 hideAuthor posts never appear under an author filter; other filters keep them", () => {
+  it("hideAuthor posts never appear under an author filter; other filters keep them", () => {
     // A made-up person's own anonymous post, so that the owner test alone would keep it.
     const own = { ...LIGHT, userId: SAMPLE_PERSON._id, hideAuthor: true };
     expect(recheck(own, { authorId: SAMPLE_PERSON._id })).toBe(false);
     expect(recheck(own, { tagId: INTERP })).toBe(true);
   });
 
-  it("Q8 filters given as false or left out are not checked", () => {
+  it("filters given as false or left out are not checked", () => {
     const plain = { ...LIGHT, af: false, question: false, curatedDate: null, frontpageDate: null, tagRelevance: null };
     expect(recheck(plain, { af: false, question: false, curated: false, frontpage: false })).toBe(true);
     expect(recheck(plain, {})).toBe(true);
   });
 
-  it("Q55 except: \"tag\" leaves out only the tag test (the untagged query section of list_posts)", () => {
+  it("except: \"tag\" leaves out only the tag test (the untagged query section of list_posts)", () => {
     const hit = { ...CARD, tags: [], tagRelevance: {} };
     const f: PostFilters = { af: true, tagId: INTERP, range: Y2024 };
     expect(recheck(hit, f)).toBe(false);
@@ -135,7 +135,7 @@ describe("recheckComment", () => {
     expect(recheckComment({ ...LIGHT_C, userId: OTHER_ID }, CF)).toBe(false);
   });
 
-  it("P18 comments with hidden karma are left out of karma-filtered lists only", () => {
+  it("comments with hidden karma are left out of karma-filtered lists only", () => {
     expect(recheckComment({ ...LIGHT_C, hideKarma: true, baseScore: null }, { minKarma: 5 })).toBe(false);
     expect(recheckComment({ ...LIGHT_C, baseScore: null }, { minKarma: 5 })).toBe(false);
     expect(recheckComment({ ...LIGHT_C, hideKarma: true, baseScore: null }, { af: true })).toBe(true);
@@ -143,7 +143,7 @@ describe("recheckComment", () => {
     expect(recheckComment({ ...LIGHT_C, baseScore: 5 }, { minKarma: 5 })).toBe(true);
   });
 
-  it("P7 no anonymous comment under an author filter", () => {
+  it("no anonymous comment under an author filter", () => {
     const own = { ...LIST_C, userId: SAMPLE_PERSON._id, user: SAMPLE_PERSON, hideAuthor: true };
     expect(recheckComment(own, { authorId: SAMPLE_PERSON._id })).toBe(false);
     expect(recheckComment(own, { af: true })).toBe(true);

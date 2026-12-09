@@ -7,7 +7,7 @@ const C = "HRDoDnHv8bvoW7oPZ";
 const S = "5g5TkQTe9rmPS5vvM";
 const NOTE = "linked comment ignored";
 
-describe("ids (§3.1)", () => {
+describe("ids", () => {
   it("ID_RE accepts 17 alphanumerics and 24-hex legacy ids only", () => {
     expect(ID_RE.source).toBe("^[A-Za-z0-9]{17}$|^[0-9a-f]{24}$");
     expect([isEntityId(P), isEntityId("5f5c37ee1b5cdee568cfb0e9"), isEntityId("5F5C37EE1B5CDEE568CFB0E9"), isEntityId(P + "x"), isEntityId("uMQ3cqWDPHhjties!")]).toEqual([
@@ -16,7 +16,7 @@ describe("ids (§3.1)", () => {
   });
 });
 
-describe("parseRef: bare identifiers (¶3.1.2)", () => {
+describe("parseRef: bare identifiers", () => {
   it("a bare 17-character string is tried as id and slug for posts, users and tags; an id only for comments and sequences", () => {
     expect(parseRef("post", ` ${P} `, ["post"])).toEqual({ kind: "post", form: "idOrSlug", value: P, given: "id", notes: [] });
     expect(parseRef("user", "nmk3nLpQE89dMRzzN", ["user"])).toMatchObject({ kind: "user", form: "idOrSlug" });
@@ -74,7 +74,7 @@ describe("parseRef: bare identifiers (¶3.1.2)", () => {
   });
 });
 
-describe("parseRef: URL forms on every recognised host (¶3.1.2, §3.3)", () => {
+describe("parseRef: URL forms on every recognised host", () => {
   const hosts = ["https://www.lesswrong.com", "http://lesswrong.com", "https://lesserwrong.com", "https://www.lessestwrong.com", "https://baserates.org", "https://www.alignmentforum.org", "https://alignment-forum.com", "https://www.greaterwrong.com", "lesswrong.com", "WWW.LESSWRONG.COM", "HTTPS://WWW.LESSWRONG.COM"];
   it("/posts/<id>/<slug> on every host", () => {
     for (const h of hosts) {
@@ -82,7 +82,7 @@ describe("parseRef: URL forms on every recognised host (¶3.1.2, §3.3)", () => 
     }
   });
 
-  it("Q87 /posts/slug/<slug> is matched before /posts/<id>/<slug>", () => {
+  it("/posts/slug/<slug> is matched before /posts/<id>/<slug>", () => {
     expect(parseRef("post", "https://www.lesswrong.com/posts/slug/agi-ruin-a-list-of-lethalities", ["post"])).toEqual({
       kind: "post", form: "slug", value: "agi-ruin-a-list-of-lethalities", given: "url", notes: [],
     });
@@ -125,7 +125,7 @@ describe("parseRef: URL forms on every recognised host (¶3.1.2, §3.3)", () => 
     expect(parseRef("comment", "https://www.lesswrong.com/lw/1x9/some_old_post/2b1c", ["comment"])).toMatchObject({ kind: "comment", form: "legacy", value: "2b1c" });
   });
 
-  it("Q90 LW1 ids are base 36 in lower case only", () => {
+  it("ids are base 36 in lower case only", () => {
     expect(badInputMessage(() => parseRef("post", "https://www.lesswrong.com/lw/109-x/foo", ["post"]))).toBe(
       'post: "https://www.lesswrong.com/lw/109-x/foo" is not a forum page this server reads. Give a post id, a post URL, or the exact current slug.',
     );
@@ -182,7 +182,7 @@ describe("parseRef: revision words and item:N", () => {
       "revision: \"previous\" is not a revision id. Use a revision_id from get_history's version list, or original or current.",
     );
   });
-  it("Q91 synthetic revision ids and version strings are refused", () => {
+  it("synthetic revision ids and version strings are refused", () => {
     expect(badInputMessage(() => parseRef("revision", "u3MgyyP3TDijmGhec_contents", ["revision"], words))).toBe(
       "revision: \"u3MgyyP3TDijmGhec_contents\" is a document's stored-text id, not a revision id. Use a revision_id from get_history's version list, or original or current.",
     );
@@ -196,7 +196,7 @@ describe("parseRef: revision words and item:N", () => {
   });
 });
 
-describe("slugify (§3.2, ¶4.1 step 3)", () => {
+describe("slugify", () => {
   it("follows the forum's slug rules", () => {
     expect(slugify("AGI Ruin: A List of Lethalities")).toBe("agi-ruin-a-list-of-lethalities");
     expect(slugify("Don’t trust Lean4 alone")).toBe("don-t-trust-lean4-alone");
@@ -210,7 +210,7 @@ describe("slugify (§3.2, ¶4.1 step 3)", () => {
   });
 });
 
-describe("parseLink (¶4.13)", () => {
+describe("parseLink", () => {
   it("classifies onsite and offsite links", () => {
     expect(parseLink(`https://www.lesswrong.com/posts/${P}/agi-ruin`)).toEqual({
       onsite: true, url: `https://www.lesswrong.com/posts/${P}/agi-ruin`, ref: { kind: "post", form: "id", value: P, given: "url", notes: [] },

@@ -1,4 +1,4 @@
-// A slice continuation after the text was edited shorter than the cursor's offset (S4b-1): the page never passes
+// A slice continuation after the text was edited shorter than the cursor's offset: the page never passes
 // 100 %, prints no empty text fence, and says whether it goes on with the next part or nothing more of the text is shown.
 import { describe, expect, it } from "vitest";
 import type { RawTagFull } from "../../src/types";
@@ -41,7 +41,7 @@ describe("slice continuation after the text was edited shorter", () => {
   it("get_post: the same", async () => {
     const long = Array.from({ length: 600 }, (_, i) => `<p>Paragraph ${i} of a long post with some words in it.</p>`).join("");
     const doc = (version: string, html: string) => rawPostFull({ _id: "longPost000000001", title: "Long", slug: "long", contents: { version, editedAt: "2024-01-01T00:00:00.000Z", html } });
-    const h = createHarness({ families: ["posts", "comments", "sequences", "users", "tags"], extra: [{ source: "§6.5", match: { root: "post", id: "longPost000000001" }, result: { result: doc("1.0.0", long) } }] });
+    const h = createHarness({ families: ["posts", "comments", "sequences", "users", "tags"], extra: [{ source: "slice.edited_shorter", match: { root: "post", id: "longPost000000001" }, result: { result: doc("1.0.0", long) } }] });
     const p1 = await h.call("get_post", { post: "longPost000000001", max_tokens: 2000 });
     const cursor = printedCursor(p1.text)!;
     h.clock.advance(300_001);

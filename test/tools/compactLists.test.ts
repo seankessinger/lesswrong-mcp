@@ -119,8 +119,8 @@ describe("compact post records in the list tools", () => {
     const card = (id: string): RawPostCard => rawPostCard({ _id: id, title: `Title ${id}`, slug: id.toLowerCase(), postedAt: "2024-05-01T00:00:00.000Z",
       baseScore: 50, af: false, frontpageDate: "2024-05-02T00:00:00.000Z", contents: { plaintextDescription: "An excerpt." } });
     const extra: FixtureEntry[] = [
-      gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" }, offset: 0 }, { results: [card("lwFrontPost000001"), card("lwFrontPost000002")], totalCount: null }, "§6.2"),
-      gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" } }, { results: [], totalCount: 0 }, "§4.4"),
+      gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" }, offset: 0 }, { results: [card("lwFrontPost000001"), card("lwFrontPost000002")], totalCount: null }, "compactLists"),
+      gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" } }, { results: [], totalCount: 0 }, "compactLists"),
     ];
     const h = createHarness({ families: ["posts", "lists", "users", "tags"], extra });
     const out = (await h.call("list_posts", { sort: "new" })).text;

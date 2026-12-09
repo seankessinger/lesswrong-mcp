@@ -1,11 +1,11 @@
-// The output-shape checks of ¶9.3, used by the conformance suite (test/conformance/output.test.ts) and the injection tests.
+// The output-shape checks, used by the conformance suite (test/conformance/output.test.ts) and the injection tests.
 // `shapeViolations` reads one tool reply and names every rule it breaks; `itemIds` gives the identity of each item, for
 // "a continuation repeats no item". Forum text (a nonce fence's lines and every `> ` quote) is data, so no check reads it.
 import { CURSOR_RE } from "../../src/paging/cursor";
 import type { ParamName } from "../../src/params/vocabulary";
 import type { ToolName } from "../../src/types";
 
-/** ¶3.1.3: every id label a reply may print, with the parameters that accept it (many labels map to one parameter). */
+/** Every id label a reply may print, with the parameters that accept it (many labels map to one parameter). */
 export const LABEL_PARAMS: Readonly<Record<string, readonly ParamName[]>> = {
   post_id: ["post", "commented_on"],
   comment_id: ["comment"],
@@ -27,14 +27,14 @@ const LABELS = Object.keys(LABEL_PARAMS);
 const HAS_LABEL = new RegExp(`\\b(?:${LABELS.join("|")}) `);
 const ANY_LABEL = /\b([a-z]+(?:_[a-z]+)*_(?:id|slug))\b/g;
 const DRIFT = "( Order can shift between pages as votes arrive\\.| Order can shift between pages as comments arrive\\.)?";
-/** The four footer forms of ¶3.6; `tool` is the capture group that names the tool to call, when the form names one. */
+/** The four footer forms; `tool` is the capture group that names the tool to call, when the form names one. */
 const FOOTERS: readonly { re: RegExp; tool?: number }[] = [
   { re: /^End of results\.$/ },
   { re: new RegExp(`^More available: call (\\w+) with cursor "[^"]*" \\(next: .+\\)\\.${DRIFT}$`), tool: 1 },
   { re: /^End of reachable results: .+\.$/ },
   { re: new RegExp(`^Stopped early \\((time limit|request cap)\\); call (\\w+) with cursor "[^"]*" to continue\\.${DRIFT}$`), tool: 2 },
 ];
-/** A parent reference with no AF or LW only word after its id (¶3.5; the double-quoted name is already removed). Group 1 is set for `a comment placeholder`, group 2 is the id. */
+/** A parent reference with no AF or LW only word after its id (the double-quoted name is already removed). Group 1 is set for `a comment placeholder`, group 2 is the id. */
 const PARENT_REF = /reply to (?:|a comment whose author is not publicly visible|(a comment placeholder)) \((?:user_(?:slug|id) [^,)]+, )?comment_id ([A-Za-z0-9]+)(?![A-Za-z0-9])(?!, (?:AF|LW only)\))/g;
 /** What starts an item; the thread header (`## T3 …`, `## A1 …`) is an item for the shape check but not an identity (a continuation repeats it). */
 const ITEM_START = /^(• ("|revision_id |wiki edit |new tag |wiki page |quick takes by )|▶ |\s*\d+\. )/;
@@ -125,8 +125,8 @@ export function shapeViolations(tool: ToolName, text: string, isError: boolean, 
         add(`af: comment_id ${id} is on AF but its header has no "AF karma"`);
       }
     }
-    // ¶9.3 cites ¶3.5, whose table also puts `AF karma N` on thread headers, outline lines and signal lines. Those print the comment's
-    // karma right after its id (`comment_id X · karma 299 · AF karma 87 · …`); `karma hidden on this post` (P18) has no digit, so it is skipped.
+    // The AF rule also puts `AF karma N` on thread headers, outline lines and signal lines. Those print the comment's
+    // karma right after its id (`comment_id X · karma 299 · AF karma 87 · …`); `karma hidden on this post` has no digit, so it is skipped.
     for (const m of bare.matchAll(/comment_id ([A-Za-z0-9]+) · karma −?\d/g)) {
       if (opts.afCommentIds?.has(m[1]) && !bare.includes("AF karma")) add(`af: comment_id ${m[1]} is on AF but its header has no "AF karma"`);
     }
@@ -139,9 +139,9 @@ export function shapeViolations(tool: ToolName, text: string, isError: boolean, 
         for (const m of bare.matchAll(/ · (post|sequence)_id ([A-Za-z0-9]+)(?![A-Za-z0-9]) · /g)) add(`ref: ${m[1]}_id ${m[2]} reference without AF or LW only`);
       }
       for (const m of bare.matchAll(/comment_id ([A-Za-z0-9]+) \((?!AF\)|LW only\)|[TA]\d)/g)) add(`ref: comment_id ${m[1]} reference without AF or LW only`);
-      // The parent of a list-form comment (¶3.8.1) prints `reply to "<Name>" (user_slug …, comment_id X, AF | LW only)`; the quoted name
+      // The parent of a list-form comment prints `reply to "<Name>" (user_slug …, comment_id X, AF | LW only)`; the quoted name
       // is already gone from `bare`, so it leaves `reply to  (`. The id needs the same no-backtracking boundary as the post rule. A deleted
-      // parent has no author, and ¶3.8.1 prints it as `reply to a comment placeholder (comment_id X)` with the id alone: that form passes.
+      // parent has no author, and its reference prints as `reply to a comment placeholder (comment_id X)` with the id alone: that form passes.
       for (const m of bare.matchAll(PARENT_REF)) {
         if (m[1] !== undefined && bare[m.index + m[0].length] === ")") continue;
         add(`ref: comment_id ${m[2]} reference without AF or LW only`);
@@ -156,7 +156,7 @@ export function shapeViolations(tool: ToolName, text: string, isError: boolean, 
 }
 
 /**
- * ¶3.5: the ids of the comment documents with `af: true` anywhere in `values` (comment-shaped: they carry `parentCommentId`), the
+ * The ids of the comment documents with `af: true` anywhere in `values` (comment-shaped: they carry `parentCommentId`), the
  * set `shapeViolations` checks `AF karma` against. The conformance suite walks a case's fixture results.
  */
 export function afCommentIdsOf(values: Iterable<unknown>): Set<string> {

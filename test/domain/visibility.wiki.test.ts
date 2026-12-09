@@ -8,7 +8,7 @@ import { rawMdocRef, rawRevRow, rawTagRef } from "../support/builders";
 const INTERP = rawTagRef({ _id: "56yXXrcxRjrQs6z9R", name: "Interpretability (ML & AI)", slug: "interpretability-ml-and-ai", core: false, wikiOnly: false, adminOnly: false, deleted: false, isPlaceholderPage: false });
 const AI = rawTagRef({ _id: "sYm3HiWcfZvrGu3ui", name: "AI", slug: "ai", core: true, wikiOnly: false, adminOnly: false, deleted: false, isPlaceholderPage: false });
 const BAYES = rawTagRef({ _id: "RkznxXmmh9b5ovdSq", name: "Bayes' rule", slug: "bayes-rule", core: false, wikiOnly: true, adminOnly: false, deleted: false, isPlaceholderPage: false });
-// #135: an admin-only page opens on the site (tagBySlug), so its name is no planted marker.
+// An admin-only page opens on the site (tagBySlug), so its name is no planted marker.
 const ADMIN = rawTagRef({ _id: "adminOnlyPage0001", name: "Tag Grading Scheme", slug: "tag-grading-scheme", core: false, wikiOnly: false, adminOnly: true, deleted: false, isPlaceholderPage: false });
 const DELETED = { ...ADMIN, _id: "PLANTEDdeletedTg1", name: "PLANTED-P12-deleted", slug: "planted-p12-deleted", adminOnly: false, deleted: true };
 const PLACEHOLDER = rawTagRef({ _id: "placeholderPage01", name: "Some redlink", slug: "some-redlink", core: false, wikiOnly: true, adminOnly: false, deleted: false, isPlaceholderPage: true });
@@ -45,8 +45,8 @@ const md = (o: Partial<RawRevRow>): RawRevRow =>
   row({ collectionName: "MultiDocuments", documentId: "bayesRuleGuide001", ...o });
 const PLANTED_ROW = { documentId: "PLANTED-P12-documentId", commitMessage: "PLANTED-P12-commit" };
 
-describe("tags (P12 (a))", () => {
-  it("P12 (a) P1 a null tag join is hidden; deleted tags are hidden everywhere", () => {
+describe("tags", () => {
+  it("a null tag join is hidden; deleted tags are hidden everywhere", () => {
     for (const t of [null, undefined, DELETED]) {
       expect(tagPublic(t)).toBe(false);
       expect(tagListable(t)).toBe(false);
@@ -56,7 +56,7 @@ describe("tags (P12 (a))", () => {
     expect(JSON.stringify(maskTagRef(DELETED))).not.toMatch(/PLANTED|planted/);
   });
 
-  it("#135 an admin-only page is public and flagged, and listed where placeholders are not (the site's core groupings)", () => {
+  it("an admin-only page is public and flagged, and listed where placeholders are not (the site's core groupings)", () => {
     // tagBySlug and the access check (not deleted) open it; TagsByCoreTagId lists it on /wikitags/all.
     expect(tagPublic(ADMIN)).toBe(true);
     expect(tagListable(ADMIN)).toBe(true);
@@ -64,68 +64,68 @@ describe("tags (P12 (a))", () => {
     expect(tagListable({ ...ADMIN, isPlaceholderPage: true })).toBe(false);
   });
 
-  it("#135 tagSurfaced leaves out admin-only pages only, as post chips, search and the feeds do", () => {
+  it("tagSurfaced leaves out admin-only pages only, as post chips, search and the feeds do", () => {
     // FooterTag, the Tags search index and the feeds' default view drop adminOnly; placeholders and wiki-only pages stay as before.
     expect(tagSurfaced(ADMIN)).toBe(false);
     for (const t of [INTERP, AI, BAYES, PLACEHOLDER]) expect(tagSurfaced(t)).toBe(true);
   });
 
-  it("#135 only an admin-only page's reference carries the flag", () => {
+  it("only an admin-only page's reference carries the flag", () => {
     for (const t of [INTERP, AI, BAYES, PLACEHOLDER]) expect(maskTagRef(t)).not.toHaveProperty("adminOnly");
   });
 
-  it("P12 wiki-only pages and core tags are public references with the wiki-only flag", () => {
+  it("wiki-only pages and core tags are public references with the wiki-only flag", () => {
     expect(maskTagRef(BAYES)).toStrictEqual(BAYES_REF);
     expect(maskTagRef(INTERP)).toStrictEqual(INTERP_REF);
     expect(maskTagRef(AI)).toStrictEqual({ hidden: false, id: "sYm3HiWcfZvrGu3ui", name: "AI", slug: "ai", wikiOnly: false });
     expect(tagListable(BAYES)).toBe(true);
   });
 
-  it("P12 placeholder pages are public references but never listed", () => {
+  it("placeholder pages are public references but never listed", () => {
     expect(tagPublic(PLACEHOLDER)).toBe(true);
     expect(tagListable(PLACEHOLDER)).toBe(false);
     expect(maskTagRef(PLACEHOLDER)).toMatchObject({ hidden: false, wikiOnly: true });
   });
 });
 
-describe("lenses and summaries (P12 (b))", () => {
-  it("P12 (b) pageOf is the parentTag, else the parent lens's page", () => {
+describe("lenses and summaries", () => {
+  it("pageOf is the parentTag, else the parent lens's page", () => {
     expect(pageOf(LENS)).toEqual(BAYES);
     expect(pageOf(PAGE_SUMMARY)).toEqual(INTERP);
     expect(pageOf(LENS_SUMMARY)).toEqual(BAYES);
     expect(pageOf({ ...LENS, parentTag: null })).toBeNull();
   });
 
-  it("P12 (b) Q137 a lens is public only if it is not deleted and its page is non-null and public", () => {
+  it("a lens is public only if it is not deleted and its page is non-null and public", () => {
     expect(mdocPublic(LENS)).toBe(true);
     expect(mdocPublic({ ...LENS, parentTag: null })).toBe(false);
     expect(mdocPublic({ ...LENS, deleted: true })).toBe(false);
-    expect(mdocPublic({ ...LENS, parentTag: ADMIN })).toBe(true);   // #135: a lens opens through its admin-only page
+    expect(mdocPublic({ ...LENS, parentTag: ADMIN })).toBe(true);   // A lens opens through its admin-only page
     expect(mdocPublic({ ...LENS, parentTag: DELETED })).toBe(false);
     expect(mdocPublic(null)).toBe(false);
     expect(mdocPublic(undefined)).toBe(false);
   });
 
-  it("P12 (b) a page's summary needs a public page", () => {
+  it("a page's summary needs a public page", () => {
     expect(mdocPublic(PAGE_SUMMARY)).toBe(true);
     expect(mdocPublic({ ...PAGE_SUMMARY, parentTag: null })).toBe(false);
     expect(mdocPublic({ ...PAGE_SUMMARY, deleted: true })).toBe(false);
   });
 
-  it("P12 (b) Q137 a lens's own summary needs a non-null, non-deleted parent lens whose page is public", () => {
+  it("a lens's own summary needs a non-null, non-deleted parent lens whose page is public", () => {
     expect(mdocPublic(LENS_SUMMARY)).toBe(true);
     expect(mdocPublic({ ...LENS_SUMMARY, parentLens: lensRef({ deleted: true }) })).toBe(false);
-    expect(mdocPublic({ ...LENS_SUMMARY, parentLens: lensRef({ parentTag: ADMIN }) })).toBe(true);   // #135
+    expect(mdocPublic({ ...LENS_SUMMARY, parentLens: lensRef({ parentTag: ADMIN }) })).toBe(true);
     expect(mdocPublic({ ...LENS_SUMMARY, parentLens: null })).toBe(false);
     expect(mdocPublic({ ...LENS_SUMMARY, parentTag: BAYES, parentLens: null })).toBe(false);
     expect(mdocPublic({ ...LENS_SUMMARY, deleted: true })).toBe(false);
   });
 
-  it("P12 (b) a lens's summary uses whichever page join the forum fills", () => {
+  it("a lens's summary uses whichever page join the forum fills", () => {
     expect(mdocPublic({ ...LENS_SUMMARY, parentTag: BAYES, parentLens: lensRef({ parentTag: null }) })).toBe(true);
   });
 
-  it("Q60 P12 a page's hidden child rows are not shown", () => {
+  it("a page's hidden child rows are not shown", () => {
     const rows = [
       { _id: "interpSummary0001", deleted: false, tabTitle: "Summary" },
       { _id: "PLANTEDsummary001", deleted: true, tabTitle: "PLANTED-Q60" },
@@ -136,8 +136,8 @@ describe("lenses and summaries (P12 (b))", () => {
   });
 });
 
-describe("revision rows (P12 (c))", () => {
-  it("P12 (c) a Tags row is shown only with a public tag join; otherwise it is dropped whole", () => {
+describe("revision rows", () => {
+  it("a Tags row is shown only with a public tag join; otherwise it is dropped whole", () => {
     expect(revisionRowPublic(row({ tag: INTERP }))).toBe(true);
     for (const tag of [null, DELETED]) {
       const r = row({ ...PLANTED_ROW, tag });
@@ -146,7 +146,7 @@ describe("revision rows (P12 (c))", () => {
     }
   });
 
-  it("P12 (c) Q137 a MultiDocuments row needs a public lens or summary join", () => {
+  it("a MultiDocuments row needs a public lens or summary join", () => {
     expect(revisionRowPublic(md({ lens: LENS }))).toBe(true);
     expect(revisionRowPublic(md({ summary: PAGE_SUMMARY }))).toBe(true);
     expect(revisionRowPublic(md({ summary: LENS_SUMMARY }))).toBe(true);
@@ -157,24 +157,24 @@ describe("revision rows (P12 (c))", () => {
     expect(revisionRowPublic(md({ ...PLANTED_ROW, tag: INTERP }))).toBe(false);
   });
 
-  it("P12 (c) a feed tagRevised or tagRevision item whose tag is null is dropped whole", () => {
+  it("a feed tagRevised or tagRevision item whose tag is null is dropped whole", () => {
     expect(revisionRowPublic({ collectionName: "Tags", tag: null })).toBe(false);
     expect(wikiEditPage({ collectionName: "Tags", tag: null })).toBeUndefined();
     expect(revisionRowPublic({ collectionName: "Tags", tag: AI })).toBe(true);
   });
 
-  it("P12 (c) rows of any other collection, or with no collectionName, are dropped", () => {
+  it("rows of any other collection, or with no collectionName, are dropped", () => {
     expect(revisionRowPublic(row({ collectionName: "Posts", tag: INTERP }))).toBe(false);
     expect(revisionRowPublic(row({ collectionName: null, tag: INTERP }))).toBe(false);
   });
 
-  it("#135 an edit of an admin-only page is shown, its page flagged: the site's history and dashboard show it", () => {
+  it("an edit of an admin-only page is shown, its page flagged: the site's history and dashboard show it", () => {
     expect(revisionRowPublic(row({ tag: ADMIN }))).toBe(true);
     expect(wikiEditPage(row({ tag: ADMIN }))).toStrictEqual({ part: "page", page: ADMIN_REF });
     expect(wikiEditPage(md({ lens: { ...LENS, parentTag: ADMIN } }))).toStrictEqual({ part: "lens", page: ADMIN_REF, lens: { slug: "bayes-rule-guide", title: "Guide" } });
   });
 
-  it("P12 wikiEditPage names the page and the part of every public wiki edit (¶4.7 step 6)", () => {
+  it("wikiEditPage names the page and the part of every public wiki edit", () => {
     expect(wikiEditPage(row({ tag: INTERP }))).toEqual({ part: "page", page: INTERP_REF });
     expect(wikiEditPage(md({ lens: LENS }))).toEqual({
       part: "lens", page: BAYES_REF, lens: { slug: "bayes-rule-guide", title: "Guide" },
@@ -189,7 +189,7 @@ describe("revision rows (P12 (c))", () => {
     });
   });
 
-  it("P12 P14 wikiEditPage is undefined exactly when the row is hidden", () => {
+  it("wikiEditPage is undefined exactly when the row is hidden", () => {
     const rows = [
       row({ tag: INTERP }), row({ tag: null }), row({ tag: ADMIN }), md({ lens: LENS }), md({}),
       md({ summary: LENS_SUMMARY }), md({ summary: { ...LENS_SUMMARY, parentLens: null } }), row({ collectionName: "Posts" }),

@@ -40,7 +40,7 @@ describe("first_use: example 4", () => {
     return { h, out };
   }
 
-  it("Q42 one search POST, hydrate, history lists, texts and the pages of the edits named: 5 requests; the earliest verified use", async () => {
+  it("one search POST, hydrate, history lists, texts and the pages of the edits named: 5 requests; the earliest verified use", async () => {
     const { h, out } = await mesa();
     expect(out.isError).toBe(false);
     // The fifth reads the pages of the two edits named, which no probe needed to read.
@@ -97,10 +97,10 @@ describe("first_use: example 4", () => {
       ...ref("RloComment0000001"), postedAt: "2019-06-02T00:00:00.000Z", parentCommentId: parent ?? null, topLevelCommentId: parent ?? null, answer: false,
       lastEditedAt, baseScore: 12, voteCount: 6, afBaseScore: 8, extendedScore: null, retracted: false, moderatorHat: false,
       reviewingForReview: null, shortform: true, isPinnedOnProfile: false, contents: { wordCount: 6 }, post, tag: null, parentComment: parent === undefined ? null : ref(parent),
-    } }, "§8.13");
+    } }, "first_use");
   }
 
-  it("#110 a reply in a quick take's thread is placed in a quick take, not called one", async () => {
+  it("a reply in a quick take's thread is placed in a quick take, not called one", async () => {
     const h = createHarness({ families: FAMILIES, extra: [inQuickTake("EvhubQuickTake001")] });
     const out = await h.call("first_use", { forms: FORMS, limit: 5 });
     expect(out.text).toContain('comment_id RloComment0000001 (AF) by "evhub" (user_slug evhub) in a quick take · 2019-06-02 · present at publication');
@@ -115,7 +115,7 @@ describe("first_use: example 4", () => {
     expect(out.text).not.toMatch(/Earliest verified: [^\n]*RloComment0000001/);
   });
 
-  it("#110 the quick take itself is flagged as one", async () => {
+  it("the quick take itself is flagged as one", async () => {
     const h = createHarness({ families: FAMILIES, extra: [inQuickTake()] });
     const out = await h.call("first_use", { forms: FORMS, limit: 5 });
     expect(out.text).toContain('comment_id RloComment0000001 (AF) by "evhub" (user_slug evhub) · quick take · 2019-06-02 · present at publication');
@@ -135,7 +135,7 @@ describe("first_use: example 4", () => {
     expect(out.text).not.toMatch(/Earliest verified: [^\n]*EmbAgencyFullText/);
   });
 
-  it("P7 P16 rejected earlier-looking hits: re-dated by their edit history, or named with the reason, never from search fields", async () => {
+  it("rejected earlier-looking hits: re-dated by their edit history, or named with the reason, never from search fields", async () => {
     const { out } = await mesa();
     expect(out.text).toContain("Earlier-looking hits ruled out:");
     // Spec §5: a re-dated candidate printed on this page is named by its place in the list; its line above holds the edit.
@@ -193,7 +193,7 @@ describe("first_use: example 4", () => {
     expect(out.text).not.toContain("dated date unknown");
   });
 
-  it("P17 history lists only for candidates that passed; texts only from those lists; published text not available", async () => {
+  it("history lists only for candidates that passed; texts only from those lists; published text not available", async () => {
     const { h, out } = await mesa();
     const [hydrate, lists, texts] = gqlTexts(h.forum);
     expect(hydrate).toContain('exactPostIds: ["EmbAgencyFullText", "ImitationUnsafe01", "RloIntroduction01", "LaterMesaPost0001", "WordsNotPhrase001", "MesaTitleShell001"]');
@@ -204,7 +204,7 @@ describe("first_use: example 4", () => {
     expect(out.text).toMatch(/post "A later mesa post" .* published text not available/);
   });
 
-  it("¶3.9 a published text the forum fails to read is a Partial line in the forum's own words", async () => {
+  it("a published text the forum fails to read is a Partial line in the forum's own words", async () => {
     const h = createHarness({ families: FAMILIES });
     h.forum.inject({
       endpoint: "graphql", when: (b) => b.includes("revision_text"), times: 1,
@@ -215,8 +215,8 @@ describe("first_use: example 4", () => {
     expect(out.text).toContain("Partial: published texts unavailable (forum_error: Something went wrong).");
   });
 
-  it("¶8 ¶3.9 a failing history list is a Partial line; that candidate stays listed without a verdict", async () => {
-    const failing = { source: "§7.3", match: { root: "revisions", view: "revisionsOnDocument", terms: { documentId: "RloIntroduction01", before: "2019-05-31T00:00:05.001Z" } }, error: { message: "Something went wrong" } };
+  it("a failing history list is a Partial line; that candidate stays listed without a verdict", async () => {
+    const failing = { source: "first_use", match: { root: "revisions", view: "revisionsOnDocument", terms: { documentId: "RloIntroduction01", before: "2019-05-31T00:00:05.001Z" } }, error: { message: "Something went wrong" } };
     const h = createHarness({ families: FAMILIES, extra: [failing] });
     const out = await h.call("first_use", { forms: FORMS, limit: 5 });
     expect(out.isError).toBe(false);
@@ -225,26 +225,26 @@ describe("first_use: example 4", () => {
     expect(out.text).toContain("Earliest verified: comment_id RloComment0000001 (AF)");
   });
 
-  it("¶4.12 step 6 an as-published list with no visible row: the published version is not located in this call", async () => {
-    const hidden = gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: "LaterMesaPost0001", before: "2020-01-01T00:00:05.001Z" } }, { results: [], totalCount: 120 }, "§7.2");
+  it("an as-published list with no visible row: the published version is not located in this call", async () => {
+    const hidden = gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: "LaterMesaPost0001", before: "2020-01-01T00:00:05.001Z" } }, { results: [], totalCount: 120 }, "first_use");
     const out = await createHarness({ families: FAMILIES, extra: [hidden] }).call("first_use", { forms: FORMS, limit: 5 });
     expect(out.text).toContain('published version not located in this call; get_history {post: "LaterMesaPost0001", revision: "original"} reads further');
   });
 
-  it("¶4.12 step 8 a third candidate added by a later edit is not re-dated in this call", async () => {
+  it("a third candidate added by a later edit is not re-dated in this call", async () => {
     const T = "2020-01-01T00:00:00.000Z";
     const extra = [
       gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: "LaterMesaPost0001", before: "2020-01-01T00:00:05.001Z" } },
-        { results: [{ _id: "LaterMesaRev00001", version: "1.0.0", editedAt: T, updateType: "initial" }], totalCount: 1 }, "§7.3"),
+        { results: [{ _id: "LaterMesaRev00001", version: "1.0.0", editedAt: T, updateType: "initial" }], totalCount: 1 }, "first_use"),
       gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: "LaterMesaPost0001", after: "2020-01-01T00:00:05.000Z" } },
-        { results: [rawRevRow({ _id: "LaterMesaRev00002", documentId: "LaterMesaPost0001", version: "1.1.0", editedAt: "2021-01-01T00:00:00.000Z", updateType: "minor" })], totalCount: 1 }, "§7.3"),
-      gqlEntry({ root: "revision", id: "LaterMesaRev00001" }, { result: { _id: "LaterMesaRev00001", documentId: "LaterMesaPost0001", fieldName: "contents", version: "1.0.0", editedAt: T, wordCount: 6, markdown: "An early draft without the phrase." } }, "§7.4"),
+        { results: [rawRevRow({ _id: "LaterMesaRev00002", documentId: "LaterMesaPost0001", version: "1.1.0", editedAt: "2021-01-01T00:00:00.000Z", updateType: "minor" })], totalCount: 1 }, "first_use"),
+      gqlEntry({ root: "revision", id: "LaterMesaRev00001" }, { result: { _id: "LaterMesaRev00001", documentId: "LaterMesaPost0001", fieldName: "contents", version: "1.0.0", editedAt: T, wordCount: 6, markdown: "An early draft without the phrase." } }, "first_use"),
     ];
     const out = await createHarness({ families: FAMILIES, extra }).call("first_use", { forms: FORMS, limit: 5 });
     expect(out.text).toContain('added after publication (version not determined; get_history {post: "LaterMesaPost0001", phrases: ["mesa optimizer"]} finds it)');
   });
 
-  it("¶2.2 step 5 past 40 s the texts are not requested: the candidates are listed unchecked and the page stops early", async () => {
+  it("past 40 s the texts are not requested: the candidates are listed unchecked and the page stops early", async () => {
     const h = createHarness({ families: FAMILIES });
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("first_use_history"), delayMs: 41_000, times: 1 });
     const out = await h.call("first_use", { forms: FORMS, limit: 5 });
@@ -268,15 +268,15 @@ function presentPosts(query: string, n: number, opts: { from?: number; title?: (
     hits: searchEntry({ index: "posts_oldest_first", query, page: opts.page ?? 0 }, {
       hits: rows.map((i) => ({ objectID: id(i), _id: id(i), title: "PLANTED-P16-title", postedAt: at(i), body: `Here ${query.replaceAll('"', "")} is used.` })),
       nbHits: opts.nbHits ?? n,
-    }, "§7.7"),
+    }, "first_use"),
     docs,
     history: rows.flatMap((i) => [
       gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id(i), before: new Date(Date.parse(at(i)) + 5001).toISOString() } },
-        { results: [{ _id: `Pub${id(i).slice(3)}`, version: "1.0.0", editedAt: at(i), updateType: "initial" }], totalCount: 1 }, "§7.3"),
-      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id(i), after: new Date(Date.parse(at(i)) + 5000).toISOString() } }, { results: [], totalCount: 0 }, "§7.3"),
+        { results: [{ _id: `Pub${id(i).slice(3)}`, version: "1.0.0", editedAt: at(i), updateType: "initial" }], totalCount: 1 }, "first_use"),
+      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id(i), after: new Date(Date.parse(at(i)) + 5000).toISOString() } }, { results: [], totalCount: 0 }, "first_use"),
       gqlEntry({ root: "revision", id: `Pub${id(i).slice(3)}` }, {
         result: { _id: `Pub${id(i).slice(3)}`, documentId: id(i), fieldName: "contents", version: "1.0.0", editedAt: at(i), wordCount: 4, markdown: `Here ${query.replaceAll('"', "")} is used.` },
-      }, "§7.4"),
+      }, "first_use"),
     ]),
   };
 }
@@ -286,8 +286,8 @@ function fifteenUses() {
   const one = presentPosts('"third page"', 10, { nbHits: 15 });
   const two = presentPosts('"third page"', 5, { from: 10, page: 1, nbHits: 15 });
   return createHarness({ families: [], extra: [
-    two.hits, one.hits, searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-    gqlEntry({ root: "posts", view: "default" }, { results: [...one.docs, ...two.docs] }, "§6.1"), ...one.history, ...two.history,
+    two.hits, one.hits, searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+    gqlEntry({ root: "posts", view: "default" }, { results: [...one.docs, ...two.docs] }, "first_use"), ...one.history, ...two.history,
   ] });
 }
 
@@ -307,8 +307,8 @@ describe("first_use: a hit with an unreadable date", () => {
     const undatedHit = { objectID: "UndatedHit0000001", _id: "UndatedHit0000001", title: "PLANTED-P16-title", postedAt: "not a date", body: "Here undated phrase is used." };
     const found = set.hits.result as { hits: unknown[] };
     const h = createHarness({ families: [], extra: [
-      { ...set.hits, result: { ...found, hits: [undatedHit, ...found.hits] } }, searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      gqlEntry({ root: "posts", view: "default" }, { results: set.docs }, "§6.1"), ...set.history,
+      { ...set.hits, result: { ...found, hits: [undatedHit, ...found.hits] } }, searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      gqlEntry({ root: "posts", view: "default" }, { results: set.docs }, "first_use"), ...set.history,
     ] });
     const out = await h.call("first_use", { forms: ["undated phrase"] });
     expect(out.isError).toBe(false);
@@ -325,8 +325,8 @@ describe("first_use: a post the forum sends with an unreadable date", () => {
     const set = presentPosts('"undated post"', 2);
     const docs = set.docs.map((d, i) => (i === 0 ? { ...d, postedAt: bad } : d)) as typeof set.docs;
     const h = createHarness({ families: [], extra: [
-      set.hits, searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      gqlEntry({ root: "posts", view: "default" }, { results: docs }, "§6.1"), ...set.history,
+      set.hits, searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      gqlEntry({ root: "posts", view: "default" }, { results: docs }, "first_use"), ...set.history,
     ] });
     const out = await h.call("first_use", { forms: ["undated post"] });
     expect(out.isError).toBe(false);
@@ -338,7 +338,7 @@ describe("first_use: a post the forum sends with an unreadable date", () => {
 });
 
 describe("first_use: paging", () => {
-  it("¶3.6 a continuation that reads a further search page adds candidates after the ones read: no changed-list note", async () => {
+  it("a continuation that reads a further search page adds candidates after the ones read: no changed-list note", async () => {
     const h = fifteenUses();
     const p2 = await twoPages(h);
     const p3 = await h.call("first_use", { cursor: printedCursor(p2.text)! });
@@ -352,7 +352,7 @@ describe("first_use: paging", () => {
     expect(p3.text).not.toMatch(/^Earliest verified: /m);
   });
 
-  it("¶2.2 step 5 a stop on that page repeats it from the search pages its cursor had read, with no changed-list note", async () => {
+  it("a stop on that page repeats it from the search pages its cursor had read, with no changed-list note", async () => {
     const h = fifteenUses();
     const p2 = await twoPages(h);
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("first_use_history"), delayMs: 41_000, times: 1 });
@@ -366,7 +366,7 @@ describe("first_use: paging", () => {
     expect(again.text).toMatch(/End of results\.$/);
   });
 
-  it("¶3.6 a change in the search pages the cursor had read still gives the note, counted over those pages", async () => {
+  it("a change in the search pages the cursor had read still gives the note, counted over those pages", async () => {
     const h = fifteenUses();
     const p2 = await twoPages(h);
     // Past the raw-response cache, search page 0 is asked again: its 4th hit is gone and the 11th moved up into it, while the
@@ -386,9 +386,9 @@ describe("first_use: paging", () => {
     expect(p3.text).toMatch(/End of results\.$/);
   });
 
-  it("¶3.6 the cursor continues after the checked candidates; the forms given again are compared, other forms are bad_input", async () => {
+  it("the cursor continues after the checked candidates; the forms given again are compared, other forms are bad_input", async () => {
     const page2 = gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["RloIntroduction01", "WordsNotPhrase001", "MesaTitleShell001"] } },
-      { results: [rawPostCard({ _id: "RloIntroduction01", title: "Risks from Learned Optimization: Introduction", slug: "risks-from-learned-optimization-introduction", postedAt: "2019-05-31T00:00:00.000Z", user: { _id: "EvhubUserId000001", slug: "evhub", displayName: "evhub", deleted: false, deleteContent: false }, userId: "EvhubUserId000001", tags: [] })] }, "§6.1");
+      { results: [rawPostCard({ _id: "RloIntroduction01", title: "Risks from Learned Optimization: Introduction", slug: "risks-from-learned-optimization-introduction", postedAt: "2019-05-31T00:00:00.000Z", user: { _id: "EvhubUserId000001", slug: "evhub", displayName: "evhub", deleted: false, deleteContent: false }, userId: "EvhubUserId000001", tags: [] })] }, "first_use");
     const h = createHarness({ families: FAMILIES, extra: [page2] });
     const first = await h.call("first_use", { forms: FORMS, limit: 2 });
     const cursor = printedCursor(first.text)!;
@@ -404,13 +404,13 @@ describe("first_use: paging", () => {
     expect(other.text).toMatch(/^Error \(bad_input\): this cursor was issued for different parameters \(forms: /);
   });
 
-  it("¶3.7 a page too small for every candidate shows fewer; each candidate is checked exactly once over the pages", async () => {
+  it("a page too small for every candidate shows fewer; each candidate is checked exactly once over the pages", async () => {
     const set = presentPosts('"long phrase"', 12, { title: (i) => `Use ${i} `.padEnd(300, "x") });
     const h = createHarness({ families: [], extra: [
-      set.hits, searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
+      set.hits, searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
       // nbHits 12 at ten hits per page: the continuations read page 1, which answers no more hits.
-      searchEntry({ index: "posts_oldest_first", page: 1 }, { hits: [], nbHits: 12 }, "§5.9"),
-      gqlEntry({ root: "posts", view: "default" }, { results: set.docs }, "§6.1"), ...set.history,
+      searchEntry({ index: "posts_oldest_first", page: 1 }, { hits: [], nbHits: 12 }, "first_use"),
+      gqlEntry({ root: "posts", view: "default" }, { results: set.docs }, "first_use"), ...set.history,
     ] });
     const checked: string[] = [];
     let out = await h.call("first_use", { forms: ["long phrase"], limit: 12, max_tokens: 2000 });
@@ -427,12 +427,12 @@ describe("first_use: paging", () => {
     expectClean(h);
   });
 
-  it("¶3.9 a failure of the optional second search POST keeps the page-0 candidates: a Partial line, the ten checked, and the cursor reads that page next", async () => {
+  it("a failure of the optional second search POST keeps the page-0 candidates: a Partial line, the ten checked, and the cursor reads that page next", async () => {
     const one = presentPosts('"third page"', 10, { nbHits: 15 });
     const two = presentPosts('"third page"', 5, { from: 10, page: 1, nbHits: 15 });
     const h = createHarness({ families: [], extra: [
-      two.hits, one.hits, searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      gqlEntry({ root: "posts", view: "default" }, { results: [...one.docs, ...two.docs] }, "§6.1"), ...one.history, ...two.history,
+      two.hits, one.hits, searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      gqlEntry({ root: "posts", view: "default" }, { results: [...one.docs, ...two.docs] }, "first_use"), ...one.history, ...two.history,
     ] });
     // A 500 with a JSON body is not retried by the transport: the second page fails once, and the first call reads it no further.
     h.forum.inject({ endpoint: "search", when: (b) => b.includes('"page":1'), status: 500, body: '{"message":"Internal server error"}', times: 1 });
@@ -452,12 +452,12 @@ describe("first_use: paging", () => {
     expect(next.text).toMatch(/End of results\.$/);
   });
 
-  it("¶4.12 step 2 a second search POST reads the next page of the queries that had more, only when the candidates run out", async () => {
+  it("a second search POST reads the next page of the queries that had more, only when the candidates run out", async () => {
     const one = presentPosts('"rare phrase"', 1, { nbHits: 25 });
     const two = presentPosts('"rare phrase"', 1, { from: 1, page: 1, nbHits: 25 });
     const h = createHarness({ families: [], extra: [
-      two.hits, one.hits, searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      gqlEntry({ root: "posts", view: "default" }, { results: [...one.docs, ...two.docs] }, "§6.1"), ...one.history, ...two.history,
+      two.hits, one.hits, searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      gqlEntry({ root: "posts", view: "default" }, { results: [...one.docs, ...two.docs] }, "first_use"), ...one.history, ...two.history,
     ] });
     const out = await h.call("first_use", { forms: ["rare phrase"], limit: 5 });
     const bodies = searchBodies(h.forum);
@@ -472,7 +472,7 @@ describe("first_use: paging", () => {
 
 /**
  * A post published at `postedAt` whose published text lacks the phrase, with `after` later versions a minute apart, the phrase
- * present from the `presentFrom`-th of them on: the search hit, the card, and the history lists and texts of ¶4.12 steps 6–8.
+ * present from the `presentFrom`-th of them on: the search hit, the card, and the history lists and texts.
  */
 function redatedPost(id: string, postedAt: string, after: number, presentFrom: number, padding = "", gapMs = 60_000) {
   const phrase = "redated phrase";
@@ -487,13 +487,13 @@ function redatedPost(id: string, postedAt: string, after: number, presentFrom: n
     doc: rawPostCard({ _id: id, title: `Redated ${id}`, postedAt, af: false, tags: [] }),
     history: [
       gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id, before: new Date(posted + 5001).toISOString() } },
-        { results: [{ _id: pubId, version: "1.0.0", editedAt: postedAt, updateType: "initial" }], totalCount: 1 }, "§7.3"),
+        { results: [{ _id: pubId, version: "1.0.0", editedAt: postedAt, updateType: "initial" }], totalCount: 1 }, "first_use"),
       gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id, after: new Date(posted + 5000).toISOString() } },
-        { results: rows.map((i) => rawRevRow({ _id: rowId(i), documentId: id, version: `1.${i}.0`, editedAt: at(i), updateType: "minor" })), totalCount: after }, "§7.3"),
-      gqlEntry({ root: "revision", id: pubId }, { result: { _id: pubId, documentId: id, fieldName: "contents", version: "1.0.0", editedAt: postedAt, wordCount: 3, markdown: text(false) + padding } }, "§7.4"),
+        { results: rows.map((i) => rawRevRow({ _id: rowId(i), documentId: id, version: `1.${i}.0`, editedAt: at(i), updateType: "minor" })), totalCount: after }, "first_use"),
+      gqlEntry({ root: "revision", id: pubId }, { result: { _id: pubId, documentId: id, fieldName: "contents", version: "1.0.0", editedAt: postedAt, wordCount: 3, markdown: text(false) + padding } }, "first_use"),
       ...rows.map((i) => gqlEntry({ root: "revision", id: rowId(i) }, {
         result: { _id: rowId(i), documentId: id, fieldName: "contents", version: `1.${i}.0`, editedAt: at(i), wordCount: 3, markdown: text(i >= presentFrom) },
-      }, "§7.4")),
+      }, "first_use")),
     ],
   };
 }
@@ -507,14 +507,14 @@ describe("first_use: page 1's earliest use", () => {
     const notLocated = Array.from({ length: 9 }, (_, i) => {
       const id = `UsePost${String(i).padStart(10, "0")}`;
       const before = new Date(Date.parse("2020-01-01T00:00:00.000Z") + i * 86_400_000 + 5001).toISOString();
-      return gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id, before } }, { results: [], totalCount: 120 }, "§7.2");
+      return gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id, before } }, { results: [], totalCount: 120 }, "first_use");
     });
     const pHits = (p.hits.result as { hits: NonNullable<Parameters<typeof searchEntry>[1]["hits"]> }).hits;
     const h = createHarness({ families: [], extra: [
-      searchEntry({ index: "posts_oldest_first", query: '"redated phrase"', page: 0 }, { hits: [a.hit, ...pHits.slice(0, 9)], nbHits: 12 }, "§7.7"),
-      searchEntry({ index: "posts_oldest_first", query: '"redated phrase"', page: 1 }, { hits: pHits.slice(9), nbHits: 12 }, "§7.7"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      gqlEntry({ root: "posts", view: "default" }, { results: [a.doc, ...p.docs] }, "§6.1"),
+      searchEntry({ index: "posts_oldest_first", query: '"redated phrase"', page: 0 }, { hits: [a.hit, ...pHits.slice(0, 9)], nbHits: 12 }, "first_use"),
+      searchEntry({ index: "posts_oldest_first", query: '"redated phrase"', page: 1 }, { hits: pHits.slice(9), nbHits: 12 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      gqlEntry({ root: "posts", view: "default" }, { results: [a.doc, ...p.docs] }, "first_use"),
       ...a.history, ...notLocated, ...p.history,
     ] });
     const out = await h.call("first_use", { forms: ["redated phrase"], limit: 12 });
@@ -529,9 +529,9 @@ describe("first_use: the probe rounds", () => {
     const a = redatedPost("RedatedPostA00001", "2019-03-01T00:00:00.000Z", 1, 1, padding);
     const b = redatedPost("RedatedPostB00001", "2019-03-02T00:00:00.000Z", 1, 1, padding);
     const h = createHarness({ families: [], http: { maxResponseBytes: 150_000 }, extra: [
-      searchEntry({ index: "posts_oldest_first", query: '"redated phrase"' }, { hits: [a.hit, b.hit], nbHits: 2 }, "§7.7"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      gqlEntry({ root: "posts", view: "default" }, { results: [a.doc, b.doc] }, "§6.1"), ...a.history, ...b.history,
+      searchEntry({ index: "posts_oldest_first", query: '"redated phrase"' }, { hits: [a.hit, b.hit], nbHits: 2 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      gqlEntry({ root: "posts", view: "default" }, { results: [a.doc, b.doc] }, "first_use"), ...a.history, ...b.history,
     ] });
     const out = await h.call("first_use", { forms: ["redated phrase"] });
     expect(out.text).not.toContain("too large");
@@ -543,10 +543,10 @@ describe("first_use: the probe rounds", () => {
     const a = redatedPost("RedatedPostA00001", "2019-03-01T00:00:00.000Z", 3, 2);
     const comment = (id: string) => ({ objectID: id, _id: id, postedAt: "2019-03-01T00:01:00.000Z", body: "Nothing to see.", af: false });
     const h = createHarness({ families: [], extra: [
-      searchEntry({ index: "posts_oldest_first", query: '"redated phrase"' }, { hits: [a.hit], nbHits: 1 }, "§7.7"),
-      searchEntry({ index: "comments_oldest_first", page: 0 }, { hits: [comment("RedatedComment001")], nbHits: 100 }, "§7.7"),
-      searchEntry({ index: "comments_oldest_first", page: 1 }, { hits: [comment("RedatedComment002")], nbHits: 100 }, "§7.7"),
-      gqlEntry({ root: "posts", view: "default" }, { results: [a.doc] }, "§6.1"), ...a.history,
+      searchEntry({ index: "posts_oldest_first", query: '"redated phrase"' }, { hits: [a.hit], nbHits: 1 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first", page: 0 }, { hits: [comment("RedatedComment001")], nbHits: 100 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first", page: 1 }, { hits: [comment("RedatedComment002")], nbHits: 100 }, "first_use"),
+      gqlEntry({ root: "posts", view: "default" }, { results: [a.doc] }, "first_use"), ...a.history,
     ] });
     const out = await h.call("first_use", { forms: ["redated phrase"] });
     expect(out.text).toMatch(/Earliest verified: .* added by an edit on 2019-03-01/);
@@ -558,13 +558,13 @@ describe("first_use: the probe rounds", () => {
     const postedAt = "2019-02-20T00:00:00.000Z";
     const posted = Date.parse(postedAt);
     const h = createHarness({ families: [], extra: [
-      searchEntry({ index: "posts_oldest_first", query: '"absent phrase"' }, { hits: [{ objectID: id, _id: id, title: "PLANTED-P16-title", postedAt, body: "Here the absent phrase is used." }], nbHits: 1 }, "§7.7"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      gqlEntry({ root: "posts", view: "default" }, { results: [rawPostCard({ _id: id, title: "No later version", postedAt, af: false, tags: [] })] }, "§6.1"),
+      searchEntry({ index: "posts_oldest_first", query: '"absent phrase"' }, { hits: [{ objectID: id, _id: id, title: "PLANTED-P16-title", postedAt, body: "Here the absent phrase is used." }], nbHits: 1 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      gqlEntry({ root: "posts", view: "default" }, { results: [rawPostCard({ _id: id, title: "No later version", postedAt, af: false, tags: [] })] }, "first_use"),
       gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id, before: new Date(posted + 5001).toISOString() } },
-        { results: [{ _id: "PubNoAfterRows001", version: "1.0.0", editedAt: postedAt, updateType: "initial" }], totalCount: 1 }, "§7.3"),
-      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id, after: new Date(posted + 5000).toISOString() } }, { results: [], totalCount: 0 }, "§7.3"),
-      gqlEntry({ root: "revision", id: "PubNoAfterRows001" }, { result: { _id: "PubNoAfterRows001", documentId: id, fieldName: "contents", version: "1.0.0", editedAt: postedAt, wordCount: 3, markdown: "Nothing here yet." } }, "§7.4"),
+        { results: [{ _id: "PubNoAfterRows001", version: "1.0.0", editedAt: postedAt, updateType: "initial" }], totalCount: 1 }, "first_use"),
+      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id, after: new Date(posted + 5000).toISOString() } }, { results: [], totalCount: 0 }, "first_use"),
+      gqlEntry({ root: "revision", id: "PubNoAfterRows001" }, { result: { _id: "PubNoAfterRows001", documentId: id, fieldName: "contents", version: "1.0.0", editedAt: postedAt, wordCount: 3, markdown: "Nothing here yet." } }, "first_use"),
     ] });
     const out = await h.call("first_use", { forms: ["absent phrase"] });
     expect(out.isError, out.text).toBe(false);
@@ -582,13 +582,13 @@ describe("first_use: the probe rounds", () => {
     const posted = Date.parse(postedAt);
     const row = (r: (typeof rows)[number]) => ({ _id: r.id, version: `1.${rows.indexOf(r)}.0`, editedAt: new Date(posted + r.ms).toISOString(), updateType: r.updateType === undefined ? "minor" as const : r.updateType });
     return createHarness({ families: [], extra: [
-      searchEntry({ index: "posts_oldest_first", query: `"${form}"` }, { hits: [{ objectID: id, _id: id, title: "A post", postedAt, body }], nbHits: 1 }, "§7.7"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      gqlEntry({ root: "posts", view: "default" }, { results: [rawPostCard({ _id: id, title: "A post", postedAt, af: false, tags: [] })] }, "§6.1"),
-      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id, before: new Date(posted + 5001).toISOString() } }, { results: [row(rows[0]!)], totalCount: 1 }, "§7.3"),
+      searchEntry({ index: "posts_oldest_first", query: `"${form}"` }, { hits: [{ objectID: id, _id: id, title: "A post", postedAt, body }], nbHits: 1 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      gqlEntry({ root: "posts", view: "default" }, { results: [rawPostCard({ _id: id, title: "A post", postedAt, af: false, tags: [] })] }, "first_use"),
+      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id, before: new Date(posted + 5001).toISOString() } }, { results: [row(rows[0]!)], totalCount: 1 }, "first_use"),
       gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id, after: new Date(posted + 5000).toISOString() } },
-        { results: rows.slice(1).reverse().map((r) => rawRevRow({ ...row(r), documentId: id, collectionName: "Posts" })), totalCount: rows.length - 1 }, "§7.3"),
-      ...rows.map((r) => gqlEntry({ root: "revision", id: r.id }, { result: { ...row(r), documentId: id, fieldName: "contents", wordCount: 3, markdown: r.text } }, "§7.4")),
+        { results: rows.slice(1).reverse().map((r) => rawRevRow({ ...row(r), documentId: id, collectionName: "Posts" })), totalCount: rows.length - 1 }, "first_use"),
+      ...rows.map((r) => gqlEntry({ root: "revision", id: r.id }, { result: { ...row(r), documentId: id, fieldName: "contents", wordCount: 3, markdown: r.text } }, "first_use")),
     ] });
   }
 
@@ -632,13 +632,13 @@ describe("first_use: the probe rounds", () => {
     const used = { objectID: "UseItPost00000001", _id: "UseItPost00000001", title: "Used", postedAt: "2011-01-01T00:00:00.000Z", body: "I use the quoted phrase here." };
     const posted = Date.parse(used.postedAt);
     const h = createHarness({ families: [], extra: [
-      searchEntry({ index: "posts_oldest_first", query: '"quoted phrase"' }, { hits: [quoted, used], nbHits: 2 }, "§7.7"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      gqlEntry({ root: "posts", view: "default" }, { results: [rawPostCard({ _id: used._id, title: used.title, postedAt: used.postedAt, af: false, tags: [] }), rawPostCard({ _id: quoted._id, title: quoted.title, postedAt: quoted.postedAt, af: false, tags: [] })] }, "§6.1"),
+      searchEntry({ index: "posts_oldest_first", query: '"quoted phrase"' }, { hits: [quoted, used], nbHits: 2 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      gqlEntry({ root: "posts", view: "default" }, { results: [rawPostCard({ _id: used._id, title: used.title, postedAt: used.postedAt, af: false, tags: [] }), rawPostCard({ _id: quoted._id, title: quoted.title, postedAt: quoted.postedAt, af: false, tags: [] })] }, "first_use"),
       gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: used._id, before: new Date(posted + 5001).toISOString() } },
-        { results: [{ _id: "UseItRevision0001", version: "1.0.0", editedAt: used.postedAt, updateType: "initial" }], totalCount: 1 }, "§7.3"),
-      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: used._id, after: new Date(posted + 5000).toISOString() } }, { results: [], totalCount: 0 }, "§7.3"),
-      gqlEntry({ root: "revision", id: "UseItRevision0001" }, { result: { _id: "UseItRevision0001", documentId: used._id, fieldName: "contents", version: "1.0.0", editedAt: used.postedAt, wordCount: 6, markdown: "I use the quoted phrase here." } }, "§7.4"),
+        { results: [{ _id: "UseItRevision0001", version: "1.0.0", editedAt: used.postedAt, updateType: "initial" }], totalCount: 1 }, "first_use"),
+      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: used._id, after: new Date(posted + 5000).toISOString() } }, { results: [], totalCount: 0 }, "first_use"),
+      gqlEntry({ root: "revision", id: "UseItRevision0001" }, { result: { _id: "UseItRevision0001", documentId: used._id, fieldName: "contents", version: "1.0.0", editedAt: used.postedAt, wordCount: 6, markdown: "I use the quoted phrase here." } }, "first_use"),
     ] });
     const out = await h.call("first_use", { forms: ["quoted phrase"] });
     expect(out.text).toContain("Earliest verified: post \"Used\"");
@@ -656,16 +656,16 @@ describe("first_use: the probe rounds", () => {
       if (rows.length === 0) return [];
       const row = (r: Row) => ({ _id: r.id, version: `1.${rows.indexOf(r)}.0`, editedAt: new Date(posted + r.ms).toISOString(), updateType: r.updateType === undefined ? "minor" as const : r.updateType });
       return [
-        gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: p.id, before: new Date(posted + 5001).toISOString() } }, { results: [row(rows[0]!)], totalCount: 1 }, "§7.3"),
+        gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: p.id, before: new Date(posted + 5001).toISOString() } }, { results: [row(rows[0]!)], totalCount: 1 }, "first_use"),
         gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: p.id, after: new Date(posted + 5000).toISOString() } },
-          { results: rows.slice(1).reverse().map((r) => rawRevRow({ ...row(r), documentId: p.id, collectionName: "Posts" })), totalCount: rows.length - 1 }, "§7.3"),
-        ...rows.map((r) => gqlEntry({ root: "revision", id: r.id }, { result: { ...row(r), documentId: p.id, fieldName: "contents", wordCount: 3, markdown: r.text } }, "§7.4")),
+          { results: rows.slice(1).reverse().map((r) => rawRevRow({ ...row(r), documentId: p.id, collectionName: "Posts" })), totalCount: rows.length - 1 }, "first_use"),
+        ...rows.map((r) => gqlEntry({ root: "revision", id: r.id }, { result: { ...row(r), documentId: p.id, fieldName: "contents", wordCount: 3, markdown: r.text } }, "first_use")),
       ];
     };
     return createHarness({ families: [], extra: [
-      searchEntry({ index: "posts_oldest_first", query }, { hits: posts.map((p) => ({ objectID: p.id, _id: p.id, title: p.title, postedAt: p.postedAt, body: p.body })), nbHits: posts.length }, "§7.7"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      gqlEntry({ root: "posts", view: "default" }, { results: posts.map((p) => rawPostCard({ _id: p.id, title: p.title, postedAt: p.postedAt, af: false, tags: [] })) }, "§6.1"),
+      searchEntry({ index: "posts_oldest_first", query }, { hits: posts.map((p) => ({ objectID: p.id, _id: p.id, title: p.title, postedAt: p.postedAt, body: p.body })), nbHits: posts.length }, "first_use"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      gqlEntry({ root: "posts", view: "default" }, { results: posts.map((p) => rawPostCard({ _id: p.id, title: p.title, postedAt: p.postedAt, af: false, tags: [] })) }, "first_use"),
       ...posts.flatMap(history),
     ] });
   }
@@ -765,9 +765,9 @@ describe("first_use: the probe rounds", () => {
     const a = redatedPost("RedatedPostA00001", "2019-03-01T00:00:00.000Z", 3, 2);
     const b = redatedPost("RedatedPostB00001", "2019-04-01T00:00:00.000Z", 20, 10);
     const h = createHarness({ families: [], extra: [
-      searchEntry({ index: "posts_oldest_first", query: '"redated phrase"' }, { hits: [a.hit, b.hit], nbHits: 2 }, "§7.7"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      gqlEntry({ root: "posts", view: "default" }, { results: [a.doc, b.doc] }, "§6.1"), ...a.history, ...b.history,
+      searchEntry({ index: "posts_oldest_first", query: '"redated phrase"' }, { hits: [a.hit, b.hit], nbHits: 2 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      gqlEntry({ root: "posts", view: "default" }, { results: [a.doc, b.doc] }, "first_use"), ...a.history, ...b.history,
     ] });
     let texts = 0;
     // The third revision-text request (the published texts, round 1, round 2) fails with a JSON body: no transport retry.
@@ -783,10 +783,10 @@ describe("first_use: the probe rounds", () => {
 });
 
 describe("first_use: forms, filters and the empty result", () => {
-  it("Q29 a form with punctuation that splits words is traced as a quoted phrase", async () => {
+  it("a form with punctuation that splits words is traced as a quoted phrase", async () => {
     const h = createHarness({ families: FAMILIES, extra: [
-      searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
+      searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
     ] });
     const out = await h.call("first_use", { forms: ["R&D"] });
     expect(out.isError).toBe(false);
@@ -798,10 +798,10 @@ describe("first_use: forms, filters and the empty result", () => {
     ["Löb's theorem", "Löb's theorem Löb's theorem Löb's theorem Löb's theorem"],
     ["GPT-4.5", "GPT 4.5 GPT 4.5 GPT 4.5 GPT 4.5"],
     ["Gödel", "Gödel Gödel Gödel Gödel"],
-  ])("Q29 %s holds a word no quoted phrase can reach: it is traced unquoted, every word required", async (form, query) => {
+  ])("%s holds a word no quoted phrase can reach: it is traced unquoted, every word required", async (form, query) => {
     const h = createHarness({ families: FAMILIES, extra: [
-      searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
+      searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
     ] });
     const out = await h.call("first_use", { forms: [form] });
     expect(out.isError).toBe(false);
@@ -823,8 +823,8 @@ describe("first_use: forms, filters and the empty result", () => {
 
   it("no hits for any form: the empty text; include_comments false searches posts only; af_only adds the af facet", async () => {
     const h = createHarness({ families: FAMILIES, extra: [
-      searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
+      searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
     ] });
     const out = await h.call("first_use", { forms: ["zzqx frobnicator"], include_comments: false, af_only: true });
     expect(out.isError).toBe(false);
@@ -837,8 +837,8 @@ describe("first_use: forms, filters and the empty result", () => {
 
   it("the largest request for limit 50 (5 forms, both indexes) stays within the 4 MB estimate", async () => {
     const h = createHarness({ families: FAMILIES, extra: [
-      searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
+      searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
     ] });
     await h.call("first_use", { forms: ["alpha beta", "gamma delta", "epsilon zeta", "eta theta", "iota kappa"], limit: 50 });
     const queries = searchBodies(h.forum)[0].queries;
@@ -853,18 +853,18 @@ describe("first_use: forms, filters and the empty result", () => {
       searchEntry({ index: "posts_oldest_first", query: NEWCOMB_QUERY }, { hits: [
         ...hits,
         { objectID: "NewcombPossHit001", _id: "NewcombPossHit001", title: "Possessive form", postedAt: posted, body: "Newcomb's problem again.", af: false },
-      ], nbHits: hits.length + 1 }, "§5.2"),
+      ], nbHits: hits.length + 1 }, "first_use"),
       ...commentEntries,
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: alsoFirst ? [...also.map((p) => p._id), "NewcombPossHit001"] : ["NewcombPossHit001", ...also.map((p) => p._id)] } }, { results: [rawPostCard({ _id: "NewcombPossHit001", title: "Possessive form", postedAt: posted }), ...also] }, "§6.1"),
-      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: "NewcombPossHit001", before: "2015-01-01T00:00:05.001Z" } }, { results: [{ _id: "NewcombRev000001x", version: "1.0.0", editedAt: posted, updateType: "initial" }], totalCount: 1 }, "§7.3"),
-      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: "NewcombPossHit001", after: "2015-01-01T00:00:05.000Z" } }, { results: [], totalCount: 0 }, "§7.3"),
-      gqlEntry({ root: "revision", id: "NewcombRev000001x" }, { result: { _id: "NewcombRev000001x", documentId: "NewcombPossHit001", fieldName: "contents", version: "1.0.0", editedAt: posted, wordCount: 3, markdown: "Newcomb's problem again." } }, "§7.4"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: alsoFirst ? [...also.map((p) => p._id), "NewcombPossHit001"] : ["NewcombPossHit001", ...also.map((p) => p._id)] } }, { results: [rawPostCard({ _id: "NewcombPossHit001", title: "Possessive form", postedAt: posted }), ...also] }, "first_use"),
+      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: "NewcombPossHit001", before: "2015-01-01T00:00:05.001Z" } }, { results: [{ _id: "NewcombRev000001x", version: "1.0.0", editedAt: posted, updateType: "initial" }], totalCount: 1 }, "first_use"),
+      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: "NewcombPossHit001", after: "2015-01-01T00:00:05.000Z" } }, { results: [], totalCount: 0 }, "first_use"),
+      gqlEntry({ root: "revision", id: "NewcombRev000001x" }, { result: { _id: "NewcombRev000001x", documentId: "NewcombPossHit001", fieldName: "contents", version: "1.0.0", editedAt: posted, wordCount: 3, markdown: "Newcomb's problem again." } }, "first_use"),
     ] });
   }
-  const noComments = [searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY }, { hits: [], nbHits: 0 }, "§5.2")];
+  const noComments = [searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY }, { hits: [], nbHits: 0 }, "first_use")];
   const commentHit = (id: string, postedAt: string) => ({ objectID: id, _id: id, postedAt, body: "Newcomb had a problem.", af: false });
 
-  it("Q135 a hit with only the other apostrophe form is set aside as a different form, not counted as a use", async () => {
+  it("a hit with only the other apostrophe form is set aside as a different form, not counted as a use", async () => {
     const h = newcombWorld([{ objectID: "NewcombPlainHit01", _id: "NewcombPlainHit01", title: "Plain form", postedAt: "2012-01-01T00:00:00.000Z", body: "The Newcomb problem is old.", af: false }], noComments);
     const out = await h.call("first_use", { forms: ["Newcomb's problem"] });
     expect(out.text).toContain("post_id NewcombPossHit001");
@@ -881,7 +881,7 @@ describe("first_use: forms, filters and the empty result", () => {
   });
 
   it("a hit dated after the earliest verified use is not an earlier-looking hit, and is not counted as one", async () => {
-    const h = newcombWorld([], [searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY }, { hits: [commentHit("NewcombComment001", "2018-01-01T00:00:00.000Z")], nbHits: 1 }, "§5.2")]);
+    const h = newcombWorld([], [searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY }, { hits: [commentHit("NewcombComment001", "2018-01-01T00:00:00.000Z")], nbHits: 1 }, "first_use")]);
     const out = await h.call("first_use", { forms: ["Newcomb's problem"] });
     expect(out.text).not.toContain("Earlier-looking hits ruled out");
     expect(out.text).not.toContain("other hit");
@@ -891,8 +891,8 @@ describe("first_use: forms, filters and the empty result", () => {
     const h = createHarness({ families: FAMILIES, extra: [
       searchEntry({ index: "posts_oldest_first", query: '"Newcomb problem"' }, { hits: [
         { objectID: "NewcombPossHit001", _id: "NewcombPossHit001", title: "Possessive form", postedAt: "2015-01-01T00:00:00.000Z", body: "Newcomb's problem again.", af: false },
-      ], nbHits: 1 }, "§5.2"),
-      searchEntry({ index: "comments_oldest_first", query: '"Newcomb problem"' }, { hits: [], nbHits: 0 }, "§5.2"),
+      ], nbHits: 1 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first", query: '"Newcomb problem"' }, { hits: [], nbHits: 0 }, "first_use"),
     ] });
     const out = await h.call("first_use", { forms: ["Newcomb problem"] });
     expect(out.text).toContain('Not counted (only a possessive form of "Newcomb problem"): 1 hit.');
@@ -907,8 +907,8 @@ describe("first_use: forms, filters and the empty result", () => {
 
   it("two forms that differ only in how they are searched are both searched", async () => {
     const h = createHarness({ families: FAMILIES, extra: [
-      searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
+      searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
     ] });
     await h.call("first_use", { forms: ["cousin it", "cousin_it"], include_comments: false });
     expect(searchBodies(h.forum)[0].queries.map((q) => q.params.query)).toEqual(['"cousin it"', "cousin_it cousin_it cousin_it cousin_it"]);
@@ -916,8 +916,8 @@ describe("first_use: forms, filters and the empty result", () => {
 
   it("the echo says which forms are searched loosely", async () => {
     const h = createHarness({ families: FAMILIES, extra: [
-      searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
+      searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use"),
     ] });
     const out = await h.call("first_use", { forms: ["Goodhart's law", "GPT-4.5", "R&D", "mesa optimizer"] });
     expect(out.text).toContain('forms ["Goodhart\'s law" (searched loosely), "GPT-4.5" (searched loosely), "R&D" (searched as "R D"), "mesa optimizer"]');
@@ -939,8 +939,8 @@ describe("first_use: forms, filters and the empty result", () => {
 
   it("a stretch of hits left unread before the earliest verified use is stated", async () => {
     const h = newcombWorld([], [
-      searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY, page: 0 }, { hits: [commentHit("NewcombComment001", "2009-01-01T00:00:00.000Z")], nbHits: 100 }, "§5.2"),
-      searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY, page: 1 }, { hits: [commentHit("NewcombComment002", "2011-02-01T00:00:00.000Z")], nbHits: 100 }, "§5.2"),
+      searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY, page: 0 }, { hits: [commentHit("NewcombComment001", "2009-01-01T00:00:00.000Z")], nbHits: 100 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY, page: 1 }, { hits: [commentHit("NewcombComment002", "2011-02-01T00:00:00.000Z")], nbHits: 100 }, "first_use"),
     ]);
     const out = await h.call("first_use", { forms: ["Newcomb's problem"] });
     expect(out.text).toContain('Earliest verified: post "Possessive form"');
@@ -950,11 +950,11 @@ describe("first_use: forms, filters and the empty result", () => {
   it("with several forms, the unread stretch starts at the earliest date any of them stopped at", async () => {
     const paradox = "Newcomb's paradox Newcomb's paradox Newcomb's paradox Newcomb's paradox";
     const h = newcombWorld([], [
-      searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY, page: 0 }, { hits: [commentHit("NewcombComment001", "2009-01-01T00:00:00.000Z")], nbHits: 100 }, "§5.2"),
-      searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY, page: 1 }, { hits: [commentHit("NewcombComment002", "2012-02-01T00:00:00.000Z")], nbHits: 100 }, "§5.2"),
-      searchEntry({ index: "posts_oldest_first", query: paradox }, { hits: [], nbHits: 0 }, "§5.2"),
-      searchEntry({ index: "comments_oldest_first", query: paradox, page: 0 }, { hits: [commentHit("NewcombComment003", "2009-02-01T00:00:00.000Z")], nbHits: 100 }, "§5.2"),
-      searchEntry({ index: "comments_oldest_first", query: paradox, page: 1 }, { hits: [commentHit("NewcombComment004", "2011-02-01T00:00:00.000Z")], nbHits: 100 }, "§5.2"),
+      searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY, page: 0 }, { hits: [commentHit("NewcombComment001", "2009-01-01T00:00:00.000Z")], nbHits: 100 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY, page: 1 }, { hits: [commentHit("NewcombComment002", "2012-02-01T00:00:00.000Z")], nbHits: 100 }, "first_use"),
+      searchEntry({ index: "posts_oldest_first", query: paradox }, { hits: [], nbHits: 0 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first", query: paradox, page: 0 }, { hits: [commentHit("NewcombComment003", "2009-02-01T00:00:00.000Z")], nbHits: 100 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first", query: paradox, page: 1 }, { hits: [commentHit("NewcombComment004", "2011-02-01T00:00:00.000Z")], nbHits: 100 }, "first_use"),
     ]);
     const out = await h.call("first_use", { forms: ["Newcomb's problem", "Newcomb's paradox"] });
     expect(out.text).toContain("Not read: comment hits from 2011-02-01 on, so an earlier use there is possible.");
@@ -962,8 +962,8 @@ describe("first_use: forms, filters and the empty result", () => {
 
   it("no such line when the reading passed the earliest verified use", async () => {
     const h = newcombWorld([], [
-      searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY, page: 0 }, { hits: [commentHit("NewcombComment001", "2016-01-01T00:00:00.000Z")], nbHits: 100 }, "§5.2"),
-      searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY, page: 1 }, { hits: [commentHit("NewcombComment002", "2017-01-01T00:00:00.000Z")], nbHits: 100 }, "§5.2"),
+      searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY, page: 0 }, { hits: [commentHit("NewcombComment001", "2016-01-01T00:00:00.000Z")], nbHits: 100 }, "first_use"),
+      searchEntry({ index: "comments_oldest_first", query: NEWCOMB_QUERY, page: 1 }, { hits: [commentHit("NewcombComment002", "2017-01-01T00:00:00.000Z")], nbHits: 100 }, "first_use"),
     ]);
     const out = await h.call("first_use", { forms: ["Newcomb's problem"] });
     expect(out.text).toContain('Earliest verified: post "Possessive form"');

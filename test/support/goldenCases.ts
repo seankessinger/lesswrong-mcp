@@ -1,4 +1,4 @@
-// The golden-output registry (¶9.2 "Golden outputs"): it holds each tool's representative cases (first page, continuation,
+// The golden-output registry ("Golden outputs"): it holds each tool's representative cases (first page, continuation,
 // empty, each error category), and test/golden.test.ts snapshots every reply, so a wording change is always deliberate.
 import type { ToolName } from "../../src/types";
 import {
@@ -55,10 +55,10 @@ const GET_REACTIONS_FAMILIES: readonly FixtureFamily[] = ["posts", "comments", "
 const GET_FEED_FAMILIES: readonly FixtureFamily[] = ["feeds"];
 /** A post whose text holds one link of every kind. */
 const LINK_HUB = "LinkHubPost000001";
-/** The three forms of example 4 (¶5b). */
+/** The three forms of example 4. */
 const MESA_FORMS = ["mesa optimizer", "mesa optimizers", "mesa optimization"];
 const AGI_RUIN = "uMQ3cqWDPHhjtiesc";
-/** "A critical look at Lean4", whose history has every label (§7.2–§7.4). */
+/** "A critical look at Lean4", whose history has every label (–). */
 const LEAN4 = "zHhGa3iQBQcdSifFL";
 
 /** The sequences light set when Eliezer Yudkowsky's one curated sequence is not on the Alignment Forum: curated and AF only is then empty. */
@@ -68,13 +68,13 @@ const eyCuratedWithoutAf = (): FixtureEntry[] => [
 
 /** Eliezer Yudkowsky's wiki edits: none. */
 const noEyWikiEdits = (): FixtureEntry[] => [gqlEntry(
-  { root: "revisions", view: "revisionsByUser", terms: { userId: "nmk3nLpQE89dMRzzN" } }, { results: [], totalCount: 0 }, "§7.1",
+  { root: "revisions", view: "revisionsByUser", terms: { userId: "nmk3nLpQE89dMRzzN" } }, { results: [], totalCount: 0 }, "goldenCases",
 )];
 
 /** Eliezer Yudkowsky's comments in March 2024: none. */
 const noEyComments2024March = (): FixtureEntry[] => [gqlEntry(
   { root: "comments", view: "allRecentComments", terms: { userId: "nmk3nLpQE89dMRzzN", sortBy: "new", after: "2024-03-01T00:00:00.000Z" } },
-  { results: [], totalCount: 0 }, "§9.4",
+  { results: [], totalCount: 0 }, "goldenCases",
 )];
 
 /** Eliezer Yudkowsky's 2019 posts by karma under the AI tag's Required filter: none. */
@@ -86,21 +86,21 @@ const noEy2019AiPosts = (): FixtureEntry[] => [gqlEntry(
       filterSettings: { tags: [{ tagId: "sYm3HiWcfZvrGu3ui", filterMode: "Required" }] },
     },
   },
-  { results: [], totalCount: 0 }, "§6.2",
+  { results: [], totalCount: 0 }, "goldenCases",
 )];
 
 /** No hit for any form, in either oldest-first index. */
 const noFirstUseHits = (): FixtureEntry[] => [
-  searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-  searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
+  searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "goldenCases"),
+  searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "goldenCases"),
 ];
 
 /** The forum's only comment hit for "xyzzyplugh" is not publicly visible (its comment reads as null). */
 const hiddenOnlyCommentHit = (): FixtureEntry[] => {
   const hit = { objectID: "hiddenCmt00000001", _id: "hiddenCmt00000001", postedAt: "2025-03-01T00:00:00.000Z", body: "On xyzzyplugh." };
   return [
-    searchEntry({ index: "comments", query: "xyzzyplugh" }, { hits: [hit], nbHits: 1 }, "§5"),
-    gqlEntry({ root: "comment", id: "hiddenCmt00000001" }, { result: null }, "§5"),
+    searchEntry({ index: "comments", query: "xyzzyplugh" }, { hits: [hit], nbHits: 1 }, "goldenCases"),
+    gqlEntry({ root: "comment", id: "hiddenCmt00000001" }, { result: null }, "goldenCases"),
   ];
 };
 
@@ -170,7 +170,7 @@ export const GOLDEN: GoldenCase[] = [
   // search: the empty line names the post filter with its AF status, as every post reference does
   {
     name: "search empty post filter", tool: "search", families: SEARCH_FAMILIES,
-    extra: () => [searchEntry({ index: "comments", query: '"zzqq qqzz"' }, { hits: [], nbHits: 0 }, "§5")],
+    extra: () => [searchEntry({ index: "comments", query: '"zzqq qqzz"' }, { hits: [], nbHits: 0 }, "goldenCases")],
     args: { kind: "comment", phrases: ["zzqq qqzz"], post: "uMQ3cqWDPHhjtiesc" },
   },
   // get_post
@@ -404,7 +404,7 @@ export const GOLDEN: GoldenCase[] = [
   { name: "get_feed best_of", tool: "get_feed", families: GET_FEED_FAMILIES, args: { feed: "best_of" } },
   { name: "get_feed best_of old 2022", tool: "get_feed", families: GET_FEED_FAMILIES, args: { feed: "best_of", sort: "old", date_from: "2022", date_to: "2022" } },
   { name: "get_feed spotlight", tool: "get_feed", families: GET_FEED_FAMILIES, args: { feed: "spotlight" } },
-  // prompt-injection goldens (¶3.7, S2, Q79)
+  // prompt-injection goldens
   { name: "injection post", tool: "get_post", families: ["posts"], args: { post: "injectionPost0001" } },
   { name: "injection comment", tool: "get_comments", families: ["comments", "posts"], extra: smallAgiRuinForest, args: { comment: "injectionCmnt0001" } },
 ];

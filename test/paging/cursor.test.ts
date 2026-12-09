@@ -20,8 +20,8 @@ function expectError(f: () => unknown, category: string, message: string): void 
   expect((err as ToolError).message).toBe(message);
 }
 
-describe("cursor tokens (C1, ¶3.6)", () => {
-  it("C1 issues c_ + 22 base64url characters made from randomBytes(16)", () => {
+describe("cursor tokens", () => {
+  it("issues c_ + 22 base64url characters made from randomBytes(16)", () => {
     const sizes: number[] = [];
     const rb = counter();
     const store = createCursorStore({ now: () => 0, randomBytes: (n) => { sizes.push(n); return rb(n); } });
@@ -30,7 +30,7 @@ describe("cursor tokens (C1, ¶3.6)", () => {
     expect(sizes).toEqual([16, 16]);
     expect(CURSOR_RE.source).toBe("^c_[A-Za-z0-9_-]{22}$");
   });
-  it("C1 never repeats a token: a colliding draw is drawn again", () => {
+  it("never repeats a token: a colliding draw is drawn again", () => {
     let calls = 0;
     const store = createCursorStore({ now: () => 0, randomBytes: (n) => (calls++ < 2 ? new Uint8Array(n) : Uint8Array.from({ length: n }, () => 7)) });
     const a = store.issue("search", {}, {}, STATE);
@@ -39,7 +39,7 @@ describe("cursor tokens (C1, ¶3.6)", () => {
     expect(b).not.toBe(a);
     expect(CURSOR_RE.test(b)).toBe(true);
   });
-  it("C1 stops after 16 draws that all hit held tokens: an internal error, never a duplicate", () => {
+  it("stops after 16 draws that all hit held tokens: an internal error, never a duplicate", () => {
     let calls = 0;
     // A source that always answers 16 zero bytes. The guard turns a redraw loop without a bound into a failing test
     // instead of a synchronous hang that the test timeout cannot interrupt.
@@ -55,7 +55,7 @@ describe("cursor tokens (C1, ¶3.6)", () => {
     expect(calls).toBe(17);
     expect(store.take("search", held).tool).toBe("search");
   });
-  it("C1 1,000 tokens from node:crypto are distinct and well-formed", () => {
+  it("1,000 tokens from node:crypto are distinct and well-formed", () => {
     const store = createCursorStore({ now: () => 0 });
     const tokens = Array.from({ length: 1000 }, () => store.issue("find", {}, {}, STATE));
     expect(new Set(tokens).size).toBe(1000);
@@ -63,7 +63,7 @@ describe("cursor tokens (C1, ¶3.6)", () => {
   });
 });
 
-describe("cursor store (C1, ¶3.6)", () => {
+describe("cursor store", () => {
   it("round-trips the entry", () => {
     const store = createCursorStore({ now: () => 1_000 });
     const effective = { tag: "sYm3HiWcfZvrGu3ui", sort: "top", limit: 10, af_only: false };
@@ -93,35 +93,35 @@ describe("cursor store (C1, ¶3.6)", () => {
     expect(again.args).toEqual({ phrases: ["mesa optimizer"] });
     expect(again.effective).toEqual({ phrases: ["mesa optimizer"], limit: 10 });
   });
-  it("C1 malformed, altered and unknown tokens are bad_cursor", () => {
+  it("malformed, altered and unknown tokens are bad_cursor", () => {
     const store = createCursorStore({ now: () => 0, randomBytes: counter() });
     const t = store.issue("list_posts", {}, {}, STATE);
     for (const bad of ["", "c_short", "x".repeat(24), t + "A", "c_AAECAwQFBgcICQoLDA0OD!"]) {
       expectError(() => store.take("list_posts", bad), "bad_cursor", MALFORMED("list_posts"));
     }
   });
-  it("C1 a well-formed token the store does not hold is unknown", () => {
+  it("a well-formed token the store does not hold is unknown", () => {
     const store = createCursorStore({ now: () => 0, randomBytes: counter() });
     const t = store.issue("list_posts", {}, {}, STATE);
     expectError(() => store.take("list_posts", t.slice(0, -1) + "x"), "bad_cursor", UNKNOWN("list_posts"));
   });
-  it("C1 a token with a trailing newline is malformed, not the token it ends with", () => {
+  it("a token with a trailing newline is malformed, not the token it ends with", () => {
     const store = createCursorStore({ now: () => 0, randomBytes: counter() });
     const t = store.issue("list_posts", {}, {}, STATE);
     expectError(() => store.take("list_posts", t + "\n"), "bad_cursor", MALFORMED("list_posts"));
   });
-  it("C1 a token presented to another tool is bad_cursor, also a hand-off cursor minted for list_posts by get_tag", () => {
+  it("a token presented to another tool is bad_cursor, also a hand-off cursor minted for list_posts by get_tag", () => {
     const store = createCursorStore({ now: () => 0 });
     const t = store.issue("list_posts", { tag: "interpretability-ml-and-ai" }, { tag: "56yXXrcxRjrQs6z9R", sort: "top", limit: 10, af_only: false }, STATE);
     expectError(() => store.take("get_tag", t), "bad_cursor", FOREIGN("list_posts"));
     expect(store.take("list_posts", t).tool).toBe("list_posts");
   });
-  it("C1 each bad_cursor message is one line and names no more than it needs", () => {
+  it("each bad_cursor message is one line and names no more than it needs", () => {
     for (const e of [badCursor("malformed", "find"), badCursor("unknown", "find"), badCursor("foreign", "find", "get_tag")]) {
       expect(e.message).not.toMatch(/[\r\n]/);
     }
   });
-  it("C1 an expired token sent to another tool is unknown, not foreign", () => {
+  it("an expired token sent to another tool is unknown, not foreign", () => {
     const clock = createClock("2026-10-22T12:00:00.000Z");
     const store = createCursorStore({ now: () => clock.now() });
     const t = store.issue("list_posts", {}, {}, STATE);
@@ -137,11 +137,11 @@ describe("cursor store (C1, ¶3.6)", () => {
     expect(strings.length).toBeGreaterThan(0);
     for (const s of strings) expect(s.length).toBeLessThanOrEqual(CUT_TAIL);
   });
-  it("C1 a fresh store stands for a restart", () => {
+  it("a fresh store stands for a restart", () => {
     const t = createCursorStore({ now: () => 0 }).issue("search", {}, {}, STATE);
     expectError(() => createCursorStore({ now: () => 0 }).take("search", t), "bad_cursor", UNKNOWN("search"));
   });
-  it("C1 expires 60 minutes after issue, however often it is used", () => {
+  it("expires 60 minutes after issue, however often it is used", () => {
     const clock = createClock("2026-10-22T12:00:00.000Z");
     const store = createCursorStore({ now: () => clock.now() });
     const t = store.issue("get_comments", {}, {}, STATE);
@@ -152,7 +152,7 @@ describe("cursor store (C1, ¶3.6)", () => {
     clock.advance(2 * MIN);
     expectError(() => store.take("get_comments", t), "bad_cursor", UNKNOWN("get_comments"));
   });
-  it("C1 is alive until the last millisecond before 60 minutes after issue, and gone at the 60th minute", () => {
+  it("is alive until the last millisecond before 60 minutes after issue, and gone at the 60th minute", () => {
     const clock = createClock("2026-10-22T12:00:00.000Z");
     const store = createCursorStore({ now: () => clock.now() });
     const t = store.issue("get_comments", {}, {}, STATE);
@@ -161,14 +161,14 @@ describe("cursor store (C1, ¶3.6)", () => {
     clock.advance(1);
     expectError(() => store.take("get_comments", t), "bad_cursor", UNKNOWN("get_comments"));
   });
-  it("C1 evicts the least recently used entry past 1,000", () => {
+  it("evicts the least recently used entry past 1,000", () => {
     const store = createCursorStore({ now: () => 0 });
     const tokens = Array.from({ length: 1001 }, () => store.issue("find", {}, {}, STATE));
     expectError(() => store.take("find", tokens[0]), "bad_cursor", UNKNOWN("find"));
     expect(store.take("find", tokens[1]).tool).toBe("find");
     expect(store.take("find", tokens[1000]).tool).toBe("find");
   });
-  it("C1 using a token makes it recently used: the unused entry is the one evicted", () => {
+  it("using a token makes it recently used: the unused entry is the one evicted", () => {
     const store = createCursorStore({ now: () => 0, maxEntries: 2 });
     const a = store.issue("find", {}, {}, STATE);
     const b = store.issue("find", {}, {}, STATE);
@@ -191,7 +191,7 @@ describe("cursor store (C1, ¶3.6)", () => {
   });
 });
 
-describe("parameters given with a cursor (¶3.6)", () => {
+describe("parameters given with a cursor", () => {
   const entry: CursorEntry = {
     tool: "list_posts", args: { tag: "interpretability-ml-and-ai" },
     effective: { tag: "56yXXrcxRjrQs6z9R", sort: "top", limit: 10, af_only: false, phrases: ["mesa optimizer"], items: [{ kind: "post", query: "x" }] },

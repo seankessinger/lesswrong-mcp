@@ -57,12 +57,12 @@ describe("get_comments: threads", () => {
       'p: post(selector: {_id: "uMQ3cqWDPHhjtiesc"}, allowNull: true) { result { ...POST_CARD hideCommentKarma } }']);
     expect(subjectOps({ tag: ref("tag", "id", "56yXXrcxRjrQs6z9R") })[0].text).toBe('t: tag(selector: {_id: "56yXXrcxRjrQs6z9R"}) { result { ...TAG_CARD } }');
     expect(subjectOps({ comment: ref("comment", "id", "HRDoDnHv8bvoW7oPZ") })[0].text).toBe('c: comment(selector: {_id: "HRDoDnHv8bvoW7oPZ"}, allowNull: true) { result { ...COMMENT_LIST post { ...POST_REF debate } } }');
-    // The person's display name is read too, so the empty-user message can name them; the karma too, so the ¶3.7 echo of every
+    // The person's display name is read too, so the empty-user message can name them; the karma too, so the Request echo of every
     // later tool that finds the person in the resolution cache shows it.
     expect(subjectOps({ user: ref("user", "slug", "paulfchristiano") })[0].text).toBe('u: GetUserBySlug(slug: "paulfchristiano") { _id slug displayName karma deleted deleteContent }');
   });
-  it("¶3.7 the person's echo carries their karma here, and in a later tool that finds them in the resolution cache", async () => {
-    const noComments = gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: "nmk3nLpQE89dMRzzN", sortBy: "new" } }, { results: [], totalCount: 0 }, "§9.4");
+  it("the person's echo carries their karma here, and in a later tool that finds them in the resolution cache", async () => {
+    const noComments = gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: "nmk3nLpQE89dMRzzN", sortBy: "new" } }, { results: [], totalCount: 0 }, "get_comments.threads");
     const h = H([...smallAgiRuinForest(), noComments]);
     const first = (await h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc", user: "eliezer_yudkowsky" })).text;
     expect(first).toContain('user → "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky, user_id nmk3nLpQE89dMRzzN, karma 170,469)');
@@ -85,7 +85,7 @@ describe("get_comments: threads", () => {
       .toBe('b: TagPreview(slug: "ai") { tag { ...TAG_CARD } lens { ...MDOC_REF } summaries { _id deleted tabTitle } }');
   });
 
-  it("Q14 Q50.3 Q50.18 ¶5b example 1: whole threads ranked locally by root karma; counts from the tree; 3 requests cold", async () => {
+  it("example 1: whole threads ranked locally by root karma; counts from the tree; 3 requests cold", async () => {
     const h = H(); const out = (await h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc" })).text;
     expect(h.forum.requests).toHaveLength(3);
     expect(h.forum.requests[1].body).toContain("postCommentsOld");
@@ -105,9 +105,9 @@ describe("get_comments: threads", () => {
     expect(out).toContain("Marked as crux: T1 (comment_id rootPaul000000001, crux 1, AF karma 87)");
     expectClean(h);
   });
-  it("Q52 P14 an orphan stays under its root, flagged, without the missing parent's id", async () => {
+  it("an orphan stays under its root, flagged, without the missing parent's id", async () => {
     const out = (await H().call("get_comments", { post: "uMQ3cqWDPHhjtiesc" })).text;
-    // #76: the forum's views never return a privately deleted parent, so it was not read: all the flag can say is that.
+    // The forum's views never return a privately deleted parent, so it was not read: all the flag can say is that.
     expect(out).toContain("parent comment not shown");
     expect(out).not.toContain("privDeletedCmnt01");
   });
@@ -125,7 +125,7 @@ describe("get_comments: threads", () => {
       rawCommentTree({ _id: "turnReply00000001", postId: id, af: false, extendedScore: null, parentCommentId: "kwaTurn0000000001", topLevelCommentId: "kwaTurn0000000001", postedAt: "2023-09-06T18:00:00.000Z" }),
     ])];
   };
-  it("#109 a debate post outside the old list of six is read as one: its own debate flag decides, as on the site", async () => {
+  it("a debate post outside the old list of six is read as one: its own debate flag decides, as on the site", async () => {
     const h = H(anotherDebate("debateSeven000001", true));
     const out = (await h.call("get_comments", { post: "debateSeven000001" })).text;
     expect(h.forum.requests.map((r) => r.body).join("\n")).toContain("debateResponses");
@@ -140,7 +140,7 @@ describe("get_comments: threads", () => {
     expect(out).toMatch(/reply to a debate turn \(author not publicly visible\) · comment_id turnReply00000001/);
     expect(out).not.toContain('reply to a debate turn by "');
   });
-  it("#105 a post whose own debate flag is off is not read as a debate: a reply to a turn there has its parent not shown", async () => {
+  it("a post whose own debate flag is off is not read as a debate: a reply to a turn there has its parent not shown", async () => {
     const entries = anotherDebate("notDebate00000001", false).filter((e) => !("view" in e.match && e.match.view === "debateResponses"));
     const h = H(entries);
     const out = (await h.call("get_comments", { post: "notDebate00000001" })).text;
@@ -156,14 +156,14 @@ describe("get_comments: threads", () => {
     tag: null, parentComment: rawCommentRef({ _id: "kwaTurn0000000001", postId: id, af: false, debateResponse: true, postedAt: "2023-09-06T14:00:00.000Z",
       userId: "thomasKwaUser0001", user: { _id: "thomasKwaUser0001", slug: "thomas-kwa", displayName: "Thomas Kwa", deleted: false, deleteContent: false } }),
   }) }, "test");
-  it("#109 a comment target on a debate post: its post join's debate flag has the turns read, so its reply is labelled", async () => {
+  it("a comment target on a debate post: its post join's debate flag has the turns read, so its reply is labelled", async () => {
     const h = H([replyToTurn("debateSeven000001", true), ...anotherDebate("debateSeven000001", true)]);
     const out = (await h.call("get_comments", { comment: "turnReply00000001" })).text;
     expect(h.forum.requests.map((r) => r.body).join("\n")).toContain("debateResponses");
     expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" \(user_slug thomas-kwa\) · comment_id turnReply00000001/);
     expectClean(h);
   });
-  it("#105 a comment target on a post whose own debate flag is off: no turns are asked for, and its parent is not shown", async () => {
+  it("a comment target on a post whose own debate flag is off: no turns are asked for, and its parent is not shown", async () => {
     const entries = anotherDebate("notDebate00000001", false).filter((e) => !("view" in e.match && e.match.view === "debateResponses"));
     const h = H([replyToTurn("notDebate00000001", false), ...entries]);
     const out = (await h.call("get_comments", { comment: "turnReply00000001" })).text;
@@ -171,7 +171,7 @@ describe("get_comments: threads", () => {
     expect(out).toContain("parent comment not shown");
     expectClean(h);
   });
-  it("#110 in a quick-take thread only the quick take itself is flagged a quick take", async () => {
+  it("in a quick-take thread only the quick take itself is flagged a quick take", async () => {
     const C = "shortformC0000001";
     const container = gqlEntry({ root: "post", id: C }, { result: { ...rawPostCard({ _id: C, title: "Sample Author's Shortform", slug: "sample-author-s-shortform", af: false, shortform: true }), hideCommentKarma: false } }, "test");
     const h = H([container, ...forestEntries({ post: C }, [
@@ -183,7 +183,7 @@ describe("get_comments: threads", () => {
     expect(line("quickTakeRoot0001")).toContain("quick take");
     expect(line("quickTakeReply001")).not.toContain("quick take");
   });
-  it("#110 a reply in a quick take shown alone (posted after its discussion was read and cached) is not flagged a quick take", async () => {
+  it("a reply in a quick take shown alone (posted after its discussion was read and cached) is not flagged a quick take", async () => {
     const C = "shortformC0000001";
     const container = gqlEntry({ root: "post", id: C }, { result: { ...rawPostCard({ _id: C, title: "Sample Author's Shortform", slug: "sample-author-s-shortform", af: false, shortform: true }), hideCommentKarma: false } }, "test");
     const root = rawCommentTree({ _id: "quickTakeRoot0001", postId: C, af: false, shortform: true, extendedScore: null, postedAt: "2026-10-22T09:00:00.000Z" });
@@ -204,7 +204,7 @@ describe("get_comments: threads", () => {
     expect(head).not.toContain("quick take");
     expectClean(h);
   });
-  it("Q110 P5 a reply to a debate turn is its own thread, flagged with the turn's author; a placeholder turn names nobody", async () => {
+  it("a reply to a debate turn is its own thread, flagged with the turn's author; a placeholder turn names nobody", async () => {
     const D = "qbcuk8WwFnTZcXTd6";
     const h = H(forestEntries({ post: D }, [
       rawCommentTree({ _id: "turnReply00000001", postId: D, af: false, extendedScore: null, parentCommentId: "kwaTurn0000000001", topLevelCommentId: "kwaTurn0000000001", postedAt: "2023-09-06T18:00:00.000Z" }),
@@ -226,7 +226,7 @@ describe("get_comments: threads", () => {
     expect(out).toContain("Disagreement signals:");
     expect(out).toMatch(/  - T1 · "Bob" \(user_slug bob\) · comment_id rootBob0000000001 .*disagree 3/);
   });
-  it("D2 af_only keeps threads with an AF comment whole, never reorders, counts AF comments", async () => {
+  it("af_only keeps threads with an AF comment whole, never reorders, counts AF comments", async () => {
     const out = (await H().call("get_comments", { post: "uMQ3cqWDPHhjtiesc", af_only: true })).text;
     expect(out).toContain("Position: threads 1–2 of 2");
     expect(out).not.toContain("rootBob0000000001");
@@ -243,7 +243,7 @@ describe("get_comments: threads", () => {
     expect((await h.call("get_comments", { post: "R5g8YT25G9DXJJ48n", af_only: true })).text)
       .toContain("No threads match: AF only (no comment in this discussion is on the Alignment Forum; site counter ~0 AF comments).");
   });
-  it("¶3.8.6 the no-data lines", async () => {
+  it("the no-data lines", async () => {
     const out = (await H(forestEntries({ post: "R5g8YT25G9DXJJ48n" }, glm(2))).call("get_comments", { post: "R5g8YT25G9DXJJ48n", sort: "contested" })).text;
     expect(out).toContain(NO_VOTE_DATA_LINE);
     expect(out).toContain(NO_SIGNALS_LINE);
@@ -273,7 +273,7 @@ describe("get_comments: threads", () => {
     const one = (await H(forestEntries({ post: "R5g8YT25G9DXJJ48n" }, roots.slice(0, 1))).call("get_comments", { post: "R5g8YT25G9DXJJ48n" })).text;
     expect(one).toMatch(/Counted: 1 publicly visible comment \(a placeholder\) in 1 thread/);
   });
-  it("Q54 answers are always fetched and answer threads come first", async () => {
+  it("answers are always fetched and answer threads come first", async () => {
     const q = "22xf8GmwqGzHbiuLg";
     const h = H(forestEntries({ post: q }, [rawCommentTree({ _id: "qComment000000001", postId: q, baseScore: 90 })],
       [rawCommentTree({ _id: "qAnswer0000000001", postId: q, answer: true, baseScore: 5 }),
@@ -294,7 +294,7 @@ describe("get_comments: threads", () => {
     expect(bodies).toContain("rootBob0000000001"); // quoted in the signals block
     expect(bodies).not.toContain("rootAnn0000000001");
   });
-  it("¶2.3 bodies fetched later are kept in the forest's entry, which keeps the expiry its rows had", async () => {
+  it("bodies fetched later are kept in the forest's entry, which keeps the expiry its rows had", async () => {
     const big = smallAgiRuinForest().map((e) => JSON.parse(JSON.stringify(e).replace('"wordCount":40', '"wordCount":70000')) as FixtureEntry);
     const h = H(big);
     const p1 = (await h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc", limit: 1 })).text;
@@ -321,7 +321,7 @@ describe("get_comments: threads", () => {
     expect(p2).not.toContain("## T1 ·");
     expect(h.forum.requests.length).toBe(n); // subject from the resolution cache, forest and bodies from the forest cache
   });
-  it("¶3.7 Position counts threads: a page of one single-comment thread among several keeps it; only a discussion of one single-comment thread has none; one thread of several comments has it, shown whole or in parts", async () => {
+  it("Position counts threads: a page of one single-comment thread among several keeps it; only a discussion of one single-comment thread has none; one thread of several comments has it, shown whole or in parts", async () => {
     const positionOf = (page: string) => page.split("\n").find((l) => l.startsWith("Position: "));
     // The golden `get_comments page 2`: with limit 1, the second page is Ann's one-comment thread.
     const pages = await allPages(H(), { post: "uMQ3cqWDPHhjtiesc", limit: 1 });
@@ -338,7 +338,7 @@ describe("get_comments: threads", () => {
     expect(whole).toContain("comment_id loneThreadReply01");
     expect(whole).toContain("End of results.");
     expect(positionOf(whole)).toBe("Position: threads 1–1 of 1");
-    // ¶5b example 2: the user filter leaves T1 alone (three comments, all shown), which keeps its Position.
+    // example 2: the user filter leaves T1 alone (three comments, all shown), which keeps its Position.
     const paul = (await H().call("get_comments", { post: "uMQ3cqWDPHhjtiesc", user: "paulfchristiano" })).text;
     expect(paul).toContain("comment_id replyPaul00000001");
     expect(paul).not.toContain("## T2");
@@ -364,22 +364,22 @@ describe("get_comments: threads", () => {
   it("a wiki page's discussion", async () => {
     const h = H(forestEntries({ tag: "sYm3HiWcfZvrGu3ui" }, [rawCommentTree({ _id: "wikiDiscussCmnt01", tagId: "sYm3HiWcfZvrGu3ui", postId: null })]));
     const out = (await h.call("get_comments", { tag: "ai" })).text;
-    // ¶3.5: a wiki page has no AF status, so its header says how its unmarked comments read, as a non-AF post's does.
+    // A wiki page has no AF status, so its header says how its unmarked comments read, as a non-AF post's does.
     expect(out).toContain('Wiki page: "AI" (tag_slug ai) · https://www.lesswrong.com/w/ai · comments without an AF mark are not on AF');
     expect(h.forum.requests[1].body).toContain("tagDiscussionComments");
   });
-  it("P17 the forest is never requested for a post that is not publicly visible", async () => {
+  it("the forest is never requested for a post that is not publicly visible", async () => {
     const h = H(); const out = (await h.call("get_comments", { post: "draftPost00000001" })).text;
     expect(out).toMatch(/^Error \(not_public\): /);
     expect(h.forum.requests.some((r) => r.body.includes("postCommentsOld"))).toBe(false);
   });
-  it("Q105 P18 hidden comment karma prints 'karma hidden on this post', never 0", async () => {
+  it("hidden comment karma prints 'karma hidden on this post', never 0", async () => {
     const out = (await H(forestEntries({ post: "hiddenKarmaPost01" }, glm(2, { postId: "hiddenKarmaPost01", baseScore: null, afBaseScore: null, hideKarma: true })))
       .call("get_comments", { post: "hiddenKarmaPost01" })).text;
     expect(out).toContain("karma hidden on this post");
     expect(out).not.toMatch(/karma 0\b/);
     expect(out).toContain("No thread root's karma is shown here, so threads are ranked by date.");
-    // ¶3.8.6: the author hid the scores; the no-vote-data line would blame the discussion's age for it.
+    // The author hid the scores; the no-vote-data line would blame the discussion's age for it.
     expect(out).not.toContain(NO_VOTE_DATA_LINE);
     expect(out).not.toContain(NO_SIGNALS_LINE);
   });
@@ -390,19 +390,19 @@ describe("get_comments: threads", () => {
     expect(out).toContain("Other threads (by date):");
     expect(out).not.toContain("(by top)");
   });
-  it("¶3.8.6 the Changed someone's mind line lists comments with a net changemind reaction", async () => {
+  it("the Changed someone's mind line lists comments with a net changemind reaction", async () => {
     const out = (await H(forestEntries({ post: GLM }, [rawCommentTree({ _id: "mindChanged000001", postId: GLM, af: false, baseScore: 12, voteCount: 4,
       extendedScore: { reacts: { changemind: [{ userId: "reactorUser000001", displayName: "Reactor", karma: 50, reactType: "created" }] }, agreement: 0, agreementVoteCount: 0 } })])).call("get_comments", { post: GLM })).text;
     expect(out).toContain("Changed someone's mind: T1 (comment_id mindChanged000001, changemind 1)");
   });
-  it("¶3.8.6 the Changed someone's mind line names each reaction of the set readers used, with its net", async () => {
+  it("the Changed someone's mind line names each reaction of the set readers used, with its net", async () => {
     const reactor = (n: number, reactType: string) => ({ userId: `reactorUser00000${n}`, displayName: `Reactor ${n}`, karma: 50, reactType });
     const out = (await H(forestEntries({ post: GLM }, [rawCommentTree({ _id: "mindChanged000002", postId: GLM, af: false, baseScore: 12, voteCount: 4,
       extendedScore: { reacts: { "changed-mind-on-point": [reactor(1, "created"), reactor(2, "seconded")], changemind: [reactor(3, "created")] },
         agreement: 0, agreementVoteCount: 0 } })])).call("get_comments", { post: GLM })).text;
     expect(out).toContain("Changed someone's mind: T1 (comment_id mindChanged000002, changed-mind-on-point 2, changemind 1)");
   });
-  it("¶3.5 in an AF discussion a non-AF comment's signal, crux and mind-change lines carry not on AF; an AF comment's its AF karma", async () => {
+  it("in an AF discussion a non-AF comment's signal, crux and mind-change lines carry not on AF; an AF comment's its AF karma", async () => {
     const agi = "uMQ3cqWDPHhjtiesc";
     const out = (await H().call("get_comments", { post: agi, sort: "contested" })).text;
     expect(out).toContain('  - T1 · "Bob" (user_slug bob) · comment_id rootBob0000000001 · karma 8 · not on AF · disagree 3 · > "Bob\'s contrarian take."');
@@ -419,7 +419,7 @@ describe("get_comments: threads", () => {
     expect(lw).toContain("Marked as crux: T1 (comment_id lwCruxOnLwPost001, crux 1)");
   });
 
-  it("¶3.6 a cursor with the original arguments repeated (the post as a URL this time) continues; a different sort is refused", async () => {
+  it("a cursor with the original arguments repeated (the post as a URL this time) continues; a different sort is refused", async () => {
     const h = H();
     const cursor = cursorOf((await h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc", limit: 1 })).text)!;
     expect((await h.call("get_comments", { post: "https://www.lesswrong.com/posts/uMQ3cqWDPHhjtiesc/agi-ruin", sort: "top", limit: 1, cursor })).text)
@@ -429,7 +429,7 @@ describe("get_comments: threads", () => {
     );
   });
 
-  it("¶4.4 paging inside a thread larger than the page: header and ancestor chain repeated, every comment exactly once", async () => {
+  it("paging inside a thread larger than the page: header and ancestor chain repeated, every comment exactly once", async () => {
     const h = H(forestEntries({ post: GLM }, deepThread30()));
     const pages = await allPages(h, { post: GLM, max_tokens: 2000 });
     expect(pages.length).toBeGreaterThan(2);
@@ -442,7 +442,7 @@ describe("get_comments: threads", () => {
     for (const p of pages) expect(estimateTokens(p)).toBeLessThanOrEqual(1900);
   });
 
-  it("¶3.7 rule 3 a 44 KB comment is cut and resumed on the next page", async () => {
+  it("rule 3 a 44 KB comment is cut and resumed on the next page", async () => {
     const body = Array.from({ length: 1700 }, (_, i) => `Sentence number ${i} is here.`).join(" ") + " Final sentence.";
     const h = H(forestEntries({ post: GLM }, [rawCommentTree({ _id: "glmHugeCmnt000001", postId: GLM, baseScore: 40, voteCount: 9, extendedScore: null, contents: { wordCount: 8500, markdown: body } })]));
     const p1 = (await h.call("get_comments", { post: GLM, max_tokens: 8000 })).text;
@@ -456,7 +456,7 @@ describe("get_comments: threads", () => {
   it("a page that ended inside a thread resumes after the last comment_id shown, even when a reply landed earlier in that thread", async () => {
     const rows = deepThread30();
     const early = rawCommentTree({ ...rows[1], _id: "glmChainEarly0001", parentCommentId: rows[0]._id, topLevelCommentId: rows[0]._id, postedAt: "2025-01-01T00:30:00.000Z" });
-    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [...rows, early] }, "§8.12");
+    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [...rows, early] }, "get_comments.threads");
     const h = H([bodies, ...forestEntries({ post: GLM }, rows)]);
     const p1 = (await h.call("get_comments", { post: GLM, max_tokens: 2000 })).text;
     const shown1 = replyIds(p1);
@@ -475,7 +475,7 @@ describe("get_comments: threads", () => {
     const rows = deepThread30();
     const top = loneRoot("topRoot0000000001", 50, "2024-12-01T00:00:00.000Z");
     const fresh = loneRoot("newRoot0000000001", 20, "2025-02-01T00:00:00.000Z");
-    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [top, ...rows, fresh] }, "§8.12");
+    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [top, ...rows, fresh] }, "get_comments.threads");
     const h = H([bodies, ...forestEntries({ post: GLM }, [top, ...rows])]);
     const p1 = (await h.call("get_comments", { post: GLM, max_tokens: 2000 })).text;
     expect(headerLines([p1])[1]).toContain(`comment_id ${chainId(0)}`); // page 1 ended inside the deep thread, ranked second
@@ -493,7 +493,7 @@ describe("get_comments: threads", () => {
   it("a thread re-ranked before the thread a page ended inside, beyond this page's limit: the resume data waits in the cursor until a page begins with that thread", async () => {
     const rows = deepThread30();
     const fresh = loneRoot("newRoot0000000001", 20, "2025-02-01T00:00:00.000Z");
-    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [...rows, fresh] }, "§8.12");
+    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [...rows, fresh] }, "get_comments.threads");
     const h = H([bodies, ...forestEntries({ post: GLM }, rows)]);
     const p1 = (await h.call("get_comments", { post: GLM, max_tokens: 2000, limit: 1 })).text;
     expect(replyIds(p1).length).toBeGreaterThan(0);
@@ -501,7 +501,7 @@ describe("get_comments: threads", () => {
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("postCommentsOld"), body: JSON.stringify({ data: { c: { results: [...rows, fresh] }, a: { results: [] } } }) });
     const later = await pagesAfter(h, p1, 2000);
     expect(headerLines([later[0]])).toEqual([expect.stringContaining("comment_id newRoot0000000001")]);
-    expect(later[0].split("\n")[2]).toBe("Position: threads 1–1 of 2"); // one single-comment thread of two (¶3.7)
+    expect(later[0].split("\n")[2]).toBe("Position: threads 1–1 of 2"); // one single-comment thread of two
     expect(later[1]).toMatch(/^## T2 · root by .* · comment_id glmChain000000000 .* \(continued\)$/m);
     expectDeepThreadOnce([p1, ...later]);
   });
@@ -510,7 +510,7 @@ describe("get_comments: threads", () => {
     const busy = loneRoot("busyRoot000000001", 5, "2025-06-01T00:00:00.000Z");
     const quiet = loneRoot("quietRoot00000001", 5, "2024-01-01T00:00:00.000Z");
     const late = rawCommentTree({ ...rows[29], _id: "glmChainLate00001", parentCommentId: chainId(4), topLevelCommentId: chainId(0), postedAt: "2025-07-01T00:00:00.000Z" });
-    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [busy, quiet, ...rows, late] }, "§8.12");
+    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [busy, quiet, ...rows, late] }, "get_comments.threads");
     const h = H([bodies, ...forestEntries({ post: GLM }, [busy, quiet, ...rows])]);
     const p1 = (await h.call("get_comments", { post: GLM, sort: "active", max_tokens: 2000 })).text;
     expect(headerLines([p1]).map((l) => /comment_id (\w{17})/.exec(l)![1])).toEqual(["busyRoot000000001", chainId(0)]);
@@ -532,7 +532,7 @@ describe("get_comments: threads", () => {
     const busy = loneRoot("busyRoot000000001", 5, "2025-06-01T00:00:00.000Z");
     const quiet = loneRoot("quietRoot00000001", 5, "2024-01-01T00:00:00.000Z");
     const late = rawCommentTree({ ...rows[29], _id: "glmChainLate00001", parentCommentId: chainId(4), topLevelCommentId: chainId(0), postedAt: "2025-07-01T00:00:00.000Z" });
-    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [busy, quiet, ...rows, late] }, "§8.12");
+    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [busy, quiet, ...rows, late] }, "get_comments.threads");
     const h = H([bodies, ...forestEntries({ post: GLM }, [busy, quiet, ...rows])]);
     const forestAnswer = (comments: RawCommentTree[]) => JSON.stringify({ data: { c: { results: comments }, a: { results: [] } } });
     const p1 = (await h.call("get_comments", { post: GLM, sort: "active", max_tokens: 2000 })).text;
@@ -554,11 +554,11 @@ describe("get_comments: threads", () => {
     expect(later.at(-1)).toContain("End of results.");
   });
 
-  it("¶2.3 ¶3.6 a continuation after the forest expired fetches it again, keeps its place and adds the drift note; a subject refused meanwhile is not_public", async () => {
+  it("a continuation after the forest expired fetches it again, keeps its place and adds the drift note; a subject refused meanwhile is not_public", async () => {
     const dan = rawCommentTree({ _id: "rootDan0000000001", postId: "uMQ3cqWDPHhjtiesc", baseScore: 1, voteCount: 1, afBaseScore: 0, af: false, extendedScore: null,
       postedAt: "2022-06-25T00:00:00.000Z", userId: "danUserId00000001", user: rawUserRef({ _id: "danUserId00000001", slug: "dan", displayName: "Dan", deleted: false, deleteContent: false }) });
-    // The default view answers Dan's body too, so the re-fetched forest keeps him (D1).
-    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [...agiBodyRows(), { ...dan, contents: { wordCount: 2, markdown: "A late root comment." } }] }, "§8.2");
+    // The default view answers Dan's body too, so the re-fetched forest keeps him.
+    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [...agiBodyRows(), { ...dan, contents: { wordCount: 2, markdown: "A late root comment." } }] }, "get_comments.threads");
     const h = H([bodies, ...smallAgiRuinForest()]);
     const p1 = (await h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc", limit: 1 })).text;
     const cursor = cursorOf(p1)!;
@@ -577,7 +577,7 @@ describe("get_comments: threads", () => {
     expect(h.forum.requests.slice(m).some((r) => r.body.includes("postCommentsOld"))).toBe(false);
   });
 
-  it("¶2.2 step 5 a slow forest: Stopped early with a cursor; the forest is cached and the continuation sends only the bodies", async () => {
+  it("a slow forest: Stopped early with a cursor; the forest is cached and the continuation sends only the bodies", async () => {
     const h = H();
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("postCommentsOld"), delayMs: 41_000 });
     const p1 = await h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc" });
@@ -595,7 +595,7 @@ describe("get_comments: threads", () => {
     expect(p2.text).toMatch(/^## T1 · .*\n▶ T1 · "paulfchristiano" /m);
   });
 
-  it("#76 a parent row read and dropped as not public leaves its reply marked not shown: the thread form never names a hidden parent", async () => {
+  it("a parent row read and dropped as not public leaves its reply marked not shown: the thread form never names a hidden parent", async () => {
     const rows = [
       rawCommentTree({ _id: "keptRoot000000001", postId: GLM, baseScore: 30, voteCount: 5, extendedScore: null, contents: { wordCount: 2, markdown: "Kept root." } }),
       rawCommentTree({ _id: "PLANTEDprivCmnt01", postId: GLM, parentCommentId: "keptRoot000000001", topLevelCommentId: "keptRoot000000001", deleted: true, deletedPublic: false,
@@ -609,16 +609,16 @@ describe("get_comments: threads", () => {
     expect(out).not.toContain("PLANTED");
   });
 
-  it("D1 a comment the default view no longer returns is dropped; its reply is flagged and its id printed nowhere", async () => {
+  it("a comment the default view no longer returns is dropped; its reply is flagged and its id printed nowhere", async () => {
     const rows = [
       rawCommentTree({ _id: "keptRoot000000001", postId: GLM, baseScore: 30, voteCount: 5, extendedScore: null, contents: { wordCount: 2, markdown: "Kept root." } }),
       rawCommentTree({ _id: "PLANTEDgoneCmnt01", postId: GLM, parentCommentId: "keptRoot000000001", topLevelCommentId: "keptRoot000000001", baseScore: 5, extendedScore: null, contents: { wordCount: 2, markdown: "Gone." } }),
       rawCommentTree({ _id: "keptReply00000001", postId: GLM, parentCommentId: "PLANTEDgoneCmnt01", topLevelCommentId: "keptRoot000000001", baseScore: 3, extendedScore: null, contents: { wordCount: 2, markdown: "Kept reply." } }),
     ];
-    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [rows[0], rows[2]] }, "§8.7");
+    const bodies = gqlEntry({ root: "comments", view: "default" }, { results: [rows[0], rows[2]] }, "get_comments.threads");
     const out = (await H([bodies, ...forestEntries({ post: GLM }, rows)]).call("get_comments", { post: GLM })).text;
     expect(out).toContain("comment_id keptReply00000001");
-    // #76: a parent the forum stopped returning may be hidden or may be a debate turn (the default view drops turns): not shown.
+    // A parent the forum stopped returning may be hidden or may be a debate turn (the default view drops turns): not shown.
     expect(out).toContain("parent comment not shown");
     expect(out).not.toContain("parent comment not publicly visible");
     expect(out).not.toContain("PLANTEDgoneCmnt01");
@@ -640,7 +640,7 @@ describe("get_comments: threads", () => {
     expect(out).toContain("Counted: 6 publicly visible comments in 3 threads, 4 people (site counter ~717)");
     expectClean(h);
   });
-  it("#105 on that path the turns asked for are left out once the post's own debate flag reads off: a reply to one has its parent not shown", async () => {
+  it("on that path the turns asked for are left out once the post's own debate flag reads off: a reply to one has its parent not shown", async () => {
     // The forum's debateResponses view answers by postId alone, so it returns the turns of a post whose debate flag is off.
     const h = H(anotherDebate("notDebate00000001", false));
     await resolve(ref("post", "id", "notDebate00000001"), "post", createCallContext("get_comments", { now: h.clock.now }), h.services);
@@ -672,9 +672,9 @@ describe("get_comments: threads", () => {
     expect(out).not.toContain("uMQ3cqWDPHhjtiesc");
     expect(out).not.toContain("rootAnn0000000001");
   });
-  // A POST_CARD resolution (find, search) has the six header fields; its missing hideCommentKarma reads false (P18 holds
+  // A POST_CARD resolution (find, search) has the six header fields; its missing hideCommentKarma reads false (holds
   // through the forum's null comment scores), so no companion request is sent.
-  it("¶5b example 2: a POST_CARD resolution and a forest cached the way find caches them cost only the bodies request", async () => {
+  it("example 2: a POST_CARD resolution and a forest cached the way find caches them cost only the bodies request", async () => {
     const h = H();
     h.services.caches.set("resolve", "post:uMQ3cqWDPHhjtiesc", resolvedFrom("post", rawPostCard({
       _id: "uMQ3cqWDPHhjtiesc", title: "AGI Ruin: A List of Lethalities", slug: "agi-ruin-a-list-of-lethalities", af: true, afBaseScore: 156, commentCount: 717, afCommentCount: 145,

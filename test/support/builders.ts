@@ -1,5 +1,5 @@
-// Raw forum documents and fixture entries for tests (D14). Each `raw*` builder returns a fresh, complete public document with exactly
-// the fields of its ¶4.0 fragment (so projection reports nothing missing and `checkFixtureFields` passes), built from the seed data
+// Raw forum documents and fixture entries for tests. Each `raw*` builder returns a fresh, complete public document with exactly
+// the fields of its fragment (so projection reports nothing missing and `checkFixtureFields` passes), built from the seed data
 // (AGI Ruin, the interpretability, AI and Bayes' rule tags, Predictably Wrong); `o` is shallow-merged over the
 // defaults, and nested defaults are built anew on every call. A test that depends on a field sets it explicitly. The default
 // person is the made-up SAMPLE_AUTHOR; a test that needs a real person for public content passes them explicitly (`eyRef`,
@@ -229,7 +229,7 @@ export function withExtra<T extends object>(base: T, extra: Readonly<Record<stri
   return { ...base, ...extra } as T;
 }
 
-// ---------------- made-up people (P7, P19) ----------------
+// ---------------- made-up people ----------------
 /** A user reference whose slug and name are set. */
 export type NamedUserRef = RawUserRef & { slug: string; displayName: string };
 
@@ -239,11 +239,11 @@ export type NamedUserRef = RawUserRef & { slug: string; displayName: string };
  */
 export const SAMPLE_PERSON: NamedUserRef = { _id: "samplePerson00001", slug: "sample-person", displayName: "Sample Person", deleted: false, deleteContent: false };
 
-/** §9.1: the `GetUserBySlug` answer for SAMPLE_PERSON's slug. */
+/** The `GetUserBySlug` answer for SAMPLE_PERSON's slug. */
 export function samplePersonEntry(): FixtureEntry {
   return gqlEntry({ root: "GetUserBySlug", args: { slug: SAMPLE_PERSON.slug } }, rawUserCard({
     ...SAMPLE_PERSON, createdAt: "2020-01-01T00:00:00.000Z", karma: 100, afKarma: 0, postCount: 2, commentCount: 5, groups: [],
-  }), "§9.1");
+  }), "builders");
 }
 
 /** A public post of SAMPLE_PERSON's own: LW only, karma 10 (5 votes), posted 2025-01-01; `o` is merged over it. */
@@ -262,8 +262,8 @@ export interface SamplePersonProfile {
 }
 
 /**
- * §9.1-§9.4, §11.1, §7.1: SAMPLE_PERSON's get_user requests: the slug resolve, the profile, the top and latest posts, the
- * comments, the profile's sequences, the wiki edits and, when it pins posts, their hydrate (§9.3).
+ * SAMPLE_PERSON's get_user requests: the slug resolve, the profile, the top and latest posts, the
+ * comments, the profile's sequences, the wiki edits and, when it pins posts, their hydrate.
  */
 export function samplePersonPage(p: SamplePersonProfile = {}): FixtureEntry[] {
   const id = SAMPLE_PERSON._id;
@@ -273,14 +273,14 @@ export function samplePersonPage(p: SamplePersonProfile = {}): FixtureEntry[] {
     gqlEntry({ root: "user", id }, { result: rawUserProfile({
       ...SAMPLE_PERSON, createdAt: "2020-01-01T00:00:00.000Z", karma: 100, afKarma: 0, postCount: 2, commentCount: 5, groups: p.groups ?? [],
       pinnedPostIds: pinned.map((x) => x._id),
-    }) }, "§9.2"),
-    gqlEntry({ root: "posts", view: "userPosts", terms: { userId: id, sortedBy: "top" } }, { results: p.top ?? [] }, "§9.3"),
-    gqlEntry({ root: "posts", view: "userPosts", terms: { userId: id, sortedBy: "new" } }, { results: p.latest ?? [] }, "§9.3"),
-    gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: id, sortBy: "new" } }, { results: p.comments ?? [] }, "§9.4"),
-    gqlEntry({ root: "sequences", view: "userProfile", terms: { userId: id } }, { results: p.sequences ?? [] }, "§11.1"),
+    }) }, "builders"),
+    gqlEntry({ root: "posts", view: "userPosts", terms: { userId: id, sortedBy: "top" } }, { results: p.top ?? [] }, "builders"),
+    gqlEntry({ root: "posts", view: "userPosts", terms: { userId: id, sortedBy: "new" } }, { results: p.latest ?? [] }, "builders"),
+    gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: id, sortBy: "new" } }, { results: p.comments ?? [] }, "builders"),
+    gqlEntry({ root: "sequences", view: "userProfile", terms: { userId: id } }, { results: p.sequences ?? [] }, "builders"),
     samplePersonWikiEditsEntry(p.wikiEdits ?? []),
     ...(pinned.length > 0
-      ? [gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: pinned.map((x) => x._id) } }, { results: [...pinned].reverse() }, "§9.3")]
+      ? [gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: pinned.map((x) => x._id) } }, { results: [...pinned].reverse() }, "builders")]
       : []),
   ];
 }
@@ -296,14 +296,14 @@ export function samplePersonPinnedPage(): FixtureEntry[] {
   ] });
 }
 
-/** §7.1: SAMPLE_PERSON's wiki edits (`revisionsByUser`), all of `rows` on one raw page. */
+/** SAMPLE_PERSON's wiki edits (`revisionsByUser`), all of `rows` on one raw page. */
 export function samplePersonWikiEditsEntry(rows: readonly RawRevRow[]): FixtureEntry {
-  return gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: SAMPLE_PERSON._id } }, { results: rows, totalCount: rows.length }, "§7.1");
+  return gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: SAMPLE_PERSON._id } }, { results: rows, totalCount: rows.length }, "builders");
 }
 
 /**
- * §7.1: SAMPLE_PERSON's wiki edits, newest first: a lens of an admin-only page (sampleWikiEdit004, shown and flagged: the site's
- * page history shows lens edits, #135); two that are hidden, the summary of a deleted lens (sampleWikiEdit003) and an edit of a
+ * SAMPLE_PERSON's wiki edits, newest first: a lens of an admin-only page (sampleWikiEdit004, shown and flagged: the site's
+ * page history shows lens edits); two that are hidden, the summary of a deleted lens (sampleWikiEdit003) and an edit of a
  * page the forum refused, with no page join (sampleWikiEdit002; document PLANTED-P12-8, message PLANTED-P12-9); and one of the
  * AI page (sampleWikiEdit001).
  */
@@ -338,14 +338,14 @@ export const A_COMMENTER: NamedUserRef = { _id: "commenterUser0001", slug: "a-co
 /** A made-up owner of sequences in the fixture families, hidden ones included. */
 export const OTHER_USER: NamedUserRef = { _id: "OtherUserId000001", slug: "other_user", displayName: "Other User", deleted: false, deleteContent: false };
 
-// ---------------- comment forests (¶C "Comments", §8.2–§8.12, §13.3) ----------------
+// ---------------- comment forests ----------------
 const forestId = (prefix: string, n: number): string => prefix + String(n).padStart(17 - prefix.length, "0");
 const forestIso = (ms: number): string => new Date(ms).toISOString();
 const FOREST_HOUR = 3_600_000;
 const forestUser = (i: number): RawUserRef =>
   rawUserRef({ _id: forestId("agiU", i), slug: `commenter-${i}`, displayName: `Commenter ${i}` });
-const FOREST_PAUL = rawUserRef({ _id: "paulfchristianoId", slug: "paulfchristiano", displayName: "paulfchristiano", deleted: false, deleteContent: false }); // §8.2
-const FOREST_EY = rawUserRef({ _id: "nmk3nLpQE89dMRzzN", slug: "eliezer_yudkowsky", displayName: "Eliezer Yudkowsky", deleted: false, deleteContent: false }); // §1
+const FOREST_PAUL = rawUserRef({ _id: "paulfchristianoId", slug: "paulfchristiano", displayName: "paulfchristiano", deleted: false, deleteContent: false });
+const FOREST_EY = rawUserRef({ _id: "nmk3nLpQE89dMRzzN", slug: "eliezer_yudkowsky", displayName: "Eliezer Yudkowsky", deleted: false, deleteContent: false });
 const FOREST_THREAD1 = ["e1", "p2", "e3", "p4", "e5", "b1", "b2", "x1", "y1", "c1", "c2", "d1", "d2", "f1", "g1", "g2", "g3"] as const;
 const FOREST_QUOTE =
   "The hard part is getting alignment right on the first critical try, at a dangerous level of intelligence, where failure kills everyone and leaves no retry.";
@@ -371,7 +371,7 @@ export const AGI_FOREST = {
   },
 } as const;
 
-/** §8.12 AGI-Ruin shape: 731 comments in 158 threads (thread 1 = 18 comments rooted at HRDoDnHv8bvoW7oPZ, 4 special threads, 153 filler threads). */
+/** AGI-Ruin shape: 731 comments in 158 threads (thread 1 = 18 comments rooted at HRDoDnHv8bvoW7oPZ, 4 special threads, 153 filler threads). */
 export function agiRuinForest(): { comments: RawCommentTree[]; answers: RawCommentTree[] } {
   const ids = AGI_FOREST.ids;
   const out: RawCommentTree[] = [];
@@ -383,7 +383,7 @@ export function agiRuinForest(): { comments: RawCommentTree[]; answers: RawComme
     row(ids[key], forestIso(t0 + hours * FOREST_HOUR), author, { parentCommentId: parent, topLevelCommentId: ids.p0, contents: { wordCount: 150 }, ...o });
   const react = (i: number, reactType: string, quotes?: string[]) =>
     ({ userId: forestUser(i)._id, displayName: `Commenter ${i}`, karma: 10 * i, reactType, ...(quotes ? { quotes } : {}) });
-  // Thread 1 (§13.2, §13.3): reacts + agreement on the root, an anti-react, a quote-anchored disagree.
+  // Thread 1: reacts + agreement on the root, an anti-react, a quote-anchored disagree.
   out.push(row(ids.p0, forestIso(t0), by(FOREST_PAUL), {
     lastEditedAt: forestIso(t0 + 200), af: true, baseScore: 299, voteCount: 120, afBaseScore: 87, contents: { wordCount: 150 },
     extendedScore: {
@@ -410,12 +410,12 @@ export function agiRuinForest(): { comments: RawCommentTree[]; answers: RawComme
   out.push(reply("g3", ids.g1, 18, by(forestUser(5)), { af: false, baseScore: 2, voteCount: 1, afBaseScore: 0 }));
   // Special threads.
   const one = { contents: { wordCount: 80 }, af: false } as const;
-  out.push(Object.assign(row(ids.promoted, "2022-06-05T23:00:00.000Z", by(forestUser(7)), { ...one, baseScore: 8, voteCount: 4, afBaseScore: 2 }), { promoted: false })); // §8.4, Q14
-  out.push(row(ids.hiddenRoot, "2022-06-10T12:00:00.000Z", by(forestUser(8)), { ...one, hideKarma: true, baseScore: null, voteCount: 7, afBaseScore: null })); // §13.5
+  out.push(Object.assign(row(ids.promoted, "2022-06-05T23:00:00.000Z", by(forestUser(7)), { ...one, baseScore: 8, voteCount: 4, afBaseScore: 2 }), { promoted: false }));
+  out.push(row(ids.hiddenRoot, "2022-06-10T12:00:00.000Z", by(forestUser(8)), { ...one, hideKarma: true, baseScore: null, voteCount: 7, afBaseScore: null }));
   out.push(row(ids.hiddenReply, "2022-06-10T13:00:00.000Z", by(forestUser(9)), { ...one, parentCommentId: ids.hiddenRoot, topLevelCommentId: ids.hiddenRoot, baseScore: 3, voteCount: 2, afBaseScore: 1 }));
   out.push(row(ids.orphanRoot, "2022-06-11T12:00:00.000Z", by(forestUser(9)), { ...one, baseScore: 20, voteCount: 10, afBaseScore: 6 }));
-  out.push(row(ids.orphan, "2022-06-11T14:00:00.000Z", by(forestUser(10)), { ...one, parentCommentId: ids.missingParent, topLevelCommentId: ids.orphanRoot, baseScore: 4, voteCount: 2, afBaseScore: 1 })); // §8.7
-  out.push(row(ids.deletedAccountRoot, "2022-06-12T12:00:00.000Z", by(null, forestId("agiU", 999)), { ...one, baseScore: 15, voteCount: 8, afBaseScore: 5 })); // §8.5
+  out.push(row(ids.orphan, "2022-06-11T14:00:00.000Z", by(forestUser(10)), { ...one, parentCommentId: ids.missingParent, topLevelCommentId: ids.orphanRoot, baseScore: 4, voteCount: 2, afBaseScore: 1 }));
+  out.push(row(ids.deletedAccountRoot, "2022-06-12T12:00:00.000Z", by(null, forestId("agiU", 999)), { ...one, baseScore: 15, voteCount: 8, afBaseScore: 5 }));
   // Filler: 153 threads (95 of 5 comments, 58 of 4), 707 comments, one every 10 minutes from 2022-06-06.
   const fillerStart = Date.parse("2022-06-06T00:00:00.000Z");
   let k = 0;
@@ -427,7 +427,7 @@ export function agiRuinForest(): { comments: RawCommentTree[]; answers: RawComme
       thread.push(_id);
       const isRoot = m === 0;
       const karma = isRoot ? 1 + ((j * 37) % 250) : 1 + ((k * 13) % 40);
-      const placeholder = m === size - 1 && j < 16; // 16 here + x1 = 17 placeholders (§8.4)
+      const placeholder = m === size - 1 && j < 16; // 16 here + x1 = 17 placeholders
       const author = isRoot && j === 20 ? FOREST_PAUL : forestUser((k % 212) + 1);
       out.push(row(_id, forestIso(fillerStart + k * 600_000), by(author), {
         parentCommentId: isRoot ? null : thread[Math.floor((m - 1) / 2)], topLevelCommentId: isRoot ? null : thread[0],
@@ -447,7 +447,7 @@ export const OLD_DISCUSSION = {
   ids: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`c${i + 1}`, forestId("oldC", i + 1)])) as Record<`c${number}`, string>,
 } as const;
 
-/** §13.3 an old discussion without reactions or agreement votes: 4 reply chains of 4, 3, 3 and 2 comments, no signals. */
+/** An old discussion without reactions or agreement votes: 4 reply chains of 4, 3, 3 and 2 comments, no signals. */
 export function oldDiscussionForest(): { comments: RawCommentTree[]; answers: RawCommentTree[] } {
   const threads = [
     { karma: 30, start: "2010-03-13T10:00:00.000Z", authors: [1, 2, 3, 1] },
@@ -495,7 +495,7 @@ export function flatForestRows(n: number, postedAt = "2022-06-19T10:00:00.000Z")
   return Array.from({ length: n }, (_, i) => commentRow(`t${i}`, 1, postedAt));
 }
 
-// ---------------- get_comments (¶4.4, §8.2–§8.12, §13.3) ----------------
+// ---------------- get_comments ----------------
 const GLM_POST = "R5g8YT25G9DXJJ48n";
 
 /** A row as the forest views answer it (COMMENT_TREE): its Markdown, if it has any, is left out; the word count stays. */
@@ -504,13 +504,13 @@ function treeRow(c: RawCommentTree): RawCommentTree {
 }
 
 /**
- * ¶4.4 phase A and B as the forum answers them (source §8.2): for a post its `postCommentsOld` and `answersAndReplies` lists, for a
+ * The comment lists as the forum answers them: for a post its `postCommentsOld` and `answersAndReplies` lists, for a
  * wiki page its `tagDiscussionComments` list (limit 5000, Markdown left out of every row), then one default-view body entry that
  * answers any `commentIds` request with the body of every comment given (its own Markdown, else `Comment <id>.`). The body entry
  * has no terms, so an entry for the same view placed before these wins.
  */
 export function forestEntries(subject: { post?: string; tag?: string }, comments: RawCommentTree[], answers?: RawCommentTree[]): FixtureEntry[] {
-  const source = "§8.2";
+  const source = "builders";
   const list = (view: string, terms: Record<string, unknown>, rows: readonly RawCommentTree[]): FixtureEntry =>
     gqlEntry({ root: "comments", view, terms, limit: 5000 }, { results: rows.map(treeRow) }, source);
   const forest = subject.tag !== undefined
@@ -554,7 +554,7 @@ const SMALL_CAROL = rawUserRef({ _id: "carolUserId000001", slug: "carol", displa
 const smallReact = (n: number) => ({ userId: `reactorUser00000${n}`, displayName: `Reactor ${n}`, karma: 100 * n, reactType: "created" });
 
 /**
- * §8.2, §8.7, §13.3: AGI Ruin's discussion in three threads. T1 `rootPaul000000001` (AF, karma 299, agreement +45 of 30 votes,
+ * AGI Ruin's discussion in three threads. T1 `rootPaul000000001` (AF, karma 299, agreement +45 of 30 votes,
  * one crux reaction) ← `replyC00000000001` (Carol, not on AF) ← `replyPaul00000001` (AF); T2 `rootAnn0000000001` (AF, karma
  * 50); T3 `rootBob0000000001` (not on AF, karma 8, three disagree reactions) with `orphanReply000001`, whose parent
  * `privDeletedCmnt01` is absent (privately deleted). Every comment has a short body (`> …`). The entries: the forest views and
@@ -595,7 +595,7 @@ export function smallAgiRuinForest(opts: { hiddenKarma?: boolean } = {}): Fixtur
     }),
   ];
   const byId = new Map(rows.map((r) => [r._id, r]));
-  const source = "§8.2, §8.7, §13.3";
+  const source = "builders";
   const single = rows.map((r) => {
     const parent = r.parentCommentId === null ? undefined : byId.get(r.parentCommentId);
     return gqlEntry({ root: "comment", id: r._id }, {
@@ -606,7 +606,7 @@ export function smallAgiRuinForest(opts: { hiddenKarma?: boolean } = {}): Fixtur
 }
 
 /**
- * §8.12: one thread on the GLM post larger than a 2,000-token page: root `glmChain000000000` (2025-01-01T00:00Z) and replies
+ * One thread on the GLM post larger than a 2,000-token page: root `glmChain000000000` (2025-01-01T00:00Z) and replies
  * `glmChain000000001`…`glmChain000000029`, one hour apart; replies 1–4 a chain, replies 5–29 answer reply 4. Authors cycle
  * through five people (`glmUser<k>`, k = index mod 5); every comment is off AF, karma 10 (2 votes), without vote data, and 250
  * words long.
@@ -627,12 +627,12 @@ export function deepThread30(): RawCommentTree[] {
   });
 }
 
-// ---------------- find (¶4.1, §3.4, §8.2, §10.2) ----------------
-const PAUL_CHRISTIANO = rawUserRef({ _id: "paulfchristianoId", slug: "paulfchristiano", displayName: "paulfchristiano", deleted: false, deleteContent: false }); // §3.4
-const CHRISTIAN_KL = rawUserRef({ _id: "christianKlId0001", slug: "christiankl", displayName: "ChristianKl", deleted: false, deleteContent: false }); // §3.4
+// ---------------- find ----------------
+const PAUL_CHRISTIANO = rawUserRef({ _id: "paulfchristianoId", slug: "paulfchristiano", displayName: "paulfchristiano", deleted: false, deleteContent: false });
+const CHRISTIAN_KL = rawUserRef({ _id: "christianKlId0001", slug: "christiankl", displayName: "ChristianKl", deleted: false, deleteContent: false });
 
 /**
- * P19, §8.2, §8.7: AGI Ruin's `postCommentsOld` forest for `find`'s `commented_on`: three comments by `person` (`<own>Cmnt…`), a
+ * AGI Ruin's `postCommentsOld` forest for `find`'s `commented_on`: three comments by `person` (`<own>Cmnt…`), a
  * public placeholder by `placeholderBy` (`<other>Placeholder…`), an anonymous comment by `anonymousBy` (`<other>Anon…`) and one
  * by ChristianKl; `answersAndReplies` is empty.
  */
@@ -655,11 +655,11 @@ function commentersOnAgiRuin(
     row("ckCmnt00000000001", CHRISTIAN_KL, 6),
   ];
   const forest = (view: string, results: RawCommentTree[]): FixtureEntry =>
-    gqlEntry({ root: "comments", view, terms: { postId: AGI_RUIN }, limit: 5000 }, { results }, "§8.2, §8.7, P19");
+    gqlEntry({ root: "comments", view, terms: { postId: AGI_RUIN }, limit: 5000 }, { results }, "builders");
   return [forest("postCommentsOld", comments), forest("answersAndReplies", [])];
 }
 
-/** P19: paulfchristiano's three comments on AGI Ruin among a placeholder and an anonymous comment by made-up accounts. */
+/** Paulfchristiano's three comments on AGI Ruin among a placeholder and an anonymous comment by made-up accounts. */
 export function paulCommentsOnAgiRuin(): FixtureEntry[] {
   return commentersOnAgiRuin("paul", "agi", PAUL_CHRISTIANO, A_COMMENTER, ANON_AUTHOR);
 }
@@ -667,23 +667,23 @@ export function paulCommentsOnAgiRuin(): FixtureEntry[] {
 /** README example 2's commenter, who does comment on AGI Ruin on the forum (the user_id here is made up). */
 export const ROB_BENSINGER = rawUserRef({ _id: "robbbbUserId00001", slug: "robbbb", displayName: "Rob Bensinger", deleted: false, deleteContent: false });
 
-/** P19: README example 2's commenter, ROB_BENSINGER, with three comments on AGI Ruin among the placeholder and the anonymous one. */
+/** README example 2's commenter, ROB_BENSINGER, with three comments on AGI Ruin among the placeholder and the anonymous one. */
 export function robCommentsOnAgiRuin(): FixtureEntry[] {
   return commentersOnAgiRuin("rob", "agi", ROB_BENSINGER, A_COMMENTER, ANON_AUTHOR);
 }
 
-/** P19: SAMPLE_PERSON's comments on AGI Ruin, the placeholder and the anonymous comment included (`smpl…` ids). */
+/** SAMPLE_PERSON's comments on AGI Ruin, the placeholder and the anonymous comment included (`smpl…` ids). */
 export function samplePersonOnAgiRuin(): FixtureEntry[] {
   return commentersOnAgiRuin("smpl", "smpl", SAMPLE_PERSON, SAMPLE_PERSON, SAMPLE_PERSON);
 }
 
 /**
- * §3.4, §10.2: a `tags` search for `query` (page 0, 10 per page) with `n` hits `manyTag0000000001`…, each a public tag whose
+ * A `tags` search for `query` (page 0, 10 per page) with `n` hits `manyTag0000000001`…, each a public tag whose
  * description is 600 characters of dense text and whose slug is long (a run of words, so that ten cards overflow a 2,000-token page), the empty
  * wiki-only query, and the empty tag and lens lookups of the query's slug.
  */
 export function manyTagHitsFor(query: string, n: number): FixtureEntry[] {
-  const source = "§3.4, §10.2";
+  const source = "builders";
   const slug = slugify(query);
   const tags = Array.from({ length: n }, (_, k) => {
     const i = k + 1;
@@ -709,7 +709,7 @@ export function manyTagHitsFor(query: string, n: number): FixtureEntry[] {
 }
 
 /**
- * §6.5, ¶3.6: `post longPost000000001` ("Long") by Eliezer Yudkowsky, a public post of 600 short paragraphs, far
+ * `post longPost000000001` ("Long") by Eliezer Yudkowsky, a public post of 600 short paragraphs, far
  * larger than one page at `max_tokens` 2,000 (the `get_post long` golden's slice paging).
  */
 export function longPostEntries(): FixtureEntry[] {
@@ -718,20 +718,20 @@ export function longPostEntries(): FixtureEntry[] {
     _id: "longPost000000001", title: "Long", slug: "long", userId: EY, user: eyRef(),
     contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown },
   });
-  return [gqlEntry({ root: "post", id: "longPost000000001" }, { result: doc }, "§6.5")];
+  return [gqlEntry({ root: "post", id: "longPost000000001" }, { result: doc }, "builders")];
 }
 
 /**
- * ¶3.6, §4.5: a light scan of `view` with `terms` whose one raw page is full: 2,000 public `POST_LIGHT` rows
+ * A light scan of `view` with `terms` whose one raw page is full: 2,000 public `POST_LIGHT` rows
  * (`lightRow000000000`…) and a `totalCount` over 2,000, so the scan is `too_broad`.
  */
 export function fullLightScan(view: string, terms: Record<string, unknown>, totalCount: number): FixtureEntry {
   const rows = Array.from({ length: 2000 }, (_, i) => rawPostLight({ _id: "lightRow" + String(i).padStart(9, "0"), baseScore: 2000 - i }));
-  return gqlEntry({ root: "posts", view, terms, limit: 2000, enableTotal: true }, { results: rows, totalCount }, "§4.5, ¶3.6");
+  return gqlEntry({ root: "posts", view, terms, limit: 2000, enableTotal: true }, { results: rows, totalCount }, "builders");
 }
 
 /**
- * §10.2, §10.6: the `i`th synthetic `TAG_LIST` row of a catalogue or a core grouping: `TagRow00000000001`…, named `Tag 0001`,
+ * The `i`th synthetic `TAG_LIST` row of a catalogue or a core grouping: `TagRow00000000001`…, named `Tag 0001`,
  * slugged `tag-1`, an ordinary public tag with no parent and no core tag unless `o` says otherwise.
  */
 export function tagRow(i: number, o: Partial<RawTagList> = {}): RawTagList {
@@ -746,19 +746,19 @@ export function tagRows(n: number, o: Partial<RawTagList> = {}): RawTagList[] {
   return Array.from({ length: n }, (_, i) => tagRow(i, o));
 }
 
-/** §10.2, Q130: the all-tags view (`allTagsAlphabetical`, limit 2,000) answering `n` synthetic rows. */
+/** The all-tags view (`allTagsAlphabetical`, limit 2,000) answering `n` synthetic rows. */
 export function tagCatalogue(n: number): FixtureEntry {
-  return gqlEntry({ root: "tags", view: "allTagsAlphabetical", limit: 2000 }, { results: tagRows(n) }, "§10.2");
+  return gqlEntry({ root: "tags", view: "allTagsAlphabetical", limit: 2000 }, { results: tagRows(n) }, "builders");
 }
 
-/** §10.6, Q68: the AI core tag's grouping fixture: `rows` and a `totalCount` that is never shown. */
+/** The AI core tag's grouping fixture: `rows` and a `totalCount` that is never shown. */
 export function aiGrouping(rows: readonly RawTagList[], totalCount: number): FixtureEntry {
-  return gqlEntry({ root: "TagsByCoreTagId", args: { coreTagId: AI_TAG } }, { tags: rows, totalCount }, "§10.6");
+  return gqlEntry({ root: "TagsByCoreTagId", args: { coreTagId: AI_TAG } }, { tags: rows, totalCount }, "builders");
 }
 
 /**
- * §10.6, P12: five rows of the AI grouping: Interpretability, the admin-only page "Site Admin Notes" (listed, flagged: the site's
- * concepts page lists it, #135), two rows P12 hides (their names start `PLANTED-P12-`) and the wiki-only page "AI alignment".
+ * Five rows of the AI grouping: Interpretability, the admin-only page "Site Admin Notes" (listed, flagged: the site's
+ * concepts page lists it), two rows the wiki visibility rule hides (their names start `PLANTED-P12-`) and the wiki-only page "AI alignment".
  */
 export function aiGroupingRows(): RawTagList[] {
   return [
@@ -770,7 +770,7 @@ export function aiGroupingRows(): RawTagList[] {
   ];
 }
 
-// ---------------- get_tag (¶4.8, §10) ----------------
+// ---------------- get_tag ----------------
 
 /** A tagged post card of the get_tag sets: a public LW-only post by Eliezer Yudkowsky with an excerpt, tagged `tagId` with relevance 3. */
 function taggedCard(id: string, tagId: string, o: Partial<RawPostCard> = {}): RawPostCard {
@@ -778,7 +778,7 @@ function taggedCard(id: string, tagId: string, o: Partial<RawPostCard> = {}): Ra
 }
 
 /**
- * ¶4.8 step 5, ¶3.6: `long-wiki-page` ("Long page", `LongWikiPage00001`), a wiki text of 3,000 short paragraphs (far larger
+ * `long-wiki-page` ("Long page", `LongWikiPage00001`), a wiki text of 3,000 short paragraphs (far larger
  * than a page at `max_tokens` 4,000) with three tagged posts and no discussion: get_tag's page-1 budget and its `slice` cursor.
  */
 export function longWikiPageEntries(): FixtureEntry[] {
@@ -791,15 +791,15 @@ export function longWikiPageEntries(): FixtureEntry[] {
   });
   const posts = [1, 2, 3].map((i) => taggedCard(`LongPagePost0000${i}`, id));
   return [
-    gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "long-wiki-page" } }, { results: [page] }, "§10.2"),
-    gqlEntry({ root: "TagPreview", args: { slug: "long-wiki-page" } }, { tag: page, lens: null, summaries: [] }, "§10.2"),
-    gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: id } }, { results: posts, totalCount: 3 }, "§10.4"),
-    gqlEntry({ root: "comments", view: "tagDiscussionComments", terms: { tagId: id } }, { results: [] }, "§10.7"),
+    gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "long-wiki-page" } }, { results: [page] }, "builders"),
+    gqlEntry({ root: "TagPreview", args: { slug: "long-wiki-page" } }, { tag: page, lens: null, summaries: [] }, "builders"),
+    gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: id } }, { results: posts, totalCount: 3 }, "builders"),
+    gqlEntry({ root: "comments", view: "tagDiscussionComments", terms: { tagId: id } }, { results: [] }, "builders"),
   ];
 }
 
 /**
- * ¶4.8 step 6, ¶3.6: `deep-new-tag` (`DeepNewTag0000001`) with 2,050 tagged posts a minute apart, the newest posted
+ * `deep-new-tag` (`DeepNewTag0000001`) with 2,050 tagged posts a minute apart, the newest posted
  * `2026-10-20T00:00:00.000Z` (`deepNew0000000000`…`deepNew0000002049`): get_tag's first raw page (`limit` 50, so 55 rows) and the
  * 40 keyset windows list_posts opens after it. Window k (1–40) starts after row 50k − 1: rows 50k … 50k + 99, with the rest of the
  * list as its totalCount, so the last window is short and ends the list.
@@ -815,22 +815,22 @@ export function deepNewTagEntries(): FixtureEntry[] {
   });
   const windows = Array.from({ length: 40 }, (_, j) => 40 - j).map((k) => gqlEntry(
     { root: "posts", view: "tagRelevance", terms: { tagId: tag, sortedBy: "new", before: new Date(Date.parse(at(50 * k - 1)) + 1).toISOString() } },
-    { results: rows.slice(50 * k, 50 * k + 100), totalCount: 2050 - 50 * k }, "§4.4",
+    { results: rows.slice(50 * k, 50 * k + 100), totalCount: 2050 - 50 * k }, "builders",
   ));
   return [
-    gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "deep-new-tag" } }, { results: [page] }, "§10.2"),
-    gqlEntry({ root: "TagPreview", args: { slug: "deep-new-tag" } }, { tag: page, lens: null, summaries: [] }, "§10.2"),
-    gqlEntry({ root: "comments", view: "tagDiscussionComments", terms: { tagId: tag } }, { results: [] }, "§10.7"),
+    gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "deep-new-tag" } }, { results: [page] }, "builders"),
+    gqlEntry({ root: "TagPreview", args: { slug: "deep-new-tag" } }, { tag: page, lens: null, summaries: [] }, "builders"),
+    gqlEntry({ root: "comments", view: "tagDiscussionComments", terms: { tagId: tag } }, { results: [] }, "builders"),
     ...windows,
-    gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: tag, sortedBy: "new" }, limit: 55 }, { results: rows.slice(0, 55), totalCount: 2050 }, "§4.4"),
+    gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: tag, sortedBy: "new" }, limit: 55 }, { results: rows.slice(0, 55), totalCount: 2050 }, "builders"),
   ];
 }
 
-// ---------------- list_sequences (¶4.10, §11.1) ----------------
+// ---------------- list_sequences ----------------
 
-/** §11.1: a raw page of the sequences light set (`default` view, limit 1,000, with the total) at `offset`, answering `rows`. */
+/** A raw page of the sequences light set (`default` view, limit 1,000, with the total) at `offset`, answering `rows`. */
 export function sequenceSetEntry(rows: readonly RawSeqLight[], offset: 0 | 1000 | 2000, totalCount: number): FixtureEntry {
-  return gqlEntry({ root: "sequences", view: "default", limit: 1000, offset }, { results: rows, totalCount }, "§11.1");
+  return gqlEntry({ root: "sequences", view: "default", limit: 1000, offset }, { results: rows, totalCount }, "builders");
 }
 
 /** `n` public light rows by the default person: ids are `stem` and the row number, zero-padded to 17 characters; `o` is merged into each. */
@@ -839,7 +839,7 @@ export function seqLightRows(stem: string, n: number, o: Partial<RawSeqLight> = 
 }
 
 /**
- * ¶4.10, ¶3.6: the sequences light set at the most this server reads, 3,000 rows (`SeqBulk0000000000`…), newest first, as
+ * The sequences light set at the most this server reads, 3,000 rows (`SeqBulk0000000000`…), newest first, as
  * three full raw pages (each answering the whole set's total, 3,000), and for each of the 60 pages of 50 the hydrate of its ids.
  */
 export function fullSequenceSet(): FixtureEntry[] {
@@ -847,7 +847,7 @@ export function fullSequenceSet(): FixtureEntry[] {
   const rows = seqLightRows("SeqBulk", 3000).map((row, i) => ({ ...row, createdAt: new Date(t0 + (3000 - i) * 60_000).toISOString() }));
   const hydrates = Array.from({ length: 60 }, (_, page) => {
     const ids = rows.slice(page * 50, page * 50 + 50).map((r) => r._id);
-    return gqlEntry({ root: "sequences", view: "default", terms: { sequenceIds: ids } }, { results: ids.map((id) => rawSeqCard({ _id: id, title: id })) }, "§11.1");
+    return gqlEntry({ root: "sequences", view: "default", terms: { sequenceIds: ids } }, { results: ids.map((id) => rawSeqCard({ _id: id, title: id })) }, "builders");
   });
   return [
     sequenceSetEntry(rows.slice(0, 1000), 0, 3000), sequenceSetEntry(rows.slice(1000, 2000), 1000, 3000), sequenceSetEntry(rows.slice(2000), 2000, 3000),
@@ -855,13 +855,13 @@ export function fullSequenceSet(): FixtureEntry[] {
   ];
 }
 
-// ---------------- get_history (¶4.11, §7.2) ----------------
+// ---------------- get_history ----------------
 
 /** One raw page of a synthetic version list: its `offset` or keyset `before` bound, its row count, its total and its newest row's time. */
 interface RevisionPageSpec { offset?: number; before?: string; rows: number; totalCount: number; startMs: number }
 
 /**
- * ¶4.11 steps 2–3, Q26: the raw pages of a post's `contents` history (`revisionsOnDocument`), one entry per page in the order
+ * The raw pages of a post's `contents` history (`revisionsOnDocument`), one entry per page in the order
  * `pages` gives them (an entry with `before` must come before the offset entries, whose terms are a subset of its own). The rows of
  * a page are a minute apart, newest first from `startMs`; row k is `Rev<the first 4 characters of docId><startMs / 60,000 − k in 10
  * digits>`, version `1.<that number>.0`, a public `minor` edit with a change count of +1/−0.
@@ -879,15 +879,15 @@ export function revisionHistory(docId: string, pages: readonly RevisionPageSpec[
     });
     return gqlEntry(
       { root: "revisions", view: "revisionsOnDocument", terms, ...(p.offset !== undefined ? { offset: p.offset } : {}) },
-      { results, totalCount: p.totalCount }, "§7.2",
+      { results, totalCount: p.totalCount }, "builders",
     );
   });
 }
 
-// ---------------- get_history phrases and wiki edits (¶4.11 steps 2 and 8, §7.1, §7.2) ----------------
+// ---------------- get_history phrases and wiki edits ----------------
 
 /**
- * ¶4.11 step 8: "A long history" (`LongIntroPost0001`), published 2020-01-01, with 500 public versions an hour apart from
+ * "A long history" (`LongIntroPost0001`), published 2020-01-01, with 500 public versions an hour apart from
  * 1 s after publication (row k: `IntroRev` and k in 9 digits, version `1.<k>.0`), and the text of each, `markdown(k)`: by
  * default "rare phrase" first appears in v1.333.0. Request 1, the version list (newest first, all listed) and the 500 texts.
  */
@@ -903,19 +903,19 @@ export function longIntroHistory(
   })).reverse();
   const post = { ...rawPostRef({ _id: doc, title: "A long history" }), postedAt: new Date(posted).toISOString(), contents: { version: "1.499.0", editedAt: rows[0].editedAt } };
   return [
-    gqlEntry({ root: "post", id: doc }, { result: post }, "§7.2"),
-    gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: doc, fieldName: "contents" } }, { results: rows, totalCount: 500 }, "§7.2"),
+    gqlEntry({ root: "post", id: doc }, { result: post }, "builders"),
+    gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: doc, fieldName: "contents" } }, { results: rows, totalCount: 500 }, "builders"),
     ...rows.map((row) => gqlEntry({ root: "revision", id: row._id }, {
       result: {
         _id: row._id, documentId: doc, fieldName: "contents", version: row.version, editedAt: row.editedAt, wordCount: 5,
         markdown: markdown(Number(row.version.split(".")[1])),
       },
-    }, "§7.4")),
+    }, "builders")),
   ];
 }
 
 /**
- * ¶4.11 step 2, §7.1: one raw page of a person's wiki edits, 1,000 public edits of the AI page by `user`, a minute apart and
+ * One raw page of a person's wiki edits, 1,000 public edits of the AI page by `user`, a minute apart and
  * newest first from 2024-01-01 less `from` minutes; row k is `stem` and `from + k` zero-padded to 17 characters, version
  * `2.<from + k>.0`, with the page joins `revisionsByUser` selects.
  */
@@ -928,14 +928,14 @@ export function wikiEditRows(stem: string, from: number, user: RawUserRef = rawU
   }));
 }
 
-// ---------------- get_user (¶4.7, §9.2, §16) ----------------
+// ---------------- get_user ----------------
 
 const AXEL = "EE3myGHTpvb8h9hb5";
-/** Axel Højmark, the person of ¶5b example 5. */
+/** Axel Højmark, the person of a README example. */
 export const axelRef = (): RawUserRef => rawUserRef({ _id: AXEL, slug: "axel-hojmark", displayName: "Axel Højmark", deleted: false, deleteContent: false });
 
 /**
- * ¶4.7 step 7, §16: Axel's AF view. One AF top post, no AF latest post, his latest comments as a light scan of three rows of which
+ * Axel's AF view. One AF top post, no AF latest post, his latest comments as a light scan of three rows of which
  * only the second is on AF, and the hydrate of that one.
  */
 export function axelAfOnlyEntries(): FixtureEntry[] {
@@ -943,22 +943,22 @@ export function axelAfOnlyEntries(): FixtureEntry[] {
   return [
     gqlEntry(
       { root: "posts", view: "userPosts", terms: { userId: AXEL, sortedBy: "top", af: true } },
-      { results: [rawPostCard({ _id: "AxelAfTop00000001", title: "An AF post by Axel", slug: "an-af-post-by-axel", af: true, userId: AXEL, user: axelRef() })] }, "§16",
+      { results: [rawPostCard({ _id: "AxelAfTop00000001", title: "An AF post by Axel", slug: "an-af-post-by-axel", af: true, userId: AXEL, user: axelRef() })] }, "builders",
     ),
-    gqlEntry({ root: "posts", view: "userPosts", terms: { userId: AXEL, sortedBy: "new", af: true } }, { results: [] }, "§16"),
-    gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: AXEL, sortBy: "new" }, limit: 500 }, { results: lights }, "§16"),
+    gqlEntry({ root: "posts", view: "userPosts", terms: { userId: AXEL, sortedBy: "new", af: true } }, { results: [] }, "builders"),
+    gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: AXEL, sortBy: "new" }, limit: 500 }, { results: lights }, "builders"),
     gqlEntry(
       { root: "comments", view: "default", terms: { commentIds: ["AxelLight00000002"] } },
       { results: [rawCommentList({ _id: "AxelLight00000002", af: true, afBaseScore: 4, userId: AXEL, user: axelRef(), postedAt: "2026-10-04T00:00:00.000Z" })] },
-      "§8.1",
+      "builders",
     ),
   ];
 }
 
-/** §4.8: the hydrate of Axel's four pinned posts fails with a resolver error. */
+/** The hydrate of Axel's four pinned posts fails with a resolver error. */
 export function axelPinnedFailure(): FixtureEntry {
   return {
-    source: "§4.8",
+    source: "builders",
     match: {
       root: "posts", view: "default",
       terms: { exactPostIds: ["AxelPinnedPost001", "AxelUnlistedPin01", "AxelEventPin00001", "AxelSubQPin00001x"] },
@@ -967,12 +967,12 @@ export function axelPinnedFailure(): FixtureEntry {
   };
 }
 
-/** §9.8, P8: a deleted account; the forum refuses its profile. */
+/** A deleted account; the forum refuses its profile. */
 export function deletedUserRefusal(): FixtureEntry {
-  return { source: "§9.8", match: { root: "user", id: "DeletedUserId0001" }, error: { message: "app.operation_not_allowed" } };
+  return { source: "builders", match: { root: "user", id: "DeletedUserId0001" }, error: { message: "app.operation_not_allowed" } };
 }
 
-/** ¶4.7 Paging: Axel's profile with a bio of 3,000 sentences (far over the 3,000-token bio cap) and no pinned posts. */
+/** Paging: Axel's profile with a bio of 3,000 sentences (far over the 3,000-token bio cap) and no pinned posts. */
 export function axelLongBioProfile(): FixtureEntry {
   const bio = Array.from({ length: 3000 }, (_, i) => `Bio sentence ${i + 1} about research interests.`).join(" ");
   return gqlEntry({ root: "user", id: AXEL }, {
@@ -981,22 +981,22 @@ export function axelLongBioProfile(): FixtureEntry {
       postCount: 4, commentCount: 7, groups: ["alignmentForum"], pinnedPostIds: [],
       biography: { plaintextDescription: "Bio sentence 1", markdown: bio, wordCount: 18000, editedAt: "2025-01-01T00:00:00.000Z" },
     }),
-  }, "§9.2");
+  }, "builders");
 }
 
-/** L9, §12: the lens backlinks of the interpretability page fail (the `pingbackLensPages` view was not probed), the wiki-page backlinks do not. */
+/** The lens backlinks of the interpretability page fail (the `pingbackLensPages` view was not probed), the wiki-page backlinks do not. */
 export function lensBacklinksFailure(): FixtureEntry {
   return {
-    source: "§12",
+    source: "builders",
     match: { root: "multiDocuments", view: "pingbackLensPages", terms: { documentId: "56yXXrcxRjrQs6z9R" } },
     error: { message: "Something went wrong" },
   };
 }
 
-// ---------------- get_reactions (¶4.14, §13.3) ----------------
+// ---------------- get_reactions ----------------
 
 /**
- * §13.3, ¶3.6: `manyReactsCmnt001`, Alice's comment on AGI Ruin (LW only, 50 karma from 30 votes), whose `extendedScore` holds 40
+ * `manyReactsCmnt001`, Alice's comment on AGI Ruin (LW only, 50 karma from 30 votes), whose `extendedScore` holds 40
  * reactions `react01`…`react40`, each added by Alice and anchored to a long passage (cut to 200 characters by `parseReactions`):
  * far more than one page of `get_reactions` at `max_tokens` 2,000, so its `slice` cursor continues the text.
  */
@@ -1010,5 +1010,5 @@ export function manyReactionsEntries(): FixtureEntry[] {
   const comment = rawCommentList({
     _id: "manyReactsCmnt001", userId: alice._id, user: alice, af: false, baseScore: 50, voteCount: 30, afBaseScore: 0, extendedScore: { reacts },
   });
-  return [gqlEntry({ root: "comment", id: "manyReactsCmnt001" }, { result: withExtra(comment, { afVoteCount: 0 }) }, "§13.3")];
+  return [gqlEntry({ root: "comment", id: "manyReactsCmnt001" }, { result: withExtra(comment, { afVoteCount: 0 }) }, "builders")];
 }

@@ -73,8 +73,8 @@ function comment(o: Partial<CommentRecord> = {}): CommentRecord {
   };
 }
 
-describe("people and references (¶3.1.3, ¶3.8.1)", () => {
-  it("P7 P8 names a person with user_slug, or user_id without a slug, else the masked form", () => {
+describe("people and references", () => {
+  it("names a person with user_slug, or user_id without a slug, else the masked form", () => {
     expect(personText(EY)).toBe('"Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)');
     expect(personText(NO_SLUG)).toBe(`"No Slug" (user_id ${NO_SLUG.id})`);
     expect(personText(ANON)).toBe("author not publicly visible");
@@ -82,7 +82,7 @@ describe("people and references (¶3.1.3, ¶3.8.1)", () => {
     expect(personText({ kind: "none", why: "comment placeholder" })).toBe("comment placeholder");
     expect(personText({ ...EY, name: "Evil\nName" })).toBe('"Evil Name" (user_slug eliezer_yudkowsky)');
   });
-  it("P14 references carry ids and AF status, and masked ones expose nothing", () => {
+  it("references carry ids and AF status, and masked ones expose nothing", () => {
     expect(postRefText(AGI_REF)).toBe('"AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)');
     expect(postRefText({ ...AGI_REF, af: false, event: true, unlisted: true }))
       .toBe('"AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, LW only, event, reachable by link only)');
@@ -95,11 +95,11 @@ describe("people and references (¶3.1.3, ¶3.8.1)", () => {
     expect(seqRefText(hiddenSeq)).toBe('"A hidden sequence" (sequence_id sampleSeqHidden01, AF, not in the site\'s sequence lists)');
     expect(seqRefText({ hidden: true })).toBe("a sequence that is not publicly visible");
     expect(tagRefText(tag("AI", "ai", "sYm3HiWcfZvrGu3ui"))).toBe('"AI" (tag_slug ai)');
-    // #135: an admin-only page opens on the site, which leaves it off posts' tags and out of search.
+    // An admin-only page opens on the site, which leaves it off posts' tags and out of search.
     expect(tagRefText({ ...tag("Tag Grading Scheme", "tag-grading-scheme", "adminOnlyPage0001"), adminOnly: true }))
       .toBe('"Tag Grading Scheme" (tag_slug tag-grading-scheme, admin-only (left off posts and out of search))');
   });
-  it("Q79 names and titles are single-line and capped: names at 60 characters, titles at 300", () => {
+  it("names and titles are single-line and capped: names at 60 characters, titles at 300", () => {
     const longName = "N".repeat(80);
     expect(personText({ ...EY, name: longName })).toBe(`"${oneLine(longName, 60)}" (user_slug eliezer_yudkowsky)`);
     expect(oneLine(longName, 60)).toHaveLength(60);
@@ -111,7 +111,7 @@ describe("people and references (¶3.1.3, ¶3.8.1)", () => {
     expect(seqRefText({ hidden: false, id: "5g5TkQTe9rmPS5vvM", title: longTitle, af: false, hiddenFromLists: false }))
       .toBe(`"${oneLine(longTitle, 300)}" (sequence_id 5g5TkQTe9rmPS5vvM, LW only)`);
     expect(tagRefText(tag("Tag\nName", "tag-name", seedId(21)))).toBe('"Tag Name" (tag_slug tag-name)');
-    // ¶3.7: a tag's name is a name (60), like the request echo prints it, not a title (300)
+    // A tag's name is a name (60), like the request echo prints it, not a title (300)
     const longTagName = "G".repeat(70);
     expect(tagRefText(tag(longTagName, "long-tag", seedId(22)))).toBe(`"${"G".repeat(59)}…" (tag_slug long-tag)`);
     const tagged = postLine({ ...GLM, tags: [{ tag: tag(longTagName, "long-tag", seedId(22)), relevance: 3 }] }).split("\n")[3];
@@ -130,7 +130,7 @@ describe("people and references (¶3.1.3, ¶3.8.1)", () => {
   });
 });
 
-describe("post list form (¶3.8.1)", () => {
+describe("post list form", () => {
   it("prints the 5 lines of the spec's example, at most 6 tags then +N more", () => {
     expect(postLine(AGI_RUIN, { excerpt: true })).toBe([
       '• "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)',
@@ -142,14 +142,14 @@ describe("post list form (¶3.8.1)", () => {
     expect(postLine(AGI_RUIN).split("\n")).toHaveLength(4);
   });
 
-  it("¶3.8.1 the tag list's boundary: exactly 6 tags print with no +0 more; 7 print 6 and +1 more", () => {
+  it("the tag list's boundary: exactly 6 tags print with no +0 more; 7 print 6 and +1 more", () => {
     const tagLine = (n: number) => postLine({ ...AGI_RUIN, tags: AGI_RUIN.tags.slice(0, n) }).split("\n")[3];
     expect(tagLine(6)).toMatch(/\(tag_slug corrigibility\)$/);
     expect(tagLine(6)).not.toContain("more");
     expect(tagLine(7)).toMatch(/\(tag_slug corrigibility\) · \+1 more$/);
     expect(tagLine(7).split(" · ")).toHaveLength(7);
   });
-  it("Q50.12 a non-AF post shows LW only, never its stored AF karma; coauthors follow the owner; Q50.3 counters carry ~", () => {
+  it("a non-AF post shows LW only, never its stored AF karma; coauthors follow the owner; counters carry ~", () => {
     expect(postLine(GLM)).toBe([
       '• "GLM-5.3 Sometimes Considers How Train-Time Actions Shape Future Behavior" — "Axel Højmark" (user_slug axel-hojmark), "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)',
       "  post_id R5g8YT25G9DXJJ48n · 2026-10-14 · karma 88 (1 vote) · ~1 comment · LW only · curated 2026-10-16 · frontpage",
@@ -157,21 +157,21 @@ describe("post list form (¶3.8.1)", () => {
     ].join("\n"));
     expect(postLine(GLM)).not.toContain("AF karma");
   });
-  it("Q50.3 whole counters of 1,000 or more get commas, and ids and dates never do", () => {
+  it("whole counters of 1,000 or more get commas, and ids and dates never do", () => {
     const line = postLine({ ...GLM, commentCount: 7845, karma: 12345, votes: 2001 }).split("\n")[1];
     expect(line).toBe("  post_id R5g8YT25G9DXJJ48n · 2026-10-14 · karma 12,345 (2,001 votes) · ~7,845 comments · LW only · curated 2026-10-16 · frontpage");
   });
-  it("P7 P8 an anonymous post names no author; a deleted account prints account not publicly visible", () => {
+  it("an anonymous post names no author; a deleted account prints account not publicly visible", () => {
     expect(postLine({ ...SAMPLE, authors: [ANON] }).split("\n")[0]).toBe('• "A sample post" — author not publicly visible');
     expect(postLine({ ...SAMPLE, authors: [GONE] }).split("\n")[0]).toBe('• "A sample post" — account not publicly visible');
   });
-  it("P7 a post line prints people from authors only", () => {
+  it("a post line prints people from authors only", () => {
     const anon: PostRecord = { ...SAMPLE, authors: [ANON], excerpt: "An excerpt." };
     const text = postLine(anon, { excerpt: true, prefix: "  2. " });
     expect(text).not.toMatch(/samplePerson00001|sample[- ]person/i);
     expect(text).toContain("— author not publicly visible");
   });
-  it("Q79 the title is one line capped at 300 characters, and the excerpt one line capped at 280", () => {
+  it("the title is one line capped at 300 characters, and the excerpt one line capped at 280", () => {
     const title = `First line\n${"x".repeat(400)}`;
     const lines = postLine({ ...GLM, title, excerpt: `Para one\r\n\r\nPara two ${"y".repeat(400)}` }, { excerpt: true }).split("\n");
     expect(lines).toHaveLength(4);
@@ -179,7 +179,7 @@ describe("post list form (¶3.8.1)", () => {
     expect(lines[3]).toBe(`  > ${oneLine(`Para one\r\n\r\nPara two ${"y".repeat(400)}`, 280)}`);
     expect(Array.from(lines[3]!.slice(4))).toHaveLength(280);
   });
-  it("Q50.5 in recent_discussion: newest listed comment <date> or no comments yet", () => {
+  it("in recent_discussion: newest listed comment <date> or no comments yet", () => {
     expect(postLine(GLM, { newestListed: "2026-10-20T08:00:00.000Z" }).split("\n")[1]).toBe("  post_id R5g8YT25G9DXJJ48n · 2026-10-14 · karma 88 (1 vote) · ~1 comment · LW only · curated 2026-10-16 · frontpage · newest listed comment 2026-10-20");
     expect(postLine(GLM, { newestListed: null }).split("\n")[1]).toBe("  post_id R5g8YT25G9DXJJ48n · 2026-10-14 · karma 88 (1 vote) · ~1 comment · LW only · curated 2026-10-16 · frontpage · no comments yet");
   });
@@ -203,7 +203,7 @@ describe("post list form (¶3.8.1)", () => {
     ]);
     expect(statusTexts(FLAGS)).toEqual(["frontpage"]);
   });
-  it("Q79 the Best of category is single-line like every forum string", () => {
+  it("the Best of category is single-line like every forum string", () => {
     expect(statusTexts({ ...FLAGS, bestOf: { year: 2022, category: "ai\nsafety", rank: 2 } })).toEqual(["frontpage", "Best of LessWrong 2022 (ai safety, #2 of the year)"]);
   });
   it("prints the AF block", () => {
@@ -213,39 +213,39 @@ describe("post list form (¶3.8.1)", () => {
   });
 });
 
-describe("comment thread form (¶3.8.1, ¶3.5)", () => {
+describe("comment thread form", () => {
   it("prints the spec's example header and the quoted body", () => {
     expect(commentBlock(comment({ edited: true, reactions: VOTED }), { form: "thread", label: "T3.1", postAf: true })).toBe([
       '▶ T3.1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299 (120 votes) · agreement +45 (30 agreement votes) · AF karma 87 · reacts: disagree 2, crux 1 · edited · comment_id HRDoDnHv8bvoW7oPZ',
       "> First line", ">", "> Third line",
     ].join("\n"));
   });
-  it("Q50.12 a non-AF comment is 'not on AF' in an AF post's discussion and unmarked elsewhere; never its AF karma", () => {
+  it("a non-AF comment is 'not on AF' in an AF post's discussion and unmarked elsewhere; never its AF karma", () => {
     const c = comment({ af: false, afKarma: 12 });
     expect(commentHeader(c, { form: "thread", label: "T2", postAf: true })).toBe('▶ T2 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299 (120 votes) · not on AF · comment_id HRDoDnHv8bvoW7oPZ');
     expect(commentHeader(c, { form: "thread", label: "T2", postAf: false })).toBe('▶ T2 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299 (120 votes) · comment_id HRDoDnHv8bvoW7oPZ');
   });
-  it("P18 hidden comment karma prints 'karma hidden on this post' and no votes, agreement or reactions, never 0", () => {
+  it("hidden comment karma prints 'karma hidden on this post' and no votes, agreement or reactions, never 0", () => {
     const h = comment({ karma: null, votes: null, afKarma: null, karmaHidden: true, reactions: VOTED });
     const line = commentHeader(h, { form: "thread", label: "T4", postAf: true });
     expect(line).toBe('▶ T4 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma hidden on this post · AF · comment_id HRDoDnHv8bvoW7oPZ');
     expect(line).not.toMatch(/votes|agreement|reacts|karma 0/);
     expect(commentHeader({ ...h, af: false }, { form: "thread", label: "T4", postAf: true })).toContain("karma hidden on this post · not on AF ·");
   });
-  it("C4 'moderator comment' only on attributable comments", () => {
+  it("'moderator comment' only on attributable comments", () => {
     expect(commentHeader(comment({ moderatorHat: true }), { form: "thread", label: "T1" })).toContain(" · moderator comment · ");
     for (const author of [ANON, GONE]) expect(commentHeader(comment({ id: SAMPLE_COMMENT, rootId: SAMPLE_COMMENT, moderatorHat: true, author }), { form: "thread", label: "T1" })).not.toContain("moderator comment");
     const ph = placeholderComment({ moderatorHat: true, placeholder: { reason: "Spam" } });
     expect(commentHeader(ph, { form: "thread", label: "T1" })).not.toContain("moderator comment");
   });
-  it("P5 a deleted placeholder shows its date and reason only, no author, scores, flags or body", () => {
+  it("a deleted placeholder shows its date and reason only, no author, scores, flags or body", () => {
     const ph = placeholderComment({
       placeholder: { reason: "Spam" }, reactions: VOTED,
       edited: true, retracted: true, reviewYear: "2022", quickTake: true, answer: true, pinnedOnProfile: true, debateTurn: true, moderatorHat: true,
     });
     expect(commentBlock(ph, { form: "thread", label: "T3.4", postAf: true })).toBe(`▶ T3.4 · comment placeholder (reason: Spam) · 2022-06-19 16:02Z · comment_id ${SAMPLE_COMMENT}`);
   });
-  it("P5 a placeholder still carries the caller's position notes (the reply to a private comment is marked), but none of its own flags", () => {
+  it("a placeholder still carries the caller's position notes (the reply to a private comment is marked), but none of its own flags", () => {
     const ph = placeholderComment({
       placeholder: { reason: "Spam" }, reactions: VOTED,
       edited: true, retracted: true, reviewYear: "2022", quickTake: true, answer: true, pinnedOnProfile: true, debateTurn: true, moderatorHat: true,
@@ -258,10 +258,10 @@ describe("comment thread form (¶3.8.1, ¶3.5)", () => {
   it("prints the marker, then flags in the fixed order, then extra flags", () => {
     const c = comment({ answer: true, reviewYear: "2022", quickTake: true, debateTurn: true, moderatorHat: true, retracted: true, edited: true, pinnedOnProfile: true });
     expect(commentHeader(c, { form: "thread", label: "A1", marker: "★", extraFlags: ["parent comment not publicly visible", 'reply to a debate turn by "Thomas Kwa"'] }))
-      // #116: a debate turn shows its karma (the site's search page does) but no vote count, AF karma or agreement (no page does).
+      // A debate turn shows its karma (the site's search page does) but no vote count, AF karma or agreement (no page does).
       .toBe('▶ ★ A1 · "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299 · AF · answer · review (2022) · quick take · debate turn · moderator comment · retracted · edited · pinned on profile · parent comment not publicly visible · reply to a debate turn by "Thomas Kwa" · comment_id HRDoDnHv8bvoW7oPZ');
   });
-  it("#116 a debate turn in a list (a search hit, a popular comment): its karma, its reactions, no vote count, AF karma or agreement", () => {
+  it("a debate turn in a list (a search hit, a popular comment): its karma, its reactions, no vote count, AF karma or agreement", () => {
     expect(commentHeader(comment({ debateTurn: true, reactions: VOTED }), { form: "list" }))
       .toBe('▶ "paulfchristiano" (user_slug paulfchristiano) · 2022-06-19 16:02Z · karma 299 · AF · reacts: disagree 2, crux 1 · debate turn · comment_id HRDoDnHv8bvoW7oPZ');
   });
@@ -269,7 +269,7 @@ describe("comment thread form (¶3.8.1, ¶3.5)", () => {
     expect(commentBlock(comment({ body: undefined }), { form: "thread", label: "T1" }).split("\n")).toHaveLength(1);
     expect(commentBlock(comment({ body: "" }), { form: "thread", label: "T1" }).split("\n")[1]).toBe(">");
   });
-  it("P14 a comment prints its own comment_id only", () => {
+  it("a comment prints its own comment_id only", () => {
     const c = comment({ parentId: "hiddenParentId001", rootId: "hiddenRootId00001" });
     const text = commentBlock(c, { form: "thread", label: "T1.1", postAf: true });
     for (const secret of ["hiddenParentId001", "hiddenRootId00001"]) expect(text).not.toContain(secret);
@@ -277,7 +277,7 @@ describe("comment thread form (¶3.8.1, ¶3.5)", () => {
   });
 });
 
-describe("comment list form (¶3.8.1)", () => {
+describe("comment list form", () => {
   const id = seedId(3);
   const list = comment({
     id, author: EY, postedAt: "2026-10-19T14:02:40.000Z", postedMs: Date.parse("2026-10-19T14:02:40.000Z"),
@@ -292,13 +292,13 @@ describe("comment list form (¶3.8.1)", () => {
     ].join("\n"));
     expect(commentHeader({ ...list, af: true, afKarma: 12 }, { form: "list" }).split("\n")[0]).toContain(" · AF karma 12 · ");
   });
-  it("P18 a list-form comment under hidden karma is 'karma hidden on this post · AF' or 'karma hidden on this post · LW only'", () => {
+  it("a list-form comment under hidden karma is 'karma hidden on this post · AF' or 'karma hidden on this post · LW only'", () => {
     const h = { ...list, karma: null, votes: null, afKarma: null, karmaHidden: true, reactions: VOTED };
     expect(commentHeader({ ...h, af: true }, { form: "list" }).split("\n")[0])
       .toBe(`▶ "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · 2026-10-19 14:02Z · karma hidden on this post · AF · comment_id ${id}`);
     expect(commentHeader({ ...h, af: false }, { form: "list" }).split("\n")[0]).toContain(" · karma hidden on this post · LW only · ");
   });
-  it("P1 places a comment by tagId first, and quick takes as 'quick take' without a duplicate flag", () => {
+  it("places a comment by tagId first, and quick takes as 'quick take' without a duplicate flag", () => {
     expect(placeText({ kind: "tag", tag: tag("Bayes' rule", "bayes-rule", "RkznxXmmh9b5ovdSq") })).toBe('on wiki page "Bayes\' rule" (tag_slug bayes-rule)');
     expect(placeText({ kind: "quick take", post: AGI_REF })).toBe("quick take");
     expect(placeText({ kind: "hidden post" })).toBe("on a post that is not publicly visible");
@@ -309,7 +309,7 @@ describe("comment list form (¶3.8.1)", () => {
       "  quick take",
     ]);
   });
-  it("P1 P14 a comment on a hidden post or wiki page prints the place alone", () => {
+  it("a comment on a hidden post or wiki page prints the place alone", () => {
     const hiddenIds = { parentId: "hiddenParentId001", rootId: "hiddenRootId00001" };
     const onPost = commentBlock({ ...list, ...hiddenIds, place: { kind: "hidden post" }, parent: { kind: "hidden" } }, { form: "list" });
     const onTag = commentBlock({ ...list, ...hiddenIds, place: { kind: "hidden tag" }, parent: { kind: "hidden" } }, { form: "list" });
@@ -317,7 +317,7 @@ describe("comment list form (¶3.8.1)", () => {
     expect(onTag.split("\n")[1]).toBe("  on a wiki page that is not publicly visible · parent comment not publicly visible");
     for (const text of [onPost, onTag]) for (const secret of Object.values(hiddenIds)) expect(text).not.toContain(secret);
   });
-  it("P14 names a parent by id only when it is visible", () => {
+  it("names a parent by id only when it is visible", () => {
     const pid = SAMPLE_COMMENT;
     expect(parentText({ kind: "none" })).toBe("");
     expect(parentText({ kind: "comment", id: pid, af: false, author: NO_SLUG })).toBe(`reply to "No Slug" (user_id ${NO_SLUG.id}, comment_id ${pid}, LW only)`);
@@ -357,7 +357,7 @@ describe("comment list form (¶3.8.1)", () => {
   });
 });
 
-describe("thread header and outline line (¶3.8.1)", () => {
+describe("thread header and outline line", () => {
   const root = comment({ edited: true, reactions: VOTED });
   const thread = (o: Partial<RankedThread["thread"]> = {}): RankedThread["thread"] => ({
     rootId: root.id, root: { c: root, children: [], orphan: false }, answer: false, nodes: [], size: 18, participants: 7,
@@ -372,7 +372,7 @@ describe("thread header and outline line (¶3.8.1)", () => {
     expect(threadHeader({ label: "T2", rank: 2, thread: thread({ root: { c: r2, children: [], orphan: false }, size: 1, participants: 1, contested: 0, af: false }) }, true))
       .toBe('## T2 · root by "paulfchristiano" (user_slug paulfchristiano) · comment_id HRDoDnHv8bvoW7oPZ · karma 299 · not on AF · 1 comment · 1 person · newest 2022-07-01');
   });
-  it("P18 a hidden-karma root prints karma hidden on this post", () => {
+  it("a hidden-karma root prints karma hidden on this post", () => {
     const h = comment({ karma: null, votes: null, afKarma: null, karmaHidden: true });
     expect(threadHeader({ label: "T3", rank: 3, thread: thread({ root: { c: h, children: [], orphan: false }, rootKarma: null, rootAfKarma: null }) }, true))
       .toBe('## T3 · root by "paulfchristiano" (user_slug paulfchristiano) · comment_id HRDoDnHv8bvoW7oPZ · karma hidden on this post · AF · 18 comments · 7 people · contested 4 · newest 2022-07-01');
@@ -383,7 +383,7 @@ describe("thread header and outline line (¶3.8.1)", () => {
     expect(threadHeader({ label: "T2", rank: 2, thread: t }, false)).not.toMatch(/AF/);
     expect(threadHeader({ label: "T2", rank: 2, thread: t }, true)).toContain(" · not on AF · ");
   });
-  it("P5 a placeholder root names the placeholder and prints no karma or AF mark", () => {
+  it("a placeholder root names the placeholder and prints no karma or AF mark", () => {
     const ph = placeholderComment({ placeholder: { reason: "Spam" }, karma: null, votes: null, afKarma: null });
     const t = thread({ rootId: SAMPLE_COMMENT, root: { c: ph, children: [], orphan: false }, rootKarma: null, rootAfKarma: null });
     expect(threadHeader({ label: "T5", rank: 5, thread: t }, true))
@@ -391,7 +391,7 @@ describe("thread header and outline line (¶3.8.1)", () => {
     expect(outlineLine({ label: "T5", rank: 5, thread: t }, true))
       .toBe(`T5 · comment placeholder (reason: Spam) · comment_id ${SAMPLE_COMMENT} · 18 comments · contested 4 · 2022-06-19`);
   });
-  it("P14 a root-less orphan's thread prints its own comment_id only", () => {
+  it("a root-less orphan's thread prints its own comment_id only", () => {
     const orphan = comment({ id: "orphanReply00001", rootId: "missingRoot00001", parentId: "missingParent001" });
     const t = thread({ rootId: "orphanReply00001", root: { c: orphan, children: [], orphan: true } });
     for (const text of [threadHeader({ label: "T7", rank: 7, thread: t }, true), outlineLine({ label: "T7", rank: 7, thread: t }, true)]) {
@@ -432,7 +432,7 @@ describe("thread header and outline line (¶3.8.1)", () => {
     expect(commentHeader(c, { form: "list", filterUserId: id }).split("\n")[0]).toMatch(/^▶ \d{4}-\d\d-\d\d \d\d:\d\dZ · karma /);
     expect(commentHeader(c, { form: "list", filterUserId: "someoneElse000001" })).toMatch(/^▶ "paulfchristiano" \(user_slug /);
   });
-  it("Q79 the opening of the root is one line even when the body has line breaks", () => {
+  it("the opening of the root is one line even when the body has line breaks", () => {
     const r = comment({ body: "Line one\r\nLine two\u{2028}Line three" });
     const line = outlineLine({ label: "T2", rank: 2, thread: thread({ root: { c: r, children: [], orphan: false }, contested: 0 }) }, false);
     expect(line.endsWith(' · "Line one Line two Line three"')).toBe(true);

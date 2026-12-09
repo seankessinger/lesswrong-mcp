@@ -38,7 +38,7 @@ const run = async (args: unknown, how: typeof behaviour = "ok", tool: typeof stu
 const noGroup: typeof stub = { ...stub, oneOf: undefined }; // the same tool without an exactly-one group
 
 describe("server", () => {
-  it("¶2.4 INSTRUCTIONS start and end with their fixed sentences", () => {
+  it("INSTRUCTIONS start and end with their fixed sentences", () => {
     expect(INSTRUCTIONS.startsWith("Read-only access to LessWrong and the Alignment Forum, as a logged-out visitor sees them.")).toBe(true);
     expect(INSTRUCTIONS.endsWith('or reported as "no publicly visible … has this id".')).toBe(true);
   });

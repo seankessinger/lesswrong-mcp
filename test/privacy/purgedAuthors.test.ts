@@ -16,8 +16,8 @@ const LEAK = /purgedSpammer0001|purged-spammer|PLANTED-purged-name|deletedAccoun
 const card = (id: string, o: Partial<RawPostCard>) => rawPostCard({ _id: id, title: `Title ${id}`, slug: id.toLowerCase(), postedAt: "2024-05-01T00:00:00.000Z",
   baseScore: 50, af: false, frontpageDate: "2024-05-02T00:00:00.000Z", contents: { plaintextDescription: "An excerpt." }, ...o });
 const view = (results: RawPostCard[]): FixtureEntry[] => [
-  gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" }, offset: 0 }, { results, totalCount: null }, "§6.2"),
-  gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" } }, { results: [], totalCount: 0 }, "§4.4")];
+  gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" }, offset: 0 }, { results, totalCount: null }, "purgedAuthors"),
+  gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" } }, { results: [], totalCount: 0 }, "purgedAuthors")];
 
 describe("purged and deleted accounts in author lines", () => {
   it("a post line names neither a purged author nor a deleted coauthor; the post itself is listed", async () => {

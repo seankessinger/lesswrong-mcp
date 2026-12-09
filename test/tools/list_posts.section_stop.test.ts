@@ -20,7 +20,7 @@ describe("list_posts tag+query, the untagged section could not start on page 1",
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("tagRelevance"), delayMs: 41_000, times: 1 });
     const out = (await h.call("list_posts", { tag: "interpretability-ml-and-ai", query: "interpretability", limit: 2 })).text;
     expect(h.forum.requests.some((r) => r.endpoint === "search")).toBe(false);
-    // Right behaviour: the page says the section was not read (a Stopped early footer, or a line naming it).
+    // The page says the section was not read (a Stopped early footer, or a line naming it).
     expect(out).toMatch(/Stopped early \(time limit\); call list_posts with cursor "c_/);
   });
 });

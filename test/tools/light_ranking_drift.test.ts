@@ -1,4 +1,4 @@
-// S4a-1: a light set or light scan in a ranking order (karma, AF karma, tag relevance) is read again once its scan cache
+// A light set or light scan in a ranking order (karma, AF karma, tag relevance) is read again once its scan cache
 // expires, so a row whose score moved across a page boundary can be skipped or repeated. Like the offset streams, its
 // continuation footers carry C-DRIFT; light sets in a date order (new, old, curated date) do not.
 import { describe, expect, it } from "vitest";

@@ -33,8 +33,8 @@ const INTERP_CARD = rawTagCard({
   postCount: 1608, parentTag: AI, description: { plaintextDescription: INTERP_TEXT },
 });
 
-describe("users (¶3.8.1, ¶3.5)", () => {
-  it("Q50.26 toUserRecord maps the user card; karma is the live GraphQL value", () => {
+describe("users", () => {
+  it("toUserRecord maps the user card; karma is the live GraphQL value", () => {
     expect(toUserRecord(EY_CARD)).toEqual({
       id: "nmk3nLpQE89dMRzzN", slug: "eliezer_yudkowsky", name: "Eliezer Yudkowsky", createdAt: "2009-02-23T21:58:56.739Z",
       karma: 170469, afKarma: 4321, afMember: true, postCount: 967, commentCount: 7845, org: "MIRI",
@@ -42,7 +42,7 @@ describe("users (¶3.8.1, ¶3.5)", () => {
     });
   });
 
-  it("D9 P13 AF membership is the only group carried", () => {
+  it("AF membership is the only group carried", () => {
     // Planted on a made-up person's card and profile, never on a real account's.
     const card = rawUserCard({ ...SAMPLE_PERSON, groups: ["alignmentForum", "PLANTED-D9-group"] });
     const profile = rawUserProfile({ ...SAMPLE_PERSON, groups: ["alignmentForum", "PLANTED-D9-group"] });
@@ -66,7 +66,7 @@ describe("users (¶3.8.1, ¶3.5)", () => {
     expect(toUserRecord({ ...EY_CARD, jobTitle: "  Research Fellow  " }).job).toBe("Research Fellow");
   });
 
-  it("P13 Q50.28 Q50.29 fields the user record does not list are never carried", () => {
+  it("fields the user record does not list are never carried", () => {
     const planted = {
       username: "PLANTED-P13-login", oldSlugs: ["PLANTED-P13-oldslug"], mapLocation: { formatted_address: "PLANTED-P13-location" },
       mapLocationLatLng: { lat: 12.3456, lng: -65.4321 }, banned: "PLANTED-P13-banned", bannedUserIds: ["PLANTED-P13-ban"],
@@ -79,7 +79,7 @@ describe("users (¶3.8.1, ¶3.5)", () => {
     for (const marker of ["PLANTED", "12.3456", "919191", "929292", "1970-01-01"]) expect(text).not.toContain(marker);
   });
 
-  it("P10 Q50.27 post and comment counts are carried as site counters; sequenceCount is never carried", () => {
+  it("post and comment counts are carried as site counters; sequenceCount is never carried", () => {
     const profile = toUserProfile(withExtra(EY_PROFILE, { sequenceCount: 313131 }));
     expect(profile).toMatchObject({ postCount: 967, commentCount: 7845 });
     expect(JSON.stringify(profile)).not.toContain("313131");
@@ -111,7 +111,7 @@ describe("users (¶3.8.1, ¶3.5)", () => {
   });
 });
 
-describe("tags (¶3.8.1)", () => {
+describe("tags", () => {
   it.each<[Partial<RawTagRef>, string]>([
     [{ isPlaceholderPage: true, core: true, wikiOnly: true }, "placeholder page"],
     [{ core: true, wikiOnly: true }, "core tag"],
@@ -121,7 +121,7 @@ describe("tags (¶3.8.1)", () => {
     expect(pageType(ref({ _id: "pageTypeCase00001", name: "Case", slug: "case", ...flags }))).toBe(expected);
   });
 
-  it("Q50.30 toTagRecord maps the tag card: page type, the site counter postCount, the parent, the excerpt", () => {
+  it("toTagRecord maps the tag card: page type, the site counter postCount, the parent, the excerpt", () => {
     expect(toTagRecord(INTERP_CARD)).toEqual({
       id: "56yXXrcxRjrQs6z9R", slug: "interpretability-ml-and-ai", name: "Interpretability (ML & AI)", pageType: "tag",
       postCount: 1608,
@@ -143,12 +143,12 @@ describe("tags (¶3.8.1)", () => {
     expect(toTagRecord({ ...row, coreTagId: null }).coreTagId).toBeUndefined();
   });
 
-  it("#135 an admin-only parent is shown, flagged: the site's page and hover preview name it", () => {
+  it("an admin-only parent is shown, flagged: the site's page and hover preview name it", () => {
     const rec = toTagRecord({ ...INTERP_CARD, parentTag: ref({ _id: "adminOnlyPage0001", name: "Tag Grading Scheme", slug: "tag-grading-scheme", adminOnly: true }) });
     expect(rec.parent).toStrictEqual({ hidden: false, id: "adminOnlyPage0001", name: "Tag Grading Scheme", slug: "tag-grading-scheme", wikiOnly: false, adminOnly: true });
   });
 
-  it("P12 a hidden parent is not shown", () => {
+  it("a hidden parent is not shown", () => {
     for (const parentTag of [ref({ _id: "PLANTEDdeletedTg1", name: "PLANTED-P12", slug: "planted-p12", deleted: true }), null]) {
       const rec = toTagRecord({ ...INTERP_CARD, parentTag });
       expect(rec.parent).toBeUndefined();
@@ -156,7 +156,7 @@ describe("tags (¶3.8.1)", () => {
     }
   });
 
-  it("Q50.31 Q50.33 tag lastCommentedAt, recentComments, contributors and createdAt are never carried", () => {
+  it("tag lastCommentedAt, recentComments, contributors and createdAt are never carried", () => {
     const rec = toTagRecord(withExtra(INTERP_CARD, {
       lastCommentedAt: "PLANTED-Q50.31-last", recentComments: [{ _id: "PLANTED-Q50.31-comment" }],
       contributors: { totalCount: 7, contributors: [{ user: { slug: "PLANTED-Q50.31-contributor" } }] },
@@ -166,7 +166,7 @@ describe("tags (¶3.8.1)", () => {
   });
 });
 
-describe("sequences (¶3.8.1)", () => {
+describe("sequences", () => {
   const PW = rawSeqCard({
     _id: "5g5TkQTe9rmPS5vvM", title: "Predictably Wrong", af: false, hidden: false, createdAt: "2017-07-24T09:56:20.123Z",
     canonicalCollectionSlug: "rationality", curatedOrder: null, postsCount: 21,
@@ -182,7 +182,7 @@ describe("sequences (¶3.8.1)", () => {
     });
   });
 
-  it("collectionSlug: an empty string and null both mean none (§11.1)", () => {
+  it("collectionSlug: an empty string and null both mean none", () => {
     expect(toSequenceRecord({ ...PW, canonicalCollectionSlug: "" }).collectionSlug).toBeUndefined();
     expect(toSequenceRecord({ ...PW, canonicalCollectionSlug: null }).collectionSlug).toBeUndefined();
     expect(toSequenceRecord({ ...PW, canonicalCollectionSlug: "  rationality  " }).collectionSlug).toBe("rationality");
@@ -190,7 +190,7 @@ describe("sequences (¶3.8.1)", () => {
     expect(toSequenceRecord({ ...PW, contents: null }).excerpt).toBeUndefined();
   });
 
-  it("P4 a hidden sequence keeps its flag; P8 a null author reads account not publicly visible", () => {
+  it("a hidden sequence keeps its flag; a null author reads account not publicly visible", () => {
     // A made-up sequence by a made-up person.
     const own = rawSeqCard({ _id: "sampleSeqHidden01", title: "A hidden sequence", user: rawUserRef(SAMPLE_PERSON) });
     expect(toSequenceRecord({ ...own, hidden: true }).hiddenFromLists).toBe(true);

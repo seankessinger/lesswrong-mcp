@@ -45,7 +45,7 @@ describe("list_comments: a person repeated in list-form comments prints in full 
 });
 
 describe("get_comments: a person repeated in a discussion prints in full every time", () => {
-  it("T1.1.1 by Paul, after T1 by Paul, names him with his label", async () => {
+  it("by Paul, after T1 by Paul, names him with his label", async () => {
     const h = createHarness({ families: ["posts", "comments", "joins", "users", "tags"], extra: smallAgiRuinForest() });
     const page = (await h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc" })).text;
     expect(page).toMatch(/^▶ T1 · "paulfchristiano" \(user_slug paulfchristiano\) · /m);

@@ -1,10 +1,11 @@
-// The request lint of ¶9.3: what the fake forum checks on every request a test sends through it, after the build-time guard
+// The request lint: what the fake forum checks on every request a test sends through it, after the build-time guard
 // (src/forum/forbidden.ts) and whatever a tool did with the ops it built. `lintGraphql` checks one parsed GraphQL document: schema
-// validity (C2), the template rules R1-R12, P9, P10 and P17's order (an excluded path only after an earlier response confirmed its
-// subject public). `recordConfirmations` reads one operation's response into the `LintHistory` that the P17 check consults, from
-// the confirmation sources of P17, `exactPostIds` hydrates, `Book.sequences` rows and a confirmed document's revision rows only.
-// `lintSearch` checks one search body (Q24, Q35, Q36, Q127, Q128). Every finding is a message string and an empty array means the
-// request is clean; nothing here throws on a malformed request.
+// validity, the template rules, and the `unconfirmed` order (an excluded path only after an earlier response confirmed its
+// subject public). `recordConfirmations` reads one operation's response into the `LintHistory` that the `unconfirmed` check
+// consults, from its confirmation sources only: `exactPostIds` hydrates, `Book.sequences` rows and a confirmed document's revision
+// rows. `lintSearch` checks one search body: index and sort, parameters, page size, facets and numeric filters. Every finding is a
+// message string that starts with the rule's name, and an empty array means the request is clean; nothing here throws on a
+// malformed request.
 import {
   BREAK,
   getNamedType,
@@ -36,14 +37,14 @@ export interface LintHistory { confirmed: Set<string> }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const DATE_FORMAT = "YYYY-MM-DDTHH:MM:SS.SSSZ";
-/** R2: every limit is 1–5000; `RecentDiscussionFeed` takes at most 20. */
+/** `limit`: every limit is 1–5000; `RecentDiscussionFeed` takes at most 20. */
 const MAX_LIMIT = 5000;
 const FEED_MAX_LIMIT = 20;
 /** View terms holding a date bound (String-typed in the schema, so validation does not check their form). */
 const DATE_TERMS: readonly string[] = ["after", "before"];
-/** R3: id lists that are never sent empty. */
+/** `empty-term`: id lists that are never sent empty. */
 const ID_LISTS: readonly string[] = ["exactPostIds", "commentIds", "userIds", "slugs", "sequenceIds"];
-/** P17: the term (or, for `revision`, the selector field) that names an excluded path's subject, by the kind it must be confirmed as. */
+/** `unconfirmed`: the term (or, for `revision`, the selector field) that names an excluded path's subject, by the kind it must be confirmed as. */
 const SUBJECT_TERM: Readonly<Partial<Record<PublicKind, string>>> = {
   post: "postId", tag: "tagId", doc: "documentId", sequence: "sequenceId", revision: "_id",
 };
@@ -165,20 +166,20 @@ function operationNameAt(error: GraphQLError, operations: readonly OperationDefi
 // lintGraphql
 
 /**
- * The ¶9.3 findings for one parsed GraphQL document: its validation errors (C2) first, then per operation the variables (R4) and
- * alias count (R11) and the per-alias rules for every top-level field in field order, then the type-aware R12, R8, Q99 and DATES
- * findings of `typeViolations`. `history` holds the subjects earlier responses confirmed public (P17).
+ * The findings for one parsed GraphQL document: its validation errors (`schema`) first, then per operation the variables
+ * (`variables`) and alias count (`aliases`) and the per-alias rules for every top-level field in field order, then the
+ * type-aware `ref-fragment`, `denied`, `changeMetrics` and `date-field` findings of `typeViolations`. `history` holds the subjects earlier responses confirmed public (`unconfirmed`).
  */
 export function lintGraphql(doc: DocumentNode, history: LintHistory): string[] {
   const operations = operationsOf(doc);
   const fragments = fragmentsOf(doc);
-  const found = validate(forumSchema, doc).map((e) => `C2 ${operationNameAt(e, operations)}: ${e.message}`);
+  const found = validate(forumSchema, doc).map((e) => `schema ${operationNameAt(e, operations)}: ${e.message}`);
   for (const operation of operations) {
     const name = nameOf(operation);
-    if (usesVariables(operation, fragments)) found.push(`R4 ${name}: variables are not allowed`);
+    if (usesVariables(operation, fragments)) found.push(`variables ${name}: variables are not allowed`);
     const fields = topLevelFields(operation.selectionSet, fragments);
     const maxAliases = CONFIG.paging.maxAliases;
-    if (fields.length > maxAliases) found.push(`R11 ${name}: ${fields.length} aliases (at most ${maxAliases})`);
+    if (fields.length > maxAliases) found.push(`aliases ${name}: ${fields.length} aliases (at most ${maxAliases})`);
     for (const field of fields) found.push(...aliasViolations(readAlias(field), history));
   }
   found.push(...typeViolations(doc));
@@ -192,14 +193,14 @@ function isDateArgument(root: string, name: string): boolean {
   return arg !== undefined && getNamedType(arg.type).name === "Date";
 }
 
-/** R1 for `view`, R2 for `limit`, P9 for the moderation terms (`DENIED_TERMS`). */
+/** `view` for `view`, `limit` for `limit`, `denied-term` for the moderation terms (`DENIED_TERMS`). */
 function deniedTermMessage(alias: string, term: string, key: string): string {
-  if (term === "view") return `R1 ${alias}: view term in ${key}`;
-  if (term === "limit") return `R2 ${alias}: limit term in ${key}`;
-  return `P9 ${alias}: term ${term} in ${key}`;
+  if (term === "view") return `view ${alias}: view term in ${key}`;
+  if (term === "limit") return `limit ${alias}: limit term in ${key}`;
+  return `denied-term ${alias}: term ${term} in ${key}`;
 }
 
-/** R7: `filterSettings.tags` holds `{tagId: <the view's tagId>, filterMode: "Required"}`. */
+/** `required-term`: `filterSettings.tags` holds `{tagId: <the view's tagId>, filterMode: "Required"}`. */
 function hasRequiredTagFilter(terms: Readonly<Record<string, unknown>>): boolean {
   const tagId = terms.tagId;
   const tags = isRecord(terms.filterSettings) ? terms.filterSettings.tags : undefined;
@@ -208,90 +209,90 @@ function hasRequiredTagFilter(terms: Readonly<Record<string, unknown>>): boolean
 
 /**
  * The per-alias rules, in the order their findings are reported: views and terms, limit and offset, dates, the root-specific
- * rules, P17, R7. A root that is not allowed is reported alone: nothing else about it matters.
+ * rules, `unconfirmed`, `required-term`. A root that is not allowed is reported alone: nothing else about it matters.
  */
 function aliasViolations(read: AliasRead, history: LintHistory): string[] {
   const { alias: a, root, args, values, reads } = read;
-  if (DENIED_ROOTS.includes(root) || !Object.hasOwn(ALLOWED, root)) return [`R8 ${a}: root ${root} is not allowed`];
+  if (DENIED_ROOTS.includes(root) || !Object.hasOwn(ALLOWED, root)) return [`denied ${a}: root ${root} is not allowed`];
   const found: string[] = [];
 
-  // R1, R8: one allowed view key; R1, R2, P9: no view, limit or moderation term.
-  if (read.listRoot && read.views.length !== 1) found.push(`R1 ${a}: ${read.views.length} view keys`);
+  // `view`, `denied`: one allowed view key; `view`, `limit`, `denied-term`: no view, limit or moderation term.
+  if (read.listRoot && read.views.length !== 1) found.push(`view ${a}: ${read.views.length} view keys`);
   for (const view of read.views) {
     if (!ALLOWED[root]!.includes(view) || DENIED_VIEWS.includes(view) || view.startsWith("sunshine")) {
-      found.push(`R8 ${a}: view ${root}.${view} is not allowed`);
+      found.push(`denied ${a}: view ${root}.${view} is not allowed`);
     }
   }
   for (const { key, terms } of reads) {
     for (const term of Object.keys(terms)) if (DENIED_TERMS.includes(term)) found.push(deniedTermMessage(a, term, key));
   }
-  for (const name of args.keys()) if (DENIED_ARGS.includes(name)) found.push(`R8 ${a}: argument ${name}`);
+  for (const name of args.keys()) if (DENIED_ARGS.includes(name)) found.push(`denied ${a}: argument ${name}`);
 
-  // R2, Q4: an explicit limit within policy; offsets 0–2000.
+  // `limit`, `offset`: an explicit limit within policy; offsets 0–2000.
   const limit = args.get("limit");
   if (limit === undefined) {
-    if (LIMIT_ROOTS.includes(root)) found.push(`R2 ${a}: no limit on ${root}`);
+    if (LIMIT_ROOTS.includes(root)) found.push(`limit ${a}: no limit on ${root}`);
   } else if (!isInteger(values.limit) || values.limit < 1 || values.limit > MAX_LIMIT) {
-    found.push(`R2 ${a}: limit ${print(limit.value)} on ${root} outside 1–${MAX_LIMIT}`);
+    found.push(`limit ${a}: limit ${print(limit.value)} on ${root} outside 1–${MAX_LIMIT}`);
   } else if (root === "RecentDiscussionFeed" && values.limit > FEED_MAX_LIMIT) {
-    found.push(`R2 ${a}: limit ${values.limit} on RecentDiscussionFeed over ${FEED_MAX_LIMIT}`);
+    found.push(`limit ${a}: limit ${values.limit} on RecentDiscussionFeed over ${FEED_MAX_LIMIT}`);
   }
   const offset = args.get("offset");
   const maxOffset = CONFIG.paging.maxOffset;
   if (offset !== undefined && (!isInteger(values.offset) || values.offset < 0 || values.offset > maxOffset)) {
-    found.push(`Q4 ${a}: offset ${print(offset.value)} on ${root} outside 0–${maxOffset}`);
+    found.push(`offset ${a}: offset ${print(offset.value)} on ${root} outside 0–${maxOffset}`);
   }
 
-  // R4: dates in the exact format.
+  // `date`: dates in the exact format.
   for (const name of args.keys()) {
     const value = values[name];
     if (typeof value === "string" && isDateArgument(root, name) && !DATE_RE.test(value)) {
-      found.push(`R4 ${a}: ${root}.${name} "${value}" is not ${DATE_FORMAT}`);
+      found.push(`date ${a}: ${root}.${name} "${value}" is not ${DATE_FORMAT}`);
     }
   }
   for (const { key, terms } of reads) {
     for (const term of DATE_TERMS) {
       const value = terms[term];
-      if (typeof value === "string" && !DATE_RE.test(value)) found.push(`R4 ${a}: ${key}.${term} "${value}" is not ${DATE_FORMAT}`);
+      if (typeof value === "string" && !DATE_RE.test(value)) found.push(`date ${a}: ${key}.${term} "${value}" is not ${DATE_FORMAT}`);
     }
   }
 
-  // R8, R4, R5, R3, P10.
-  if (root === "RecentDiscussionFeed" && args.has("af")) found.push(`R8 ${a}: af on RecentDiscussionFeed`);
+  // `denied`, `denied-term`, `allowNull`, `empty-term`, `enableTotal`.
+  if (root === "RecentDiscussionFeed" && args.has("af")) found.push(`denied ${a}: af on RecentDiscussionFeed`);
   for (const { key, terms } of reads) {
-    if (key === "comments.topShortform" && Object.hasOwn(terms, "sortBy")) found.push(`R4 ${a}: sortBy on topShortform`);
+    if (key === "comments.topShortform" && Object.hasOwn(terms, "sortBy")) found.push(`denied-term ${a}: sortBy on topShortform`);
   }
-  if (args.has("allowNull") && !ALLOW_NULL_ROOTS.includes(root)) found.push(`R5 ${a}: allowNull on ${root}`);
+  if (args.has("allowNull") && !ALLOW_NULL_ROOTS.includes(root)) found.push(`allowNull ${a}: allowNull on ${root}`);
   for (const { key, terms } of reads) {
     for (const term of ID_LISTS) {
       const value = terms[term];
-      if (Array.isArray(value) && value.length === 0) found.push(`R3 ${a}: empty ${term} in ${key}`);
+      if (Array.isArray(value) && value.length === 0) found.push(`empty-term ${a}: empty ${term} in ${key}`);
     }
   }
   if (values.enableTotal === true) {
     for (const { view, key, terms } of reads) {
       const present = Object.fromEntries(Object.keys(terms).map((term) => [term, true]));
-      if (!enableTotalAllowed(root, view, present)) found.push(`P10 ${a}: enableTotal on ${key}`);
+      if (!enableTotalAllowed(root, view, present)) found.push(`enableTotal ${a}: enableTotal on ${key}`);
     }
   }
 
-  // P17: an excluded path only for a subject an earlier response confirmed public. A path without its subject is never confirmed.
+  // `unconfirmed`: an excluded path only for a subject an earlier response confirmed public. A path without its subject is never confirmed.
   for (const { key, terms } of reads) {
     if (!Object.hasOwn(EXCLUDED_PATHS, key)) continue;
     const kind = EXCLUDED_PATHS[key]!;
     const id = terms[SUBJECT_TERM[kind]!];
     if (typeof id !== "string" || !history.confirmed.has(`${kind}:${id}`)) {
-      found.push(`P17 ${a}: ${key} for ${kind} ${typeof id === "string" ? id : "(none)"} before a response confirmed it public`);
+      found.push(`unconfirmed ${a}: ${key} for ${kind} ${typeof id === "string" ? id : "(none)"} before a response confirmed it public`);
     }
   }
 
-  // R7.
+  // `required-term`.
   for (const { key, terms } of reads) {
-    if (key === "revisions.revisionsOnDocument" && terms.fieldName == null) found.push(`R7 ${a}: revisionsOnDocument without fieldName`);
+    if (key === "revisions.revisionsOnDocument" && terms.fieldName == null) found.push(`required-term ${a}: revisionsOnDocument without fieldName`);
     if (key === "revisions.revisionsByUser") {
-      for (const term of Object.keys(terms)) if (term !== "userId") found.push(`R7 ${a}: revisionsByUser term ${term}`);
+      for (const term of Object.keys(terms)) if (term !== "userId") found.push(`required-term ${a}: revisionsByUser term ${term}`);
     }
-    if (key === "posts.tagRelevance" && !hasRequiredTagFilter(terms)) found.push(`R7 ${a}: tagRelevance without the Required filter for its tagId`);
+    if (key === "posts.tagRelevance" && !hasRequiredTagFilter(terms)) found.push(`required-term ${a}: tagRelevance without the Required filter for its tagId`);
   }
   return found;
 }
@@ -337,7 +338,7 @@ function confirmFrom({ key, terms }: ViewRead, answer: Record<string, unknown>, 
   const tag = (d: unknown): void => {
     if (isRecord(d) && tagPasses(d)) for (const kind of ["tag", "doc"] as const) confirm(kind, d._id);
   };
-  /** A sequence object is public when it is there (P4: `hidden` only keeps it out of lists). */
+  /** A sequence object is public when it is there (`hidden` only keeps it out of lists). */
   const sequence = (d: unknown): void => {
     if (isRecord(d)) confirm("sequence", d._id);
   };
@@ -406,24 +407,24 @@ function postPasses(d: Record<string, unknown>): boolean {
   return d.rejected === false;
 }
 
-/** P2, P5, P6: not rejected, not deleted (a public placeholder included), and not by an unreviewed author at or after the cutoff. */
+/** Not rejected, not deleted (a public placeholder included), and not by an unreviewed author at or after the cutoff. */
 function commentPasses(d: Record<string, unknown>): boolean {
   if (d.rejected !== false || d.deleted !== false) return false;
   if (d.authorIsUnreviewed === false) return true;
   return d.authorIsUnreviewed === true && typeof d.postedAt === "string" && Date.parse(d.postedAt) < Date.parse(CONFIG.unreviewedCutoff);
 }
 
-/** P12: not deleted; an admin-only page passes (#135: the site opens it from its URL). */
+/** Not deleted; an admin-only page passes (the site opens it from its URL). */
 function tagPasses(d: Record<string, unknown>): boolean {
   return d.deleted === false;
 }
 
-/** P12 `pageOf`: a lens's or summary's page, or for a lens's own summary its lens's page. */
+/** `pageOf`: a lens's or summary's page, or for a lens's own summary its lens's page. */
 function pageOf(d: Record<string, unknown>): unknown {
   return d.parentTag ?? (isRecord(d.parentLens) ? d.parentLens.parentTag : undefined);
 }
 
-/** P12: not deleted, its page passes the tag rule, and a lens's own summary (`MultiDocuments`) has a live lens. */
+/** Not deleted, its page passes the tag rule, and a lens's own summary (`MultiDocuments`) has a live lens. */
 function lensPasses(d: Record<string, unknown>): boolean {
   const page = pageOf(d);
   if (d.deleted !== false || typeof d.collectionName !== "string" || !isRecord(page) || !tagPasses(page)) return false;
@@ -440,7 +441,7 @@ const DEFAULT_HITS_PER_PAGE = 10;
 const NUMERIC_FILTER_RE = /^(publicDateMs|postedAt)(>=|<)\d+$/;
 const NUMERIC_FILTER_INDEXES: readonly SearchIndex[] = ["posts", "comments"];
 
-/** The per-index facet table of ¶4.2 (Q128): values allowed as written, and prefixes allowed before an id (`ID_RE`). */
+/** The per-index facet table: values allowed as written, and prefixes allowed before an id (`ID_RE`). */
 const FACETS: Readonly<Record<SearchIndex, { values: readonly string[]; idPrefixes: readonly string[] }>> = {
   posts: { values: ["af:true"], idPrefixes: ["userId:", "tags._id:", "tags._id:-"] },
   comments: { values: ["af:true"], idPrefixes: ["userId:", "postId.keyword:", "tags:"] },
@@ -459,7 +460,7 @@ function facetAllowed(index: SearchIndex, value: unknown): boolean {
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : value === undefined ? [] : [value]);
 
 /**
- * The ¶9.3 findings for one search body (`{ options, queries }` or a bare array of queries), query by query, then the estimated
+ * The findings for one search body (`{ options, queries }` or a bare array of queries), query by query, then the estimated
  * response size of the whole body against `CONFIG.search.maxRequestBytes`. A query whose index name is not one known index with
  * a known sort suffix is reported alone and left out of the estimate.
  */
@@ -482,20 +483,20 @@ export function lintSearch(body: unknown): string[] {
       if (!SEARCH_PARAMS.includes(key)) found.push(key === "aroundLatLng" ? `search ${i}: aroundLatLng` : `search ${i}: unknown parameter ${key}`);
     }
 
-    // Q127: the per-index page size cap, and the estimate.
+    // The per-index page size cap, and the estimate.
     const hitsPerPage = typeof params.hitsPerPage === "number" ? params.hitsPerPage : DEFAULT_HITS_PER_PAGE;
     const cap = CONFIG.search.hitsPerPage[index];
     if (hitsPerPage > cap) found.push(`search ${i}: hitsPerPage ${hitsPerPage} over ${cap}`);
     estimate += hitsPerPage * CONFIG.search.estBytesPerHit[index];
 
-    // Q24, Q128: one value per inner array, each from the facet table.
+    // One value per inner array, each from the facet table.
     for (const group of listOf(params.facetFilters)) {
       const values = listOf(group);
       if (values.length > 1) found.push(`search ${i}: inner facet array with ${values.length} values`);
       for (const value of values) if (!facetAllowed(index, value)) found.push(`search ${i}: facet "${String(value)}" not in the facet table`);
     }
 
-    // Q35, Q36: integer bounds on posts and comments only, and a closed range across two fields.
+    // Integer bounds on posts and comments only, and a closed range across two fields.
     const filters = listOf(params.numericFilters);
     if (filters.length === 0) continue;
     if (!NUMERIC_FILTER_INDEXES.includes(index)) {

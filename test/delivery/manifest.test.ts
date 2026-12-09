@@ -9,7 +9,7 @@ import type { Services } from "../../src/types";
 const manifest = JSON.parse(readFileSync("manifest.json", "utf8"));
 const readme = readFileSync("README.md", "utf8");
 
-describe("manifest (¶10, D5, D16)", () => {
+describe("manifest", () => {
   it("its tools are the registry's, in order; display_name has no '/'; D16 author and licence", () => {
     expect(manifest.tools.map((t: { name: string }) => t.name)).toEqual(TOOLS.map((t) => t.name));
     expect(manifest.tools.map((t: { name: string }) => t.name)).toEqual([...TOOL_ORDER]);
@@ -18,7 +18,7 @@ describe("manifest (¶10, D5, D16)", () => {
     expect(manifest.license).toBe("MIT");
     expect(manifest).not.toHaveProperty("user_config");
   });
-  it("D12 the manifest version is CONFIG.version and the one in the User-Agent", () => {
+  it("the manifest version is CONFIG.version and the one in the User-Agent", () => {
     expect(manifest.version).toBe(CONFIG.version);
     expect(CONFIG.http.userAgent).toBe(`lesswrong-mcp/${manifest.version} (read-only research extension for Claude Desktop; single user; one request at a time)`);
   });
@@ -41,7 +41,7 @@ describe("manifest (¶10, D5, D16)", () => {
   });
 });
 
-describe("pack and icon (¶10)", () => {
+describe("pack and icon", () => {
   it("pack stages the bundle files", () => {
     const pack = readFileSync("scripts/pack.mjs", "utf8");
     for (const file of ['"manifest.json"', '"icon.png"', '"README.md"', '"LICENSE"']) expect(pack, file).toContain(file);
@@ -57,7 +57,7 @@ describe("pack and icon (¶10)", () => {
   });
 });
 
-describe("README (¶10)", () => {
+describe("README", () => {
   it("its title is the manifest display_name", () => {
     expect(readme.split("\n")[0]).toBe(`# ${manifest.display_name}`);
   });

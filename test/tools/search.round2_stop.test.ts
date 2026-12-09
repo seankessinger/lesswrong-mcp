@@ -1,5 +1,5 @@
 // search: the second-round hydrate refused at the 40 s mark (the second search POST answered after it).
-// Right behaviour: the page keeps round 1's hit, ends "Stopped early (time limit)" with a cursor, and the cursor shows the
+// The page keeps round 1's hit, ends "Stopped early (time limit)" with a cursor, and the cursor shows the
 // round-2 hit next.
 import { it, expect } from "vitest";
 import { createHarness } from "../support/harness";

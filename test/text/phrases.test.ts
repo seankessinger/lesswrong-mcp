@@ -5,8 +5,8 @@ import {
 import { ToolError } from "../../src/errors";
 import { badInputMessage } from "../support/errors";
 
-describe("classify: ¶3.2.1 rules 1–5 and 7, the §5.2 rows relied on", () => {
-  it("Q29 Q135 a word the index keeps whole is sent as written, unquoted; the needle keeps the apostrophe form", () => {
+describe("classify: the phrase classification rules", () => {
+  it("a word the index keeps whole is sent as written, unquoted; the needle keeps the apostrophe form", () => {
     expect(classify("Newcomb's problem", "phrases")).toEqual({
       given: "Newcomb's problem", sent: "Newcomb's problem", mode: "loose", needle: "newcomb's problem",
     });
@@ -33,7 +33,7 @@ describe("classify: ¶3.2.1 rules 1–5 and 7, the §5.2 rows relied on", () => 
     ["Gödel", "Gödel", "gödel"],
     ["Löb's theorem", "Löb's theorem", "löb's theorem"],
     ["Bayes’s rule", "Bayes’s rule", "bayes's rule"],
-  ])("Q29 %s holds a word the index keeps whole, or an accented letter: sent loose as %s", (given, sent, needle) => {
+  ])("%s holds a word the index keeps whole, or an accented letter: sent loose as %s", (given, sent, needle) => {
     expect(classify(given, "phrases")).toEqual({ given, sent, mode: "loose", needle });
   });
 
@@ -46,21 +46,21 @@ describe("classify: ¶3.2.1 rules 1–5 and 7, the §5.2 rows relied on", () => 
     ["std::vector", "std vector", "std::vector"],
     ["E=mc^2", "E mc 2", "e=mc^2"],
     ["90's", "90 s", "90's"],
-  ])("Q29 punctuation that splits words stays exact: %s is quoted as %s", (given, sent, needle) => {
+  ])("punctuation that splits words stays exact: %s is quoted as %s", (given, sent, needle) => {
     expect(classify(given, "forms")).toEqual({ given, sent, mode: "exact", needle });
   });
 
-  it("Q32 a word the forum would read as a filter is sent so that it is not: the prefixes are case-sensitive and the index is not", () => {
+  it("a word the forum would read as a filter is sent so that it is not: the prefixes are case-sensitive and the index is not", () => {
     expect(classify("user:foo's bar", "phrases")).toMatchObject({ sent: "User:foo's bar", mode: "loose" });
     expect(classify("tag:Node.js", "phrases")).toMatchObject({ sent: "Tag:Node.js", mode: "loose" });
     expect(classify("a.b wikitag:c", "phrases")).toMatchObject({ sent: "a.b Wikitag:c", mode: "loose" });
   });
 
-  it("Q32 only a prefix at the start of a word acts, so a later one is left alone", () => {
+  it("only a prefix at the start of a word acts, so a later one is left alone", () => {
     expect(classify("x:user:bob's", "phrases")).toMatchObject({ sent: "x:user:bob's", mode: "loose" });
   });
 
-  it("Q32 an apostrophe after a prefix would open a quoted token, so the two are split", () => {
+  it("an apostrophe after a prefix would open a quoted token, so the two are split", () => {
     expect(classify("Title:'Goodhart's Law'", "phrases")).toMatchObject({ sent: "Title Goodhart's Law", mode: "loose" });
     expect(classify("a:'b:'c's", "phrases")).toMatchObject({ sent: "a b c's", mode: "loose" });
     expect(classify("a:''b's", "phrases")).toMatchObject({ sent: "a b's", mode: "loose" });
@@ -74,13 +74,13 @@ describe("classify: ¶3.2.1 rules 1–5 and 7, the §5.2 rows relied on", () => 
     expect(onlyStopWords(classify(phrase, "phrases"))).toBe(false);
   });
 
-  it("Q135 plainForm is the phrase without its possessives", () => {
+  it("plainForm is the phrase without its possessives", () => {
     expect(plainForm(classify("Newcomb's problem", "phrases"))).toBe("Newcomb problem");
     expect(plainForm(classify("don’t trust", "phrases"))).toBe("don’t trust");   // a contraction is no possessive
     expect(plainForm(classify("mesa optimizer", "phrases"))).toBe("mesa optimizer");
   });
 
-  it("Q29 hyphens count as spaces; harmless punctuation and quote characters are dropped; the phrase stays exact", () => {
+  it("hyphens count as spaces; harmless punctuation and quote characters are dropped; the phrase stays exact", () => {
     expect(classify("mesa-optimizer", "phrases")).toEqual({
       given: "mesa-optimizer", sent: "mesa optimizer", mode: "exact", needle: "mesa optimizer",
     });
@@ -117,7 +117,7 @@ describe("classify: ¶3.2.1 rules 1–5 and 7, the §5.2 rows relied on", () => 
   });
 });
 
-describe("normalizeText and contains: ¶3.2.1 rule 6", () => {
+describe("normalizeText and contains: the normalization rule", () => {
   it("NFKC, lower case, straight quotes, dashes to spaces, emphasis and escapes removed, edge punctuation removed", () => {
     expect(normalizeText("  The *Mesa–Optimizer*, (again)\\_x  ")).toBe("the mesa optimizer again x");
     expect(normalizeText("Newcomb’s **problem**")).toBe("newcomb's problem");
@@ -133,7 +133,7 @@ describe("normalizeText and contains: ¶3.2.1 rule 6", () => {
     expect(normalizeText("See [the map](https://example.org/a).")).toBe("see the map");
   });
 
-  it("Q135 the needle keeps the apostrophe form; the other form is reported, never counted as the phrase", () => {
+  it("the needle keeps the apostrophe form; the other form is reported, never counted as the phrase", () => {
     const withS = classify("Newcomb's problem", "phrases");
     const plain = classify("Newcomb problem", "phrases");
     expect(contains("On **Newcomb’s problem** again", withS)).toBe("exact");
@@ -144,7 +144,7 @@ describe("normalizeText and contains: ¶3.2.1 rule 6", () => {
     expect(contains("newcomb", plain)).toBe(false);
   });
 
-  it("Q29 loose phrases are checked exactly; whole words only", () => {
+  it("loose phrases are checked exactly; whole words only", () => {
     expect(contains("I used GPT-4.5 today", classify("GPT-4.5", "phrases"))).toBe("exact");
     expect(contains("GPT 4 5 is out", classify("GPT-4.5", "phrases"))).toBe(false);
     expect(contains("a mesa\\-optimizer!", classify("mesa-optimizer", "phrases"))).toBe("exact");
@@ -272,7 +272,7 @@ describe("match helpers", () => {
   });
 });
 
-describe("sanitizeQuery (Q32)", () => {
+describe("sanitizeQuery", () => {
   it("removes quote characters, leading '-' and 'word:' prefixes, and reports each removal", () => {
     expect(sanitizeQuery('"inner alignment" -shutdown title:corrigibility')).toEqual({
       text: "inner alignment shutdown corrigibility",
@@ -286,7 +286,7 @@ describe("sanitizeQuery (Q32)", () => {
   });
 });
 
-describe("edges the rules imply (¶3.2.1)", () => {
+describe("edges the rules imply", () => {
   it("every in-word apostrophe is kept", () => {
     expect(classify("rock'n'roll", "phrases")).toEqual({
       given: "rock'n'roll", sent: "rock'n'roll", mode: "loose", needle: "rock'n'roll",

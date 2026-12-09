@@ -87,8 +87,8 @@ describe("DATE_FIELDS covers every Date field the server's queries select", () =
     expect(unlisted).toBeDefined();
     const query = `query Q { p: post(selector: {_id: "uMQ3cqWDPHhjtiesc"}, allowNull: true) { result { _id published: postedAt ${unlisted} postedAt } } }`;
     const expected = [
-      "DATES Post.postedAt arrives as published, which the date step does not read",
-      `DATES Post.${unlisted} arrives as ${unlisted}, which the date step does not read`,
+      "date-field Post.postedAt arrives as published, which the date step does not read",
+      `date-field Post.${unlisted} arrives as ${unlisted}, which the date step does not read`,
     ];
     expect(dateViolations(parse(query))).toEqual(expected);
     // The request lint, which the fake forum runs on every request any test sends, reports it too.

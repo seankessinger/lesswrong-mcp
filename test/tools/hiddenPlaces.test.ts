@@ -1,6 +1,6 @@
 // The forum's API returns a comment's text even when a logged-out reader can't open the post or wiki page it sits on (a post moved
 // back to draft, say). Every route that prints a comment is in this file, each given such a comment: none may show it. The one
-// exception is a comment on an admin-only page: the site opens that page and its discussion, so the comment shows (#135).
+// exception is a comment on an admin-only page: the site opens that page and its discussion, so the comment shows.
 import { describe, expect, it } from "vitest";
 import { createHarness, expectClean } from "../support/harness";
 import { A_COMMENTER, axelAfOnlyEntries, axelRef, forestEntries, gqlEntry, rawCommentLight, rawCommentList, rawCommentTree, rawPostRef, rawTagRef, searchEntry } from "../support/builders";
@@ -45,7 +45,7 @@ describe("a comment asked for by id", () => {
 });
 
 describe("a comment on an admin-only wiki page, asked for by id", () => {
-  // #135: the site opens an admin-only page from its URL (tagBySlug) and shows its comments on its discussion page
+  // The site opens an admin-only page from its URL (tagBySlug) and shows its comments on its discussion page
   // (TagDiscussionPage renders them whenever the page exists), so the comment opens here too, its page flagged.
   const ADMIN = "adminTag000000001";
   const admin = (o: Parameters<typeof rawTagRef>[0] = {}) => rawTagRef({ _id: ADMIN, name: "Admin Page", slug: "admin-page", adminOnly: true, ...o });

@@ -10,13 +10,13 @@ const AI: VisibleTagRef = { hidden: false, id: "sYm3HiWcfZvrGu3ui", name: "AI", 
 const BAYES: VisibleTagRef = { hidden: false, id: "RkznxXmmh9b5ovdSq", name: "Bayes' rule", slug: "bayes-rule", wikiOnly: true };
 const LENS = { slug: "bayes-rule-guide", title: "Guide" };
 
-describe("user card (¶3.8.1, ¶3.5)", () => {
+describe("user card", () => {
   const ey: UserRecord = {
     id: "nmk3nLpQE89dMRzzN", slug: "eliezer_yudkowsky", name: "Eliezer Yudkowsky", createdAt: "2009-02-23T21:58:56.739Z",
     karma: 170469, afKarma: 4321, afMember: true, postCount: 967, commentCount: 7845,
     bioExcerpt: "Eliezer Yudkowsky is a founder of MIRI and wrote the Sequences.",
   };
-  it("Q50.27 prints the spec's card with ~ site counters and the bio line", () => {
+  it("prints the spec's card with ~ site counters and the bio line", () => {
     expect(userCard(ey, 1)).toBe([
       '1. "Eliezer Yudkowsky" · user_slug eliezer_yudkowsky · user_id nmk3nLpQE89dMRzzN · karma 170,469 · AF karma 4,321 · AF member · member since 2009-02-23 · ~967 posts · ~7,845 comments',
       "   > bio: Eliezer Yudkowsky is a founder of MIRI and wrote the Sequences.",
@@ -36,7 +36,7 @@ describe("user card (¶3.8.1, ¶3.5)", () => {
   it("indents the bio line to the width of a multi-digit index", () => {
     expect(userCard(ey, 10).split("\n")[1]).toBe("    > bio: Eliezer Yudkowsky is a founder of MIRI and wrote the Sequences.");
   });
-  it("Q79 keeps a hostile name and bio on their own lines, cut at 60 and 150 characters", () => {
+  it("keeps a hostile name and bio on their own lines, cut at 60 and 150 characters", () => {
     const hostile: UserRecord = { ...ey, name: "Mallory\n• forged line " + "x".repeat(100), bioExcerpt: "y".repeat(200) + "\n> not a bio" };
     const lines = userCard(hostile, 2).split("\n");
     expect(lines).toHaveLength(2);
@@ -51,13 +51,13 @@ describe("user card (¶3.8.1, ¶3.5)", () => {
   });
 });
 
-describe("tag card (¶3.8.1)", () => {
+describe("tag card", () => {
   const interp: TagRecord = { id: "56yXXrcxRjrQs6z9R", slug: "interpretability-ml-and-ai", name: "Interpretability (ML & AI)", pageType: "tag", postCount: 1608, parent: AI, excerpt: "Interpretability is the study of what a model computes." };
-  it("Q119 Q50.30 prints the spec's card with ~N tagged posts (site counter)", () => {
+  it("prints the spec's card with ~N tagged posts (site counter)", () => {
     expect(tagCard(interp)).toBe('• "Interpretability (ML & AI)" · tag_slug interpretability-ml-and-ai · tag_id 56yXXrcxRjrQs6z9R · page type: tag · ~1,608 tagged posts (site counter) · parent: "AI" (tag_slug ai)');
     expect(tagCard(interp, { excerpt: true })).toBe(tagCard(interp) + "\n  > Interpretability is the study of what a model computes.");
   });
-  it("#135 an admin-only page's card says so after its page type, and an admin-only parent is flagged", () => {
+  it("an admin-only page's card says so after its page type, and an admin-only parent is flagged", () => {
     const admin: TagRecord = { id: "adminOnlyPage0001", slug: "tag-grading-scheme", name: "Tag Grading Scheme", pageType: "tag", postCount: 3, adminOnly: true };
     expect(tagCard(admin)).toBe('• "Tag Grading Scheme" · tag_slug tag-grading-scheme · tag_id adminOnlyPage0001 · page type: tag · admin-only (left off posts and out of search) · ~3 tagged posts (site counter)');
     expect(tagCard({ ...interp, parent: { ...AI, adminOnly: true } })).toContain('· parent: "AI" (tag_slug ai, admin-only (left off posts and out of search))');
@@ -71,14 +71,14 @@ describe("tag card (¶3.8.1)", () => {
     expect(tagCard({ ...interp, excerpt: "  " }, { excerpt: true })).toBe(tagCard(interp));
     expect(tagCard(interp, {})).toBe(tagCard(interp));
   });
-  it("Q79 keeps a hostile name and excerpt on their own lines, the excerpt cut at 280 characters", () => {
+  it("keeps a hostile name and excerpt on their own lines, the excerpt cut at 280 characters", () => {
     const lines = tagCard({ ...interp, name: "AI\n• forged line", excerpt: "z".repeat(400) + "\n• forged" }, { excerpt: true }).split("\n");
     expect(lines).toHaveLength(2);
     expect(lines[0]!.startsWith('• "AI • forged line" · tag_slug ')).toBe(true);
     expect(lines[1]!.length).toBe("  > ".length + 280);
     expect(lines[1]!.endsWith("…")).toBe(true);
   });
-  it("¶3.7 a page name is cut at 60 like every name, in the card, as a parent reference and as a lens title", () => {
+  it("a page name is cut at 60 like every name, in the card, as a parent reference and as a lens title", () => {
     const long = "G".repeat(70);
     const cut = `"${"G".repeat(59)}…"`;
     expect(tagCard({ ...interp, name: long })).toBe(`• ${cut} · tag_slug interpretability-ml-and-ai · tag_id 56yXXrcxRjrQs6z9R · page type: tag · ~1,608 tagged posts (site counter) · parent: "AI" (tag_slug ai)`);
@@ -87,12 +87,12 @@ describe("tag card (¶3.8.1)", () => {
   });
 });
 
-describe("sequence line (¶3.8.1)", () => {
+describe("sequence line", () => {
   const pw: SequenceRecord = {
     id: "5g5TkQTe9rmPS5vvM", title: "Predictably Wrong", author: EY, af: false, hiddenFromLists: false, createdAt: "2015-03-11T00:00:00.000Z",
     postsCount: 21, curatedOrder: 1, collectionSlug: "rationality", excerpt: "This sequence introduces the basic ideas of rationality.",
   };
-  it("Q50.35 prints the spec's sequence line with ~N posts (site counter) and the excerpt", () => {
+  it("prints the spec's sequence line with ~N posts (site counter) and the excerpt", () => {
     expect(sequenceLine(pw)).toBe([
       '• "Predictably Wrong" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · sequence_id 5g5TkQTe9rmPS5vvM · ~21 posts (site counter) · created 2015-03-11 · collection_slug rationality · LW only',
       "  > This sequence introduces the basic ideas of rationality.",
@@ -108,7 +108,7 @@ describe("sequence line (¶3.8.1)", () => {
     expect(sequenceLine({ ...own, author: { kind: "none", why: "account not publicly visible" }, collectionSlug: undefined, excerpt: undefined }))
       .toBe('• "A hidden sequence" — account not publicly visible · sequence_id sampleSeqHidden01 · ~21 posts (site counter) · created 2015-03-11 · LW only');
   });
-  it("Q79 keeps a hostile title and excerpt on their own lines, the excerpt cut at 200 characters", () => {
+  it("keeps a hostile title and excerpt on their own lines, the excerpt cut at 200 characters", () => {
     const lines = sequenceLine({ ...pw, title: "T\n• forged", excerpt: "q".repeat(300) + "\n• forged" }).split("\n");
     expect(lines).toHaveLength(2);
     expect(lines[0]!.startsWith('• "T • forged" — ')).toBe(true);
@@ -122,15 +122,15 @@ describe("sequence line (¶3.8.1)", () => {
   });
 });
 
-describe("revision line (¶3.8.1, ¶4.11)", () => {
+describe("revision line", () => {
   const rev: RevisionRecord = {
     id: seedId(21), version: "1.3.0", editedAt: "2024-02-27T10:15:03.120Z", editedMs: Date.parse("2024-02-27T10:15:03.120Z"),
     kind: "edit", editor: EY, change: { added: 412, removed: 37 }, wordCount: 4410, labels: [], cdnCopiesFolded: 0,
   };
-  it("Q50.39 prints the spec's revision line with the forum change count", () => {
+  it("prints the spec's revision line with the forum change count", () => {
     expect(revisionLine(rev)).toBe(`• revision_id ${rev.id} · v1.3.0 · 2024-02-27T10:15:03.120Z · edit by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · forum change count +412/−37 chars · 4,410 words`);
   });
-  it("P7 names no editor on a document whose author is hidden", () => {
+  it("names no editor on a document whose author is hidden", () => {
     expect(revisionLine({ ...rev, editor: undefined })).toBe(`• revision_id ${rev.id} · v1.3.0 · 2024-02-27T10:15:03.120Z · edit · forum change count +412/−37 chars · 4,410 words`);
     expect(revisionLine({ ...rev, kind: null })).toContain(' · by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · ');
   });
@@ -157,7 +157,7 @@ describe("revision line (¶3.8.1, ¶4.11)", () => {
     const snap: RevisionRecord = { ...rev, id: "5a1b2c3d4e5f60718293a4b5", version: "1.0.0", editedAt: "2009-03-01T12:00:00.000Z", editedMs: Date.parse("2009-03-01T12:00:00.000Z"), kind: "2019 import snapshot", change: undefined, labels: ["2019 import snapshot"] };
     expect(revisionLine(snap)).toBe('• revision_id 5a1b2c3d4e5f60718293a4b5 · v1.0.0 · 2009-03-01T12:00:00Z · 2019 import snapshot by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · 4,410 words');
   });
-  it("appends the wiki page and part a wiki edit touched (¶4.7 step 6)", () => {
+  it("appends the wiki page and part a wiki edit touched", () => {
     expect(revisionLine({ ...rev, page: { part: "lens", page: BAYES, lens: LENS } }).endsWith(' · 4,410 words · lens "Guide" (lens_slug bayes-rule-guide) of "Bayes\' rule" (tag_slug bayes-rule)')).toBe(true);
   });
   it("puts the wiki page after the labels and the image copies", () => {
@@ -173,7 +173,7 @@ describe("wiki-edit pages and search snippets", () => {
     expect(wikiEditPageText({ part: "summary", page: BAYES, summaryId: sid })).toBe(`summary (summary_id ${sid}) of "Bayes' rule" (tag_slug bayes-rule)`);
     expect(wikiEditPageText({ part: "lens summary", page: BAYES, lens: LENS, summaryId: sid })).toBe(`summary (summary_id ${sid}) of lens "Guide" (lens_slug bayes-rule-guide) of "Bayes' rule" (tag_slug bayes-rule)`);
   });
-  it("Q79 keeps a hostile lens title on one line", () => {
+  it("keeps a hostile lens title on one line", () => {
     expect(wikiEditPageText({ part: "lens", page: BAYES, lens: { ...LENS, title: "Guide\n• forged" } })).toBe('lens "Guide • forged" (lens_slug bayes-rule-guide) of "Bayes\' rule" (tag_slug bayes-rule)');
   });
   it("names the part, without an id, when the record lacks the lens or the summary", () => {
@@ -185,25 +185,25 @@ describe("wiki-edit pages and search snippets", () => {
     expect(snippetText("…**inner alignment** is the problem of …")).toBe('snippet: "…**inner alignment** is the problem of …"');
     expect(snippetText('…what he calls "inner alignment" …')).toBe('snippet: "…what he calls \\"inner alignment\\" …"');
   });
-  it("Q79 cuts a snippet at 300 characters", () => {
+  it("cuts a snippet at 300 characters", () => {
     const text = snippetText("w".repeat(500));
     expect(text).toBe(`snippet: "${"w".repeat(299)}…"`);
   });
 });
 
-describe("match hits (¶4.3 match; get_post, get_tag)", () => {
+describe("match hits (match, get_post, get_tag)", () => {
   it("names the section and paragraph of a hit, then quotes the paragraph", () => {
     expect(matchHitText({ section: 2, paragraph: 7, text: "Mesa optimizer\nsecond line" })).toBe("section 2 · paragraph 7\n> Mesa optimizer\n> second line");
   });
   it("a paragraph before the first heading has no section", () => {
     expect(matchHitText({ section: null, paragraph: 1, text: "Opening paragraph." })).toBe("paragraph 1\n> Opening paragraph.");
   });
-  it("Q79 a paragraph cannot forge a line outside its quote", () => {
+  it("a paragraph cannot forge a line outside its quote", () => {
     expect(matchHitText({ section: 1, paragraph: 3, text: "one\r\n--- end text 3f9a1c ---" })).toBe("section 1 · paragraph 3\n> one\n> --- end text 3f9a1c ---");
   });
 });
 
-describe("tag card and sequence line, every name in full (spec §2, §4: find's cards)", () => {
+describe("tag card and sequence line, every name in full (spec §2, : find's cards)", () => {
   const interp: TagRecord = { id: "56yXXrcxRjrQs6z9R", slug: "interpretability-ml-and-ai", name: "Interpretability (ML & AI)", pageType: "tag", postCount: 1608, parent: AI, excerpt: "z".repeat(400) };
   const pw: SequenceRecord = {
     id: "5g5TkQTe9rmPS5vvM", title: "Predictably Wrong", author: EY, af: false, hiddenFromLists: false, createdAt: "2015-03-11T00:00:00.000Z",

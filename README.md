@@ -254,6 +254,7 @@ For tag and sequence items, `find` also searches the long form of these abbrevia
 - Session caps, in rolling windows: 150 requests and 100 MB per 10 minutes, and 1,500 requests and 500 MB per 24 hours. Reaching one ends the call with `politeness_cap` and the time the pause ends; this stops runaway loops of calls.
 - Each tool call has a cap on forum requests (find 3, search 5, get_post 3, get_comments 4, list_posts 6, list_comments 5, get_user 4, get_tag 2, get_sequence 3, list_sequences 5, get_history 7, first_use 7, get_links 4, get_reactions 3, get_feed 2, list_tags 2), a deadline of 50 s per call (no new request starts after 40 s; the reply then ends `Stopped early (time limit)` with a cursor) and a download cap of 20 MB. A request that would pass its cap, or start after the download cap is reached, is not sent, and the page ends `Stopped early (request cap)` with a cursor. A retry of a request that got no usable answer (one per request after a dropped connection or an empty or non-JSON 500, 502 or 504; at most two per call after a 429 or 503) is not counted against the call's cap; it is still spaced and counted in the session windows.
 - Site-wide lists in date order (`new` or `old`) that no filter but `af_only` narrows stop after 500 items; other orders end where this server stops reading, at about the 2,000th result (the forum starts no page past it).
+- A list with no person or tag (`list_posts` and `list_comments` across the site, and `get_feed`'s `frontpage` and `quick_takes`) ends only after 3 empty forum pages in a row, because the forum can return an empty page in the middle of such a list. So a list that has really ended can still end a call with a cursor, and one more call ends it.
 - Answers are cached in memory (one LRU of at most about 64 MB, measured as the length of each entry's JSON, with a time to live per kind of data), so paging through a discussion, re-sorting it or asking about a participant reuses one fetch.
 - Every request carries this User-Agent: `lesswrong-mcp/1.1.0 (read-only research extension for Claude Desktop; single user; one request at a time)`.
 - When the forum signals overload or rate-limiting, the spacing grows (up to 30 s) and all requests pause, for at most 15 minutes; during a pause no request is sent, and a call that needs the forum answers `rate_limited` at once, naming the time the pause ends (answers already cached are still served).
@@ -277,6 +278,9 @@ The project is TypeScript (strict). The packed server runs on Node.js 22 or late
 - `npm run build` bundles `src/index.ts` and its dependencies with esbuild into the one file `build/bundle/server/index.mjs` (ESM for Node 22, not minified, no `node_modules`).
 - `npm run pack` builds, then stages `manifest.json`, `icon.png`, `README.md` and `LICENSE` in `build/bundle/`, runs `mcpb validate`, packs `build/lesswrong-mcp-1.1.0.mcpb` and runs `mcpb info` to confirm that the bundle is unsigned. It never signs. `build/` is not kept in git.
 - `npm run smoke` starts the packed bundle over stdio with the network disabled, lists the tools and makes one deliberately wrong call; run `npm run pack` first.
+- `npm run measure` prints, offline, the tokens of `tools/list` and of a fixed set of replies; `docs/design.md` says how to compare two runs.
+
+`docs/design.md` explains how descriptions and replies are shaped (code and tests cite its rules as "spec §1" to "spec §9"). `docs/reference/` holds the forum's GraphQL schema, which the tests check every query against.
 
 ## License
 

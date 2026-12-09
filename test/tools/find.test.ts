@@ -38,26 +38,26 @@ describe("find", () => {
     expect(s([{ kind: "post", query: "AGI Ruin" }], 25)).toEqual([["posts", "AGI Ruin", 0, 10, []], ["posts", "AGI Ruin", 1, 10, []], ["posts", "AGI Ruin", 2, 10, []]]);
     expect(s([{ kind: "sequence", query: "Predictably Wrong" }], 25)).toEqual([["sequences", "Predictably Wrong", 0, 20, []], ["sequences", "Predictably Wrong", 1, 20, []]]);
     expect(s([{ kind: "user", query: "Paul Christiano" }], 10, true)).toEqual([["users", "Paul Christiano", 0, 10, [{ field: "af", value: true }]]]);
-    // ¶4.1 step 1: a bare 17-character query is searched as well as resolved; a URL or a 24-hex id never is.
+    // a bare 17-character query is searched as well as resolved; a URL or a 24-hex id never is.
     expect(s([{ kind: "tag", query: "Superintelligence" }], 10)).toEqual([["tags", "Superintelligence", 0, 10, []], ["tags", "Superintelligence", 0, 3, [{ field: "wikiOnly", value: true }]]]);
     expect(s([{ kind: "post", query: "https://www.lesswrong.com/posts/uMQ3cqWDPHhjtiesc/agi-ruin" }, { kind: "sequence", query: "62bf5f5dc581cd211cc67d49" }], 10)).toEqual([]);
   });
 
-  it("Q33 tag items: the wikiOnly query (hitsPerPage 3) and the abbreviation's long form, reported", () => {
+  it("tag items: the wikiOnly query (hitsPerPage 3) and the abbreviation's long form, reported", () => {
     const r = findSearchSpecs([{ kind: "tag", query: "LLMs" }], 10, false);
     expect(r.specs.map((x) => [x.query, x.hitsPerPage, x.facets ?? []])).toEqual([
       ["LLMs", 10, []], ["LLMs", 3, [{ field: "wikiOnly", value: true }]], ["large language models", 10, []]]);
     expect(r.expansions).toEqual([{ item: 1, short: "LLMs", long: "large language models" }]);
   });
 
-  it("¶7 the largest search request for limit 50 stays within the 4 MB estimate", () => {
+  it("the largest search request for limit 50 stays within the 4 MB estimate", () => {
     const items = Array.from({ length: 5 }, (_, i) => ({ kind: "post" as const, query: `title ${i}` }));
     const specs = findSearchSpecs(items, 50, false).specs;
     expect(estimateBytes(buildSearch(specs))).toBeLessThanOrEqual(4_194_304);
     expect(specs.filter((x) => x.page === 0)).toHaveLength(5); // every item's first page is always sent
   });
 
-  it("¶5b example 2: post + commenter in 3 requests (search, hydrate, forest); P19 counts attributable comments only", async () => {
+  it("a post and its commenter in 3 requests (search, hydrate, forest); counts attributable comments only", async () => {
     const h = h0();
     const out = await h.call("find", { items: [{ kind: "post", query: "AGI Ruin: A List of Lethalities" }, { kind: "user", query: "Paul Christiano", commented_on: "item:1" }] });
     expect(out.isError).toBe(false);
@@ -74,20 +74,20 @@ describe("find", () => {
     expectClean(h);
   });
 
-  it("P19 a commenter's own placeholder and anonymous comment are not counted as theirs", async () => {
+  it("a commenter's own placeholder and anonymous comment are not counted as theirs", async () => {
     // A made-up person, whose three comments sit beside their own placeholder and anonymous comment on the post.
     const P = SAMPLE_PERSON;
     const card = rawUserCard({ ...P, createdAt: "2020-01-01T00:00:00.000Z", karma: 100, afKarma: 0, postCount: 2, commentCount: 5, groups: [] });
     const h = h0([...samplePersonOnAgiRuin(), samplePersonEntry(),
-      searchEntry({ index: "users", query: P.displayName, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: P._id, _id: P._id, displayName: P.displayName }], nbHits: 1 }, "§3.4"),
-      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: [P._id] } }, { results: [card] }, "§3.4")]);
+      searchEntry({ index: "users", query: P.displayName, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: P._id, _id: P._id, displayName: P.displayName }], nbHits: 1 }, "find"),
+      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: [P._id] } }, { results: [card] }, "find")]);
     const out = await h.call("find", { items: [{ kind: "post", query: "AGI Ruin: A List of Lethalities" }, { kind: "user", query: P.displayName, commented_on: "item:1" }] });
     expect(out.isError).toBe(false);
     expect(out.text).toContain(`  1. ★ best match (commented on this post 3 times) — "${P.displayName}" · user_slug ${P.slug}`);
     expectClean(h);
   });
 
-  it("D4 every candidate goes into the resolution cache; a repeated call is answered from the caches", async () => {
+  it("every candidate goes into the resolution cache; a repeated call is answered from the caches", async () => {
     const h = h0(); const args = { items: [{ kind: "post", query: "AGI Ruin: A List of Lethalities" }, { kind: "user", query: "Paul Christiano", commented_on: "item:1" }] };
     await h.call("find", args);
     const c = createCallContext("get_comments", { now: h.clock.now });
@@ -126,9 +126,9 @@ describe("find", () => {
   it("an anonymous post found by search is a candidate when its title holds a query word, never with its author; else it is left out", async () => {
     const run = async (query: string) => {
       const h = createHarness({ families: FAMS, extra: [
-        searchEntry({ index: "posts", query }, { hits: [{ objectID: "anonOracle0000001", _id: "anonOracle0000001", title: "Anonymous Essay", authorDisplayName: "Zebulon Quartermain", body: "On corrigibility." }], nbHits: 1 }, "§3.4"),
-        gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["anonOracle0000001"] } }, { results: [rawPostCard({ _id: "anonOracle0000001", title: "Anonymous Essay", slug: "anonymous-essay", hideAuthor: true, userId: ANON_AUTHOR._id, user: ANON_AUTHOR })] }, "§3.4"),
-        gqlEntry({ root: "posts", view: "slugPost" }, { results: [] }, "§3.4"),
+        searchEntry({ index: "posts", query }, { hits: [{ objectID: "anonOracle0000001", _id: "anonOracle0000001", title: "Anonymous Essay", authorDisplayName: "Zebulon Quartermain", body: "On corrigibility." }], nbHits: 1 }, "find"),
+        gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["anonOracle0000001"] } }, { results: [rawPostCard({ _id: "anonOracle0000001", title: "Anonymous Essay", slug: "anonymous-essay", hideAuthor: true, userId: ANON_AUTHOR._id, user: ANON_AUTHOR })] }, "find"),
+        gqlEntry({ root: "posts", view: "slugPost" }, { results: [] }, "find"),
       ] });
       return (await h.call("find", { items: [{ kind: "post", query }] })).text;
     };
@@ -141,12 +141,12 @@ describe("find", () => {
     expect(out).not.toMatch(/anonAuthorUser001|anon-author|PLANTED-P7-1/);
   });
 
-  it("Q88 P3 two kept posts sharing a slug are remembered under their ids only, never under the slug", async () => {
+  it("two kept posts sharing a slug are remembered under their ids only, never under the slug", async () => {
     const twins = ["twinPostA00000001", "twinPostB00000001"];
     const h = h0([
       ...paulCommentsOnAgiRuin(),
-      searchEntry({ index: "posts", query: "Twin Title", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: twins.map((id) => ({ objectID: id, _id: id, title: "Twin Title" })), nbHits: 2 }, "§3.4"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: twins }, limit: 2 }, { results: twins.map((id) => rawPostCard({ _id: id, title: "Twin Title", slug: "twin-title" })) }, "§6.1, Q88"),
+      searchEntry({ index: "posts", query: "Twin Title", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: twins.map((id) => ({ objectID: id, _id: id, title: "Twin Title" })), nbHits: 2 }, "find"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: twins }, limit: 2 }, { results: twins.map((id) => rawPostCard({ _id: id, title: "Twin Title", slug: "twin-title" })) }, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "Twin Title" }] })).text;
     for (const id of twins) expect(out).toContain(`post_id ${id}`);
@@ -174,7 +174,7 @@ describe("find", () => {
     expect(hydrate).toContain('cs: posts(selector: {slugPost: {slug: "uMQ3cqWDPHhjtiesc"}}, limit: 2) { results { ...POST_CARD } }');
   });
 
-  it("S15 user best match: exact name, karma ≥ 10 and ten times every other candidate", async () => {
+  it("user best match: exact name, karma ≥ 10 and ten times every other candidate", async () => {
     const h = h0();
     expect((await h.call("find", { items: [{ kind: "user", query: "Milo Moses" }] })).text).toContain('  1. ★ best match (exact name) — "Milo Moses"');
     const outranked = (await h.call("find", { items: [{ kind: "user", query: "Milo M." }] })).text;
@@ -185,19 +185,19 @@ describe("find", () => {
     expect(three).not.toContain("★");
   });
 
-  it("S15 an exact-name account that does not dominate and is not outranked: the header says why", async () => {
+  it("an exact-name account that does not dominate and is not outranked: the header says why", async () => {
     const h = h0([
-      searchEntry({ index: "users", query: "Quinnlow", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: "quinnLowUser00001", _id: "quinnLowUser00001", displayName: "Quinnlow" }], nbHits: 1 }, "§3.4"),
-      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: ["quinnLowUser00001"] }, limit: 1 }, { results: [rawUserCard({ _id: "quinnLowUser00001", slug: "quinn-low", displayName: "Quinnlow", karma: 5, deleted: false, deleteContent: false })] }, "§3.4, §5.3"),
-      gqlEntry({ root: "GetUserBySlug", args: { slug: "quinnlow" } }, null, "§9.1"),
+      searchEntry({ index: "users", query: "Quinnlow", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: "quinnLowUser00001", _id: "quinnLowUser00001", displayName: "Quinnlow" }], nbHits: 1 }, "find"),
+      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: ["quinnLowUser00001"] }, limit: 1 }, { results: [rawUserCard({ _id: "quinnLowUser00001", slug: "quinn-low", displayName: "Quinnlow", karma: 5, deleted: false, deleteContent: false })] }, "find"),
+      gqlEntry({ root: "GetUserBySlug", args: { slug: "quinnlow" } }, null, "find"),
       searchEntry({ index: "users", query: "Rivernear", page: 0, hitsPerPage: 10, facetFilters: [] }, {
         hits: [{ objectID: "riverNearUser0001", _id: "riverNearUser0001", displayName: "Rivernear" }, { objectID: "riverNearFan00001", _id: "riverNearFan00001", displayName: "Rivernear Fan" }], nbHits: 2,
-      }, "§3.4"),
+      }, "find"),
       gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: ["riverNearUser0001", "riverNearFan00001"] }, limit: 2 }, { results: [
         rawUserCard({ _id: "riverNearUser0001", slug: "river-near", displayName: "Rivernear", karma: 100, deleted: false, deleteContent: false }),
         rawUserCard({ _id: "riverNearFan00001", slug: "river-near-fan", displayName: "Rivernear Fan", karma: 50, deleted: false, deleteContent: false }),
-      ] }, "§3.4"),
-      gqlEntry({ root: "GetUserBySlug", args: { slug: "rivernear" } }, null, "§9.1"),
+      ] }, "find"),
+      gqlEntry({ root: "GetUserBySlug", args: { slug: "rivernear" } }, null, "find"),
     ]);
     const low = (await h.call("find", { items: [{ kind: "user", query: "Quinnlow" }] })).text;
     expect(low).toContain('Item 1 · user "Quinnlow"\n  an exact-name account exists, but its karma is below 10\n');
@@ -209,13 +209,13 @@ describe("find", () => {
     expectClean(h);
   });
 
-  it("Q89 slug guesses are labelled as possible namesakes", async () => {
+  it("slug guesses are labelled as possible namesakes", async () => {
     const out = (await h0().call("find", { items: [{ kind: "user", query: "Habryka" }] })).text;
     expect(out).toContain('"Habryka" · user_slug habryka');
     expect(out).toContain("slug match (may be a namesake)");
   });
 
-  it("Q59 tag hits are hydrated with tag(_id) aliases; alias hits rank before plain search hits", async () => {
+  it("tag hits are hydrated with tag(_id) aliases; alias hits rank before plain search hits", async () => {
     const h = h0();
     const out = (await h.call("find", { items: [{ kind: "tag", query: "mech interp" }] })).text;
     const gql = h.forum.requests.find((r) => r.endpoint === "graphql")!.body;
@@ -226,13 +226,13 @@ describe("find", () => {
     expect(out).toContain('Also searched: "mechanistic interpretability" for "mech interp" (item 1)');
   });
 
-  it("#135 an admin-only page among a tag item's search hits is left out, as the site's search leaves it out", async () => {
+  it("an admin-only page among a tag item's search hits is left out, as the site's search leaves it out", async () => {
     const h = h0([
       searchEntry({ index: "tags", query: "store more features", page: 0, hitsPerPage: 10, facetFilters: [] }, {
         hits: [{ objectID: "adminOnlyTag00001", _id: "adminOnlyTag00001", name: "Admin Only Tag" }, { objectID: "56yXXrcxRjrQs6z9R", _id: "56yXXrcxRjrQs6z9R", name: "Interpretability (ML & AI)" }],
         nbHits: 2,
-      }, "§3.4, #135"),
-      searchEntry({ index: "tags", query: "store more features", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "§3.4"),
+      }, "find"),
+      searchEntry({ index: "tags", query: "store more features", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "tag", query: "store more features" }] })).text;
     expect(out).toContain("tag_id 56yXXrcxRjrQs6z9R");
@@ -246,22 +246,22 @@ describe("find", () => {
     expect(out).toContain("found by slug; not among the search hits read");
   });
 
-  it("Q44 an id or URL query is resolved through GraphQL, never search", async () => {
+  it("an id or URL query is resolved through GraphQL, never search", async () => {
     const h = h0();
     const out = (await h.call("find", { items: [{ kind: "post", query: "https://www.lesswrong.com/posts/uMQ3cqWDPHhjtiesc/agi-ruin" }] })).text;
     expect(h.forum.requests.map((r) => r.endpoint)).toEqual(["graphql"]);
     expect(out).toContain("  1. ★ best match (identifier) — \"AGI Ruin: A List of Lethalities\"");
   });
 
-  it("¶4.1 step 1 a 17-letter word that resolves as no identifier is searched: Superintelligence lists the page under a not-an-id note", async () => {
+  it("a 17-letter word that resolves as no identifier is searched: Superintelligence lists the page under a not-an-id note", async () => {
     const page = rawTagCard({ _id: "superintelTag0001", name: "Superintelligence", slug: "superintelligence", postCount: 210 });
     const h = h0([
-      searchEntry({ index: "tags", query: "Superintelligence", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: page._id, _id: page._id, name: page.name }], nbHits: 1 }, "§3.4"),
-      searchEntry({ index: "tags", query: "Superintelligence", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "§3.4"),
-      gqlEntry({ root: "tag", id: page._id }, { result: page }, "§10.2"),
-      // the word tried as an id (D1: a missing and a hidden id read alike) and as a slug (the catch-alls: no page has it in this case)
-      { source: "§10.2", match: { root: "tag", id: "Superintelligence" }, error: { message: "app.missing_document" } },
-      { source: "§10.2", match: { root: "multiDocument", id: "Superintelligence" }, error: { message: "app.missing_document" } },
+      searchEntry({ index: "tags", query: "Superintelligence", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: page._id, _id: page._id, name: page.name }], nbHits: 1 }, "find"),
+      searchEntry({ index: "tags", query: "Superintelligence", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "find"),
+      gqlEntry({ root: "tag", id: page._id }, { result: page }, "find"),
+      // the word tried as an id (a missing and a hidden id read alike) and as a slug (the catch-alls: no page has it in this case)
+      { source: "find", match: { root: "tag", id: "Superintelligence" }, error: { message: "app.missing_document" } },
+      { source: "find", match: { root: "multiDocument", id: "Superintelligence" }, error: { message: "app.missing_document" } },
     ]);
     const out = await h.call("find", { items: [{ kind: "tag", query: "Superintelligence" }] });
     expect(out.isError).toBe(false);
@@ -277,10 +277,10 @@ describe("find", () => {
     expectClean(h);
   });
 
-  it("¶4.1 step 1 a real 17-character id gives one identifier candidate and lists no search hit", async () => {
+  it("a real 17-character id gives one identifier candidate and lists no search hit", async () => {
     const h = h0([
-      searchEntry({ index: "posts", query: "uMQ3cqWDPHhjtiesc", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: "zHhGa3iQBQcdSifFL", _id: "zHhGa3iQBQcdSifFL" }], nbHits: 1 }, "§3.4"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["zHhGa3iQBQcdSifFL"] }, limit: 1 }, { results: [rawPostCard({ _id: "zHhGa3iQBQcdSifFL", title: "PLANTED-F3-hit", slug: "planted-f3-hit" })] }, "§6.1"),
+      searchEntry({ index: "posts", query: "uMQ3cqWDPHhjtiesc", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: "zHhGa3iQBQcdSifFL", _id: "zHhGa3iQBQcdSifFL" }], nbHits: 1 }, "find"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["zHhGa3iQBQcdSifFL"] }, limit: 1 }, { results: [rawPostCard({ _id: "zHhGa3iQBQcdSifFL", title: "PLANTED-F3-hit", slug: "planted-f3-hit" })] }, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "uMQ3cqWDPHhjtiesc" }] })).text;
     expect(out).toContain('Item 1 · post "uMQ3cqWDPHhjtiesc"\n  1. ★ best match (identifier) — "AGI Ruin: A List of Lethalities"');
@@ -290,7 +290,7 @@ describe("find", () => {
     expectClean(h);
   });
 
-  it("P3 P4 unlisted posts and hidden sequences resolve by id, flagged, and are never title or listing candidates", async () => {
+  it("unlisted posts and hidden sequences resolve by id, flagged, and are never title or listing candidates", async () => {
     const h = h0();
     expect((await h.call("find", { items: [{ kind: "post", query: "unlistedPost00001" }] })).text).toContain("reachable by link only");
     expect((await h.call("find", { items: [{ kind: "sequence", query: "hiddenSeq00000001" }] })).text).toContain("not in the site's sequence lists");
@@ -303,7 +303,7 @@ describe("find", () => {
     expect(h.services.caches.get("collections", "all")).toBeDefined();
   });
 
-  it("#109 commented_on a debate post reads its turns, so the discussion it caches labels replies to them in get_comments", async () => {
+  it("commented_on a debate post reads its turns, so the discussion it caches labels replies to them in get_comments", async () => {
     // The forest cache is shared: one find loads without the turns would leave get_comments unable to name a turn's author.
     const D = "qbcuk8WwFnTZcXTd6";
     const h = createHarness({ families: FAMS, extra: [
@@ -320,14 +320,14 @@ describe("find", () => {
     expect(out).toMatch(/reply to a debate turn by "Thomas Kwa" \(user_slug thomas-kwa\) · comment_id turnReply00000001/);
   });
 
-  it("#135 an admin-only page's id resolves, flagged: the site opens it from its URL", async () => {
+  it("an admin-only page's id resolves, flagged: the site opens it from its URL", async () => {
     const out = (await h0().call("find", { items: [{ kind: "tag", query: "adminOnlyTag00001" }] })).text;
     expect(out).toContain('★ best match (identifier) — "Admin Only Tag" · tag_slug admin-only-tag · tag_id adminOnlyTag00001');
     expect(out).toContain("admin-only (left off posts and out of search)");
     expect(out).not.toContain("not resolved");
   });
 
-  it("P4 a book that lists a sequence twice shows it twice, in the book's order, as the forum's Book.sequences returns it", async () => {
+  it("a book that lists a sequence twice shows it twice, in the book's order, as the forum's Book.sequences returns it", async () => {
     // Book.sequences loads one row per sequenceIds entry, in order, so a repeated id comes back as a repeated row.
     type Row = { _id: string };
     const listing = loadFamilies("sequences").find((e) => "root" in e.match && e.match.root === "collections")!;
@@ -341,7 +341,7 @@ describe("find", () => {
       + '"Fake Beliefs" (sequence_id fakeBeliefsSeq001, LW only), "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM, LW only)\n');
   });
 
-  it("¶4.1 step 4 a bare collection slug as a sequence query matches its collection, as the alias table does", async () => {
+  it("a bare collection slug as a sequence query matches its collection, as the alias table does", async () => {
     const expected: Record<string, string> = {
       rationality: '"Rationality: A-Z" · collection_slug rationality', codex: '"The Codex" · collection_slug codex',
       highlights: '"Sequence Highlights" · collection_slug highlights', bestoflesswrong: '"Best of LessWrong" · collection_slug bestoflesswrong',
@@ -349,8 +349,8 @@ describe("find", () => {
     };
     const h = h0([
       ...paulCommentsOnAgiRuin(),
-      ...[...Object.keys(expected), "Harry Potter and the Methods of Rationality"].map((q) =>   // "hpmor" is an abbreviation too (Q33)
-        searchEntry({ index: "sequences", query: q, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 0 }, "§3.4")),
+      ...[...Object.keys(expected), "Harry Potter and the Methods of Rationality"].map((q) =>   // "hpmor" is an abbreviation too
+        searchEntry({ index: "sequences", query: q, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 0 }, "find")),
     ]);
     for (const [slug, line] of Object.entries(expected)) {
       const out = (await h.call("find", { items: [{ kind: "sequence", query: slug }] })).text;
@@ -358,12 +358,12 @@ describe("find", () => {
       expect(out, slug).not.toContain("No candidates match");
     }
     // the slug is compared whole and case-insensitively, never as a title fragment
-    expect((await h0([searchEntry({ index: "sequences", query: "Codex", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 0 }, "§3.4")])
+    expect((await h0([searchEntry({ index: "sequences", query: "Codex", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 0 }, "find")])
       .call("find", { items: [{ kind: "sequence", query: "Codex" }] })).text).toContain('★ best match (collection) — "The Codex" · collection_slug codex');
     expectClean(h);
   });
 
-  it("¶4.1 step 5 the parse notes of commented_on are printed under the item header: a comment permalink's commentId is ignored, and said so", async () => {
+  it("the parse notes of commented_on are printed under the item header: a comment permalink's commentId is ignored, and said so", async () => {
     const h = h0();
     const out = (await h.call("find", { items: [
       { kind: "user", query: "Paul Christiano", commented_on: "https://www.lesswrong.com/posts/uMQ3cqWDPHhjtiesc/agi-ruin?commentId=HRDoDnHv8bvoW7oPZ" },
@@ -388,8 +388,8 @@ describe("find", () => {
   it("af_only + commented_on: a commenter whose card was not read is left out as unchecked, never counted as non-AF", async () => {
     const h = h0([
       ...paulCommentsOnAgiRuin(),
-      searchEntry({ index: "users", query: "Christiano", page: 0, hitsPerPage: 10, facetFilters: [["af:true"]] }, { hits: [], nbHits: 0 }, "§3.4, §5.4"),
-      gqlEntry({ root: "GetUserBySlug", args: { slug: "christiano" } }, null, "§9.1"),
+      searchEntry({ index: "users", query: "Christiano", page: 0, hitsPerPage: 10, facetFilters: [["af:true"]] }, { hits: [], nbHits: 0 }, "find"),
+      gqlEntry({ root: "GetUserBySlug", args: { slug: "christiano" } }, null, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "AGI Ruin: A List of Lethalities" }, { kind: "user", query: "Christiano", commented_on: "item:1" }], af_only: true })).text;
     expect(out).toContain("1 commenter was left out because AF membership could not be checked (repeat without af_only to see them)");
@@ -402,12 +402,12 @@ describe("find", () => {
       ...paulCommentsOnAgiRuin(),
       searchEntry({ index: "users", query: "Christiano", page: 0, hitsPerPage: 10, facetFilters: [["af:true"]] }, {
         hits: [{ objectID: "christianoAfMbr01", _id: "christianoAfMbr01", displayName: "Christiano Afmember" }], nbHits: 1,
-      }, "§3.4, §5.4"),
+      }, "find"),
       gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: ["christianoAfMbr01"] }, limit: 1 }, {
         results: [rawUserCard({ _id: "christianoAfMbr01", slug: "christiano-afmember", displayName: "Christiano Afmember", karma: 200, groups: ["alignmentForum"], deleted: false, deleteContent: false })],
-      }, "§3.4"),
+      }, "find"),
       gqlEntry({ root: "GetUserBySlug", args: { slug: "christiano" } },
-        rawUserCard({ _id: "christianoGuess01", slug: "christiano", displayName: "Christiano", karma: 40, groups: [], deleted: false, deleteContent: false }), "§9.1"),
+        rawUserCard({ _id: "christianoGuess01", slug: "christiano", displayName: "Christiano", karma: 40, groups: [], deleted: false, deleteContent: false }), "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "AGI Ruin: A List of Lethalities" }, { kind: "user", query: "Christiano", commented_on: "item:1" }], af_only: true })).text;
     expect(out).toContain('Item 2 · user "Christiano" (commenters of post_id uMQ3cqWDPHhjtiesc first)\n  1 non-AF candidate was left out\n'
@@ -419,7 +419,7 @@ describe("find", () => {
   it("af_only + commented_on: a commenter's card from a slug guess is checked for AF membership", async () => {
     const h = h0([
       ...paulCommentsOnAgiRuin(),
-      searchEntry({ index: "users", query: "paulfchristiano", page: 0, hitsPerPage: 10, facetFilters: [["af:true"]] }, { hits: [], nbHits: 0 }, "§3.4, §5.4"),
+      searchEntry({ index: "users", query: "paulfchristiano", page: 0, hitsPerPage: 10, facetFilters: [["af:true"]] }, { hits: [], nbHits: 0 }, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "AGI Ruin: A List of Lethalities" }, { kind: "user", query: "paulfchristiano", commented_on: "item:1" }], af_only: true })).text;
     expect(out).toContain('★ best match (commented on this post 3 times) — "paulfchristiano" · user_slug paulfchristiano');
@@ -429,7 +429,7 @@ describe("find", () => {
   it("af_only never removes collections or books; the echo says so", async () => {
     const h = h0([
       ...paulCommentsOnAgiRuin(),
-      searchEntry({ index: "sequences", query: "The Sequences", page: 0, hitsPerPage: 10, facetFilters: [["af:true"]] }, { hits: [], nbHits: 0 }, "§3.4, §5.4"),
+      searchEntry({ index: "sequences", query: "The Sequences", page: 0, hitsPerPage: 10, facetFilters: [["af:true"]] }, { hits: [], nbHits: 0 }, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "sequence", query: "The Sequences" }], af_only: true })).text;
     expect(out).toContain('★ best match (collection) — "Rationality: A-Z" · collection_slug rationality');
@@ -446,7 +446,7 @@ describe("find", () => {
       .toBe('Error (bad_input): commented_on: "item:3" names no item of this call (it has 2 items). Use item:1 to item:2, counting from 1.');
   });
 
-  it("empty: the filtered-list template with each kind's hint, verbatim (¶4.1)", async () => {
+  it("empty: the filtered-list template with each kind's hint, verbatim", async () => {
     const h = h0();
     const empty = async (kind: string) => (await h.call("find", { items: [{ kind, query: "zzqq" }] })).text;
     const user = await empty("user");
@@ -466,9 +466,9 @@ describe("find", () => {
   it("exact title and exact name compare composed and decomposed accents alike (NFC)", async () => {
     const decomposed = "Jo\u{301}zsef Ga\u{301}l";
     const h = h0([
-      searchEntry({ index: "users", query: decomposed, page: 0, hitsPerPage: 10 }, { hits: [{ objectID: "jozsefGalUser0001", _id: "jozsefGalUser0001", displayName: "József Gál" }], nbHits: 1 }, "§3.4"),
-      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: ["jozsefGalUser0001"] }, limit: 1 }, { results: [rawUserCard({ _id: "jozsefGalUser0001", slug: "jozsef-gal", displayName: "József Gál", karma: 50, deleted: false, deleteContent: false })] }, "§3.4"),
-      gqlEntry({ root: "GetUserBySlug", args: { slug: "jo-zsef-ga-l" } }, null, "§9.1"),
+      searchEntry({ index: "users", query: decomposed, page: 0, hitsPerPage: 10 }, { hits: [{ objectID: "jozsefGalUser0001", _id: "jozsefGalUser0001", displayName: "József Gál" }], nbHits: 1 }, "find"),
+      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: ["jozsefGalUser0001"] }, limit: 1 }, { results: [rawUserCard({ _id: "jozsefGalUser0001", slug: "jozsef-gal", displayName: "József Gál", karma: 50, deleted: false, deleteContent: false })] }, "find"),
+      gqlEntry({ root: "GetUserBySlug", args: { slug: "jo-zsef-ga-l" } }, null, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "user", query: decomposed }] })).text;
     expect(out).toContain("★ best match (exact name)");
@@ -486,7 +486,7 @@ describe("find", () => {
     const reread = JSON.parse(h.forum.requests.at(-1)!.body).query as string;
     expect(reread).toContain('t1: tag(selector: {_id: "manyTag0000000009"})');
     expect(next).toContain('Item 1 · tag "alignment" (continued) · other rows: "search"\n  9. "alignment topic 9"');
-    // ¶4.1 step 1: a bare 17-character string that is neither id nor slug was searched as a title too; nothing matched, so
+    // a bare 17-character string that is neither id nor slug was searched as a title too; nothing matched, so
     // the item prints its note and the empty template, and the continuation resolves nothing again.
     expect(reread).not.toContain("r2p:");
     expect(next).toContain('Item 2 · post "AAAAAAAAAAAAAAAAA"\n  not an id or slug: no publicly visible post opens by the id or slug "AAAAAAAAAAAAAAAAA"; searched as a title instead\n'
@@ -496,11 +496,11 @@ describe("find", () => {
     expectClean(h);
   });
 
-  it("¶4.1 step 1 a 24-hex id or a URL is never searched; an id the forum refuses keeps its not-resolved line and is resolved again on a continuation", async () => {
+  it("a 24-hex id or a URL is never searched; an id the forum refuses keeps its not-resolved line and is resolved again on a continuation", async () => {
     const h = createHarness({ families: FAMS, extra: [
       ...manyTagHitsFor("alignment", 10),
-      { source: "§6.1", match: { root: "post", id: "BBBBBBBBBBBBBBBBB" }, error: { message: "app.operation_not_allowed" } },
-      searchEntry({ index: "posts", query: "BBBBBBBBBBBBBBBBB", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 0 }, "§3.4"),
+      { source: "find", match: { root: "post", id: "BBBBBBBBBBBBBBBBB" }, error: { message: "app.operation_not_allowed" } },
+      searchEntry({ index: "posts", query: "BBBBBBBBBBBBBBBBB", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 0 }, "find"),
     ] });
     const first = (await h.call("find", { items: [{ kind: "tag", query: "alignment" }, { kind: "post", query: "BBBBBBBBBBBBBBBBB" }], max_tokens: 2000 })).text;
     const next = (await h.call("find", { cursor: /cursor "(c_[A-Za-z0-9_-]{22})"/.exec(first)![1] })).text;
@@ -536,11 +536,11 @@ describe("find: what stays listed when search alone fills the page", () => {
 
   /** The users index answers with `hits` (those in `named` hold exactly the query as display name), and the query's one slug guess with `guess`. */
   const people = (query: string, hits: string[], nbHits: number, guess: Parameters<typeof rawUserCard>[0] | null, named: string[] = []) => [
-    searchEntry({ index: "users", query, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: hits.map((id) => ({ objectID: id, _id: id, displayName: id })), nbHits }, "§3.4"),
+    searchEntry({ index: "users", query, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: hits.map((id) => ({ objectID: id, _id: id, displayName: id })), nbHits }, "find"),
     gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: hits }, limit: hits.length }, {
       results: hits.map((id) => rawUserCard({ _id: id, slug: id.toLowerCase(), displayName: named.includes(id) ? query : `Person ${id}`, karma: 5 })),
-    }, "§3.4"),
-    gqlEntry({ root: "GetUserBySlug", args: { slug: query.toLowerCase() } }, guess === null ? null : rawUserCard(guess), "§9.1"),
+    }, "find"),
+    gqlEntry({ root: "GetUserBySlug", args: { slug: query.toLowerCase() } }, guess === null ? null : rawUserCard(guess), "find"),
   ];
   const user = (query: string, limit?: number) => ({ items: [{ kind: "user", query }], ...(limit !== undefined && { limit }) });
 
@@ -577,9 +577,9 @@ describe("find: what stays listed when search alone fills the page", () => {
     const hits = ids("plainPost", 3);
     const hit = (id: string) => ({ objectID: id, _id: id, title: id });
     const h = h0([
-      searchEntry({ index: "posts", query: "Eta Theta", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: hits.map(hit), nbHits: 3 }, "§3.4"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: hits }, limit: 3 }, { results: hits.map((id) => rawPostCard({ _id: id, title: `Post ${id}` })) }, "§3.4"),
-      gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "eta-theta" } }, { results: [rawPostCard({ _id: hits[2]!, title: `Post ${hits[2]}`, slug: "eta-theta" })] }, "§3.4"),
+      searchEntry({ index: "posts", query: "Eta Theta", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: hits.map(hit), nbHits: 3 }, "find"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: hits }, limit: 3 }, { results: hits.map((id) => rawPostCard({ _id: id, title: `Post ${id}` })) }, "find"),
+      gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "eta-theta" } }, { results: [rawPostCard({ _id: hits[2]!, title: `Post ${hits[2]}`, slug: "eta-theta" })] }, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "Eta Theta" }], limit: 2 })).text;
     expect(out).toContain(`post_id ${hits[2]}`);
@@ -603,10 +603,10 @@ describe("find: what stays listed when search alone fills the page", () => {
     const shown = [...page, ...again.slice(1)];
     const hit = (id: string) => ({ objectID: id, _id: id, title: id });
     const h = h0([
-      searchEntry({ index: "posts", query: "Twice Shown", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: page.map(hit), nbHits: 16 }, "§3.4"),
-      searchEntry({ index: "posts", query: "Twice Shown", page: 1, hitsPerPage: 10, facetFilters: [] }, { hits: again.map(hit), nbHits: 16 }, "§3.4"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: shown }, limit: shown.length }, { results: shown.map((id) => rawPostCard({ _id: id, title: `Post ${id}` })) }, "§3.4"),
-      gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "twice-shown" } }, { results: [] }, "§3.4"),
+      searchEntry({ index: "posts", query: "Twice Shown", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: page.map(hit), nbHits: 16 }, "find"),
+      searchEntry({ index: "posts", query: "Twice Shown", page: 1, hitsPerPage: 10, facetFilters: [] }, { hits: again.map(hit), nbHits: 16 }, "find"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: shown }, limit: shown.length }, { results: shown.map((id) => rawPostCard({ _id: id, title: `Post ${id}` })) }, "find"),
+      gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "twice-shown" } }, { results: [] }, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "Twice Shown" }], limit: 16, max_tokens: 40000 })).text;
     expect(out.endsWith("End of results.")).toBe(true);
@@ -615,13 +615,13 @@ describe("find: what stays listed when search alone fills the page", () => {
   it("a word that is no id or slug is searched, and its unread hits count", async () => {
     const page = rawTagCard({ _id: "superintelTag0001", name: "Superintelligence", slug: "superintelligence", postCount: 210 });
     const h = h0([
-      searchEntry({ index: "tags", query: "Superintelligence", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: page._id, _id: page._id, name: page.name }], nbHits: 50 }, "§3.4"),
-      searchEntry({ index: "tags", query: "Superintelligence", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "§3.4"),
-      gqlEntry({ root: "tag", id: page._id }, { result: page }, "§3.4"),
-      gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "superintelligence" }, limit: 1 }, { results: [] }, "§3.4"),
-      gqlEntry({ root: "TagPreview", args: { slug: "superintelligence" } }, null, "§3.4"),
-      { source: "§10.2", match: { root: "tag", id: "Superintelligence" }, error: { message: "app.missing_document" } },
-      { source: "§10.2", match: { root: "multiDocument", id: "Superintelligence" }, error: { message: "app.missing_document" } },
+      searchEntry({ index: "tags", query: "Superintelligence", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: page._id, _id: page._id, name: page.name }], nbHits: 50 }, "find"),
+      searchEntry({ index: "tags", query: "Superintelligence", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "find"),
+      gqlEntry({ root: "tag", id: page._id }, { result: page }, "find"),
+      gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "superintelligence" }, limit: 1 }, { results: [] }, "find"),
+      gqlEntry({ root: "TagPreview", args: { slug: "superintelligence" } }, null, "find"),
+      { source: "find", match: { root: "tag", id: "Superintelligence" }, error: { message: "app.missing_document" } },
+      { source: "find", match: { root: "multiDocument", id: "Superintelligence" }, error: { message: "app.missing_document" } },
     ]);
     const out = (await h.call("find", { items: [{ kind: "tag", query: "Superintelligence" }] })).text;
     expect(out).toContain("not an id or slug");
@@ -632,11 +632,11 @@ describe("find: what stays listed when search alone fills the page", () => {
     const hits = ids("plainPost", 12);
     const hit = (id: string) => ({ objectID: id, _id: id, title: id });
     const h = h0([
-      searchEntry({ index: "posts", query: "Long Answer", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: hits.slice(0, 10).map(hit), nbHits: 12 }, "§3.4"),
-      searchEntry({ index: "posts", query: "Long Answer", page: 1, hitsPerPage: 10, facetFilters: [] }, { hits: hits.slice(10).map(hit), nbHits: 12 }, "§3.4"),
-      searchEntry({ index: "posts", query: "Long Answer", page: 2, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 12 }, "§3.4"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: hits }, limit: 12 }, { results: hits.map((id) => rawPostCard({ _id: id, title: `Post ${id}` })) }, "§3.4"),
-      gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "long-answer" } }, { results: [] }, "§3.4"),
+      searchEntry({ index: "posts", query: "Long Answer", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: hits.slice(0, 10).map(hit), nbHits: 12 }, "find"),
+      searchEntry({ index: "posts", query: "Long Answer", page: 1, hitsPerPage: 10, facetFilters: [] }, { hits: hits.slice(10).map(hit), nbHits: 12 }, "find"),
+      searchEntry({ index: "posts", query: "Long Answer", page: 2, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 12 }, "find"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: hits }, limit: 12 }, { results: hits.map((id) => rawPostCard({ _id: id, title: `Post ${id}` })) }, "find"),
+      gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "long-answer" } }, { results: [] }, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "Long Answer" }], limit: 25, max_tokens: 40000 })).text;
     expect(out.endsWith("End of results.")).toBe(true);
@@ -648,7 +648,7 @@ describe("find: what stays listed when search alone fills the page", () => {
   });
 
   it("an item resolved by its id has no search behind its answer, whatever the forum counts", async () => {
-    const h = h0([searchEntry({ index: "posts", query: "uMQ3cqWDPHhjtiesc", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 50 }, "§3.4")]);
+    const h = h0([searchEntry({ index: "posts", query: "uMQ3cqWDPHhjtiesc", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 50 }, "find")]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "uMQ3cqWDPHhjtiesc" }] })).text;
     expect(out).toContain("★ best match (identifier)");
     expect(out.endsWith("End of results.")).toBe(true);
@@ -674,7 +674,7 @@ describe("find: what stays listed when search alone fills the page", () => {
 
   /** Two user items at once: the hydrate of both lists is one request. */
   const pair = (a: ReturnType<typeof people>, b: ReturnType<typeof people>, all: string[]) => h0([
-    gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: all }, limit: all.length }, { results: all.map((id) => rawUserCard({ _id: id, slug: id.toLowerCase(), displayName: `Person ${id}`, karma: 5 })) }, "§3.4"),
+    gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: all }, limit: all.length }, { results: all.map((id) => rawUserCard({ _id: id, slug: id.toLowerCase(), displayName: `Person ${id}`, karma: 5 })) }, "find"),
     ...a, ...b,
   ]);
   const twoUsers = (a: string, b: string) => ({ items: [{ kind: "user", query: a }, { kind: "user", query: b }] });
@@ -711,8 +711,8 @@ describe("find: what stays listed when search alone fills the page", () => {
   const buriedPage = (query: string) => {
     const description = { plaintextDescription: "A page.", markdown: "A page.", version: "1.0.0", editedAt: "2025-01-01T00:00:00.000Z", wordCount: 2 };
     return [
-      searchEntry({ index: "tags", query, page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [{ objectID: "buriedWikiPage001", _id: "buriedWikiPage001", name: "Buried page" }], nbHits: 1 }, "§3.4"),
-      gqlEntry({ root: "tag", id: "buriedWikiPage001" }, { result: rawTagFull({ _id: "buriedWikiPage001", name: "Buried page", slug: "buried-page", wikiOnly: true, postCount: 0, parentTag: null, description }) }, "§3.4"),
+      searchEntry({ index: "tags", query, page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [{ objectID: "buriedWikiPage001", _id: "buriedWikiPage001", name: "Buried page" }], nbHits: 1 }, "find"),
+      gqlEntry({ root: "tag", id: "buriedWikiPage001" }, { result: rawTagFull({ _id: "buriedWikiPage001", name: "Buried page", slug: "buried-page", wikiOnly: true, postCount: 0, parentTag: null, description }) }, "find"),
       ...manyTagHitsFor(query, 10),
     ];
   };
@@ -728,9 +728,9 @@ describe("find: what stays listed when search alone fills the page", () => {
   it("a post found only by its slug stays listed, and is not said to be missing from search", async () => {
     const hits = ids("plainPost", 10);
     const h = h0([
-      searchEntry({ index: "posts", query: "Alpha Beta", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: hits.map((id) => ({ objectID: id, _id: id, title: id })), nbHits: 10 }, "§3.4"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: hits }, limit: 10 }, { results: hits.map((id) => rawPostCard({ _id: id, title: `Post ${id}` })) }, "§3.4"),
-      gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "alpha-beta" } }, { results: [rawPostCard({ _id: "renamedPost000001", title: "A New Name", slug: "alpha-beta" })] }, "§3.4"),
+      searchEntry({ index: "posts", query: "Alpha Beta", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: hits.map((id) => ({ objectID: id, _id: id, title: id })), nbHits: 10 }, "find"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: hits }, limit: 10 }, { results: hits.map((id) => rawPostCard({ _id: id, title: `Post ${id}` })) }, "find"),
+      gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "alpha-beta" } }, { results: [rawPostCard({ _id: "renamedPost000001", title: "A New Name", slug: "alpha-beta" })] }, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "Alpha Beta" }] })).text;
     expect(out).toContain("post_id renamedPost000001");
@@ -756,7 +756,7 @@ describe("find: what stays listed when search alone fills the page", () => {
     const h = h0([
       searchEntry({ index: "tags", query: "alignment", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, {
         hits: [{ objectID: both, _id: both, name: "alignment topic 10" }, { objectID: "buriedWikiPage001", _id: "buriedWikiPage001", name: "Buried page" }], nbHits: 2,
-      }, "§3.4"),
+      }, "find"),
       ...buriedPage("alignment").slice(1),
     ]);
     const out = (await h.call("find", { items: [{ kind: "tag", query: "alignment" }], max_tokens: 40000 })).text;
@@ -766,9 +766,9 @@ describe("find: what stays listed when search alone fills the page", () => {
 
   it("with limit 1 an exact title outlasts a post found only by slug", async () => {
     const h = h0([
-      searchEntry({ index: "posts", query: "Gamma Delta", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: "exactTitlePost001", _id: "exactTitlePost001", title: "Gamma Delta" }], nbHits: 1 }, "§3.4"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["exactTitlePost001"] }, limit: 1 }, { results: [rawPostCard({ _id: "exactTitlePost001", title: "Gamma Delta" })] }, "§3.4"),
-      gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "gamma-delta" } }, { results: [rawPostCard({ _id: "renamedPost000002", title: "A New Name", slug: "gamma-delta" })] }, "§3.4"),
+      searchEntry({ index: "posts", query: "Gamma Delta", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: "exactTitlePost001", _id: "exactTitlePost001", title: "Gamma Delta" }], nbHits: 1 }, "find"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["exactTitlePost001"] }, limit: 1 }, { results: [rawPostCard({ _id: "exactTitlePost001", title: "Gamma Delta" })] }, "find"),
+      gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "gamma-delta" } }, { results: [rawPostCard({ _id: "renamedPost000002", title: "A New Name", slug: "gamma-delta" })] }, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "post", query: "Gamma Delta" }], limit: 1 })).text;
     expect(out).toContain("post_id exactTitlePost001");
@@ -777,15 +777,15 @@ describe("find: what stays listed when search alone fills the page", () => {
 
   it("with limit 1 an exact tag name outlasts a page from the wiki-only query", async () => {
     const description = { plaintextDescription: "A page.", markdown: "A page.", version: "1.0.0", editedAt: "2025-01-01T00:00:00.000Z", wordCount: 2 };
-    const page = (id: string, name: string, slug: string) => gqlEntry({ root: "tag", id }, { result: rawTagFull({ _id: id, name, slug, wikiOnly: false, postCount: 0, parentTag: null, description }) }, "§3.4");
+    const page = (id: string, name: string, slug: string) => gqlEntry({ root: "tag", id }, { result: rawTagFull({ _id: id, name, slug, wikiOnly: false, postCount: 0, parentTag: null, description }) }, "find");
     const h = h0([
       searchEntry({ index: "tags", query: "Epsilon", page: 0, hitsPerPage: 10, facetFilters: [] }, {
         hits: [{ objectID: "topDirectTag00001", _id: "topDirectTag00001", name: "Epsilon rules" }, { objectID: "exactNamedTag0001", _id: "exactNamedTag0001", name: "Epsilon" }], nbHits: 2,
-      }, "§3.4"),
-      searchEntry({ index: "tags", query: "Epsilon", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [{ objectID: "wikiOnlyPage00001", _id: "wikiOnlyPage00001", name: "Epsilon again" }], nbHits: 1 }, "§3.4"),
+      }, "find"),
+      searchEntry({ index: "tags", query: "Epsilon", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [{ objectID: "wikiOnlyPage00001", _id: "wikiOnlyPage00001", name: "Epsilon again" }], nbHits: 1 }, "find"),
       page("exactNamedTag0001", "Epsilon", "epsilon"), page("wikiOnlyPage00001", "Epsilon again", "epsilon-again"), page("topDirectTag00001", "Epsilon rules", "epsilon-rules"),
-      gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "epsilon" }, limit: 1 }, { results: [] }, "§3.4"),
-      gqlEntry({ root: "TagPreview", args: { slug: "epsilon" } }, null, "§3.4"),
+      gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "epsilon" }, limit: 1 }, { results: [] }, "find"),
+      gqlEntry({ root: "TagPreview", args: { slug: "epsilon" } }, null, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "tag", query: "Epsilon" }], limit: 1 })).text;
     expect(out).toContain("tag_id exactNamedTag0001");
@@ -797,9 +797,9 @@ describe("find: what stays listed when search alone fills the page", () => {
   const sequences = (query: string, long: string, main: { id: string; title: string }[], alias: { id: string; title: string }[], counted = alias.length) => {
     const all = [...main, ...alias];
     return [
-      searchEntry({ index: "sequences", query, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: main.map((x) => ({ objectID: x.id, _id: x.id, title: x.title })), nbHits: main.length }, "§3.4"),
-      searchEntry({ index: "sequences", query: long, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: alias.map((x) => ({ objectID: x.id, _id: x.id, title: x.title })), nbHits: counted }, "§3.4"),
-      gqlEntry({ root: "sequences", view: "default", terms: { sequenceIds: all.map((x) => x.id) }, limit: all.length }, { results: all.map((x) => rawSeqCard({ _id: x.id, title: x.title })) }, "§3.4"),
+      searchEntry({ index: "sequences", query, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: main.map((x) => ({ objectID: x.id, _id: x.id, title: x.title })), nbHits: main.length }, "find"),
+      searchEntry({ index: "sequences", query: long, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: alias.map((x) => ({ objectID: x.id, _id: x.id, title: x.title })), nbHits: counted }, "find"),
+      gqlEntry({ root: "sequences", view: "default", terms: { sequenceIds: all.map((x) => x.id) }, limit: all.length }, { results: all.map((x) => rawSeqCard({ _id: x.id, title: x.title })) }, "find"),
     ];
   };
   const LONG = "Harry Potter and the Methods of Rationality";
@@ -833,9 +833,9 @@ describe("find: what stays listed when search alone fills the page", () => {
   it("a sequence hit that the long form also reached outlasts one that only the short form found", async () => {
     const main = ids("directSequence", 3).map((id) => ({ id, title: `Direct ${id}` }));
     const h = h0([
-      searchEntry({ index: "sequences", query: "HPMOR", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: main.map((x) => ({ objectID: x.id, _id: x.id, title: x.title })), nbHits: 3 }, "§3.4"),
-      searchEntry({ index: "sequences", query: LONG, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: main[2]!.id, _id: main[2]!.id, title: main[2]!.title }], nbHits: 1 }, "§3.4"),
-      gqlEntry({ root: "sequences", view: "default", terms: { sequenceIds: main.map((x) => x.id) }, limit: 3 }, { results: main.map((x) => rawSeqCard({ _id: x.id, title: x.title })) }, "§3.4"),
+      searchEntry({ index: "sequences", query: "HPMOR", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: main.map((x) => ({ objectID: x.id, _id: x.id, title: x.title })), nbHits: 3 }, "find"),
+      searchEntry({ index: "sequences", query: LONG, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: main[2]!.id, _id: main[2]!.id, title: main[2]!.title }], nbHits: 1 }, "find"),
+      gqlEntry({ root: "sequences", view: "default", terms: { sequenceIds: main.map((x) => x.id) }, limit: 3 }, { results: main.map((x) => rawSeqCard({ _id: x.id, title: x.title })) }, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "sequence", query: "HPMOR" }], limit: 3 })).text;
     expect(out).toContain(`sequence_id ${main[2]!.id}`);
@@ -845,9 +845,9 @@ describe("find: what stays listed when search alone fills the page", () => {
   it("a long-form tag hit outlasts a plain hit", async () => {
     const description = { plaintextDescription: "A page.", markdown: "A page.", version: "1.0.0", editedAt: "2025-01-01T00:00:00.000Z", wordCount: 2 };
     const h = h0([
-      searchEntry({ index: "tags", query: "LLM", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "§3.4"),
-      searchEntry({ index: "tags", query: "large language models", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: "longFormTagPage01", _id: "longFormTagPage01", name: "Language Models" }], nbHits: 1 }, "§3.4"),
-      gqlEntry({ root: "tag", id: "longFormTagPage01" }, { result: rawTagFull({ _id: "longFormTagPage01", name: "Language Models", slug: "language-models", postCount: 0, parentTag: null, description }) }, "§3.4"),
+      searchEntry({ index: "tags", query: "LLM", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "find"),
+      searchEntry({ index: "tags", query: "large language models", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: "longFormTagPage01", _id: "longFormTagPage01", name: "Language Models" }], nbHits: 1 }, "find"),
+      gqlEntry({ root: "tag", id: "longFormTagPage01" }, { result: rawTagFull({ _id: "longFormTagPage01", name: "Language Models", slug: "language-models", postCount: 0, parentTag: null, description }) }, "find"),
       ...manyTagHitsFor("LLM", 10).slice(1),
     ]);
     const out = (await h.call("find", { items: [{ kind: "tag", query: "LLM" }], limit: 1, max_tokens: 40000 })).text;
@@ -863,8 +863,8 @@ describe("find: what stays listed when search alone fills the page", () => {
   it("the wiki-only query's count does not: its pages are among the main query's", async () => {
     const hits = [{ objectID: "manyTag0000000001", _id: "manyTag0000000001", name: "alignment topic 1" }];
     const h = h0([
-      searchEntry({ index: "tags", query: "alignment", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits, nbHits: 8 }, "§3.4"),
-      searchEntry({ index: "tags", query: "alignment", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits, nbHits: 1 }, "§3.4"),
+      searchEntry({ index: "tags", query: "alignment", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits, nbHits: 8 }, "find"),
+      searchEntry({ index: "tags", query: "alignment", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits, nbHits: 1 }, "find"),
       ...manyTagHitsFor("alignment", 1),
     ]);
     const out = (await h.call("find", { items: [{ kind: "tag", query: "alignment" }] })).text;
@@ -876,9 +876,9 @@ describe("find: what stays listed when search alone fills the page", () => {
     const long = "Harry Potter and the Methods of Rationality";
     const seq = (id: string, title: string) => rawSeqCard({ _id: id, title });
     const h = h0([
-      searchEntry({ index: "sequences", query: "HPMOR", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: hits.map((id) => ({ objectID: id, _id: id, title: id })), nbHits: 10 }, "§3.4"),
-      searchEntry({ index: "sequences", query: long, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: "longFormSequence1", _id: "longFormSequence1", title: long }], nbHits: 1 }, "§3.4"),
-      gqlEntry({ root: "sequences", view: "default", terms: { sequenceIds: [...hits, "longFormSequence1"] }, limit: 11 }, { results: [...hits.map((id) => seq(id, `Sequence ${id}`)), seq("longFormSequence1", long)] }, "§3.4"),
+      searchEntry({ index: "sequences", query: "HPMOR", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: hits.map((id) => ({ objectID: id, _id: id, title: id })), nbHits: 10 }, "find"),
+      searchEntry({ index: "sequences", query: long, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: "longFormSequence1", _id: "longFormSequence1", title: long }], nbHits: 1 }, "find"),
+      gqlEntry({ root: "sequences", view: "default", terms: { sequenceIds: [...hits, "longFormSequence1"] }, limit: 11 }, { results: [...hits.map((id) => seq(id, `Sequence ${id}`)), seq("longFormSequence1", long)] }, "find"),
     ]);
     const out = (await h.call("find", { items: [{ kind: "sequence", query: "HPMOR" }], max_tokens: 40000 })).text;
     expect(out).toContain("sequence_id longFormSequence1");
@@ -890,14 +890,14 @@ describe("find: commenters, stars and slug guesses", () => {
   const AGI = "uMQ3cqWDPHhjtiesc";
   const hit = (u: { _id: string; displayName: string }) => ({ objectID: u._id, _id: u._id, displayName: u.displayName });
   const users = (query: string, list: { _id: string; slug: string; displayName: string; karma: number }[]): FixtureEntry[] => [
-    searchEntry({ index: "users", query, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: list.map(hit), nbHits: list.length }, "§3.4"),
+    searchEntry({ index: "users", query, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: list.map(hit), nbHits: list.length }, "find"),
     ...(list.length === 0 ? [] : [gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: list.map((u) => u._id) } }, {
       results: list.map((u) => rawUserCard({ ...u, createdAt: "2020-01-01T00:00:00.000Z", afKarma: 0, postCount: 1, commentCount: 1, groups: [] })),
-    }, "§3.4")]),
+    }, "find")]),
   ];
-  const noSlug = (slug: string): FixtureEntry => gqlEntry({ root: "GetUserBySlug", args: { slug } }, null, "§9.1");
+  const noSlug = (slug: string): FixtureEntry => gqlEntry({ root: "GetUserBySlug", args: { slug } }, null, "find");
 
-  it("#15 a search hit who commented on the post is labelled with their comments, listed with the commenters, and not starred for it", async () => {
+  it("a search hit who commented on the post is labelled with their comments, listed with the commenters, and not starred for it", async () => {
     // Sample Person's name holds neither word of the query; the users index returned the account anyway, after a non-commenter.
     const other = { _id: "pseudonymOther001", slug: "pseudonym-other", displayName: "Pseudonym Other", karma: 5, deleted: false, deleteContent: false };
     const h = h0([...samplePersonOnAgiRuin(), ...users("Pseudonym Writer", [other, { ...SAMPLE_PERSON, karma: 100 }]),
@@ -910,7 +910,7 @@ describe("find: commenters, stars and slug guesses", () => {
     expectClean(h);
   });
 
-  it("#14 the only commenter matching the query is not starred when another candidate has exactly the query's name", async () => {
+  it("the only commenter matching the query is not starred when another candidate has exactly the query's name", async () => {
     const exact = { _id: "sampleExactUser01", slug: "sample", displayName: "Sample", karma: 500, deleted: false, deleteContent: false };
     const h = h0([...samplePersonOnAgiRuin(), ...users("Sample", [exact]), noSlug("sample")]);
     const out = (await h.call("find", { items: [{ kind: "user", query: "Sample", commented_on: AGI }] })).text;
@@ -920,12 +920,12 @@ describe("find: commenters, stars and slug guesses", () => {
     expectClean(h);
   });
 
-  it("#14 a commenter with exactly the query's name is starred, even when a namesake with that name did not comment", async () => {
+  it("a commenter with exactly the query's name is starred, even when a namesake with that name did not comment", async () => {
     // As on the forum: the people search finds the commenter and an empty account with the same name, which the slug guess finds too.
     const empty = { _id: "robNamesakeUser01", slug: "rob-bensinger", displayName: "Rob Bensinger", karma: 0, deleted: false, deleteContent: false };
     const namesake = rawUserCard({ ...empty, createdAt: "2024-06-01T00:00:00.000Z", afKarma: 0, postCount: 0, commentCount: 0, groups: [] });
     const h = h0([...robCommentsOnAgiRuin(), ...users("Rob Bensinger", [{ _id: ROB_BENSINGER._id, slug: "robbbb", displayName: "Rob Bensinger", karma: 20000, deleted: false, deleteContent: false }, empty]),
-      gqlEntry({ root: "GetUserBySlug", args: { slug: "rob-bensinger" } }, namesake, "§9.1")]);
+      gqlEntry({ root: "GetUserBySlug", args: { slug: "rob-bensinger" } }, namesake, "find")]);
     const out = (await h.call("find", { items: [{ kind: "user", query: "Rob Bensinger", commented_on: AGI }] })).text;
     expect(out).toContain('Item 1 · user "Rob Bensinger" (commenters of post_id uMQ3cqWDPHhjtiesc first)\n  1. ★ best match (commented on this post 3 times) — "Rob Bensinger" · user_slug robbbb');
     expect(out).not.toContain("an exact-name account exists");
@@ -936,7 +936,7 @@ describe("find: commenters, stars and slug guesses", () => {
   it("a commenter reached only by a slug guess (a renamed account) is labelled so and listed with the commenters", async () => {
     const other = { _id: "pseudonymOther001", slug: "pseudonym-other", displayName: "Pseudonym Other", karma: 5, deleted: false, deleteContent: false };
     const h = h0([...samplePersonOnAgiRuin(), ...users("Pseudonym Writer", [other]),
-      gqlEntry({ root: "GetUserBySlug", args: { slug: "pseudonym-writer" } }, rawUserCard({ ...SAMPLE_PERSON, karma: 100, groups: [] }), "§9.1"),
+      gqlEntry({ root: "GetUserBySlug", args: { slug: "pseudonym-writer" } }, rawUserCard({ ...SAMPLE_PERSON, karma: 100, groups: [] }), "find"),
       noSlug("pseudonymwriter"), noSlug("pseudonym_writer")]);
     const out = (await h.call("find", { items: [{ kind: "user", query: "Pseudonym Writer", commented_on: AGI }] })).text;
     expect(out).toMatch(/  1\. "Sample Person" · user_slug sample-person .*\(earlier slug; commented on this post 3 times\)/);
@@ -947,10 +947,10 @@ describe("find: commenters, stars and slug guesses", () => {
 
   it("af_only: no commenter is starred as the only match when another matching commenter was left out unchecked", async () => {
     const ck = { _id: "christianKlId0001", slug: "christiankl", displayName: "ChristianKl", karma: 9000, deleted: false, deleteContent: false };
-    const afSearch = searchEntry({ index: "users", query: "christian", page: 0, hitsPerPage: 10, facetFilters: [["af:true"]] }, { hits: [hit(ck)], nbHits: 1 }, "§3.4");
+    const afSearch = searchEntry({ index: "users", query: "christian", page: 0, hitsPerPage: 10, facetFilters: [["af:true"]] }, { hits: [hit(ck)], nbHits: 1 }, "find");
     const card = gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: [ck._id] } }, {
       results: [rawUserCard({ ...ck, createdAt: "2011-05-01T00:00:00.000Z", afKarma: 10, postCount: 1, commentCount: 1, groups: ["alignmentForum"] })],
-    }, "§3.4");
+    }, "find");
     const h = h0([...paulCommentsOnAgiRuin(), afSearch, card, noSlug("christian")]);
     const out = (await h.call("find", { items: [{ kind: "user", query: "christian", commented_on: AGI }], af_only: true })).text;
     expect(out).toContain("1 commenter was left out because AF membership could not be checked (repeat without af_only to see them)");
@@ -961,7 +961,7 @@ describe("find: commenters, stars and slug guesses", () => {
 
   // The people rule's thresholds (karma at least 10 and ten times every other candidate's) are stated by the line an item prints
   // when an exact-name account is not marked (OUTRANKED, BELOW_TEN, NOT_TEN_TIMES); the description names the rule's kinds.
-  it("#203 the description names every kind of best match: an identifier, an exact match, the people rule, a matching commenter", async () => {
+  it("the description names every kind of best match: an identifier, an exact match, the people rule, a matching commenter", async () => {
     const { tool } = await import("../../src/tools/find");
     expect(tool.description).toContain('"best match" is marked only when, among the candidates read, one is clearly right: the identifier given, or the only exact match '
       + "(people: also by far the highest karma; with commented_on, the only matching commenter)");
@@ -969,7 +969,7 @@ describe("find: commenters, stars and slug guesses", () => {
 
   it("a handle that starts with _ is tried as a slug, as the forum's slugs can", async () => {
     const h = h0([...users("_ozymandias", []),
-      gqlEntry({ root: "GetUserBySlug", args: { slug: "_ozymandias" } }, rawUserCard({ _id: "ozymandiasUser001", slug: "_ozymandias", displayName: "Ozymandias", karma: 900, groups: [], deleted: false, deleteContent: false }), "§9.1")]);
+      gqlEntry({ root: "GetUserBySlug", args: { slug: "_ozymandias" } }, rawUserCard({ _id: "ozymandiasUser001", slug: "_ozymandias", displayName: "Ozymandias", karma: 900, groups: [], deleted: false, deleteContent: false }), "find")]);
     const out = (await h.call("find", { items: [{ kind: "user", query: "_ozymandias" }] })).text;
     expect(out).toMatch(/  1\. "Ozymandias" · user_slug _ozymandias .*\(slug match \(may be a namesake\)\)/);
     expectClean(h);
@@ -1027,7 +1027,7 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     // Every candidate names the person with their label (spec §4: people always print in full): 5 items × 10 candidates.
     expect(out.match(/\(user_slug tc-writer-1\)/g)).toHaveLength(50);
     expect(out.match(/"Writer One"/g)).toHaveLength(50);
-    // The search request is the one v1.0.0 sent: one query per item, page 0, 10 hits each; and one hydrate of all 50 ids.
+    // One search request with one query per item, page 0, 10 hits each; and one hydrate of all 50 ids.
     expect(paramsOf(h)).toEqual(titles.map((query) => ({ indexName: "posts", query, page: 0, hitsPerPage: 10, highlightPreTag: expect.anything(), highlightPostTag: expect.anything() })));
     expect(h.forum.requests.map((r) => r.endpoint)).toEqual(["search", "graphql"]);
     expectClean(h);
@@ -1038,8 +1038,8 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     const ids = Array.from({ length: 10 }, (_, j) => `tcFind1Post${String(j).padStart(6, "0")}`).slice(1);
     const cards = (entries.at(-1)!.result as { results: { _id: string }[] }).results.filter((c) => ids.includes(c._id));
     const h = createHarness({ families: FAMS, extra: [
-      searchEntry({ index: "posts", query: "Lantern notes", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: ids.map((id) => ({ objectID: id, _id: id })), nbHits: 9 }, "§3.4"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ids }, limit: ids.length }, { results: cards, totalCount: cards.length }, "§6.1"),
+      searchEntry({ index: "posts", query: "Lantern notes", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: ids.map((id) => ({ objectID: id, _id: id })), nbHits: 9 }, "find"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ids }, limit: ids.length }, { results: cards, totalCount: cards.length }, "find"),
     ] });
     const out = (await h.call("find", { items: [{ kind: "post", query: "Lantern notes" }] })).text;
     expect(out).not.toContain("★");
@@ -1052,7 +1052,7 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     // A continuation re-reads the candidates still to show by id: whatever the cut, they are a tail of the 50 in order.
     const all = entries.at(-1)!.result as { results: { _id: string }[] };
     const tails = all.results.map((_, k) => all.results.slice(k)).map((cards) =>
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: cards.map((c) => c._id) }, limit: cards.length }, { results: cards, totalCount: cards.length }, "§6.1"));
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: cards.map((c) => c._id) }, limit: cards.length }, { results: cards, totalCount: cards.length }, "find"));
     const h = createHarness({ families: FAMS, extra: [...entries, ...tails] });
     const items = titles.map((query) => ({ kind: "post", query }));
     let out = (await h.call("find", { items, max_tokens: 2000 })).text;
@@ -1095,8 +1095,8 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     const cards = (five().entries.at(-1)!.result as { results: { _id: string }[] }).results;
     const all = items.flatMap((it) => it.ids);
     return createHarness({ families: FAMS, extra: [
-      ...items.map((it) => searchEntry({ index: "posts", query: it.query, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: it.ids.map((id) => ({ objectID: id, _id: id })), nbHits: it.ids.length }, "§3.4")),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: all }, limit: all.length }, { results: all.map((id) => cards.find((c) => c._id === id)!), totalCount: all.length }, "§6.1"),
+      ...items.map((it) => searchEntry({ index: "posts", query: it.query, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: it.ids.map((id) => ({ objectID: id, _id: id })), nbHits: it.ids.length }, "find")),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: all }, limit: all.length }, { results: all.map((id) => cards.find((c) => c._id === id)!), totalCount: all.length }, "find"),
     ] });
   };
   const id = (k: number, j: number): string => `tcFind${k}Post${String(j).padStart(6, "0")}`;

@@ -9,7 +9,7 @@ import { rawPostRef, rawSeqRef } from "../support/builders";
 import { createHarness } from "../support/harness";
 import { gqlTexts } from "../support/requests";
 
-// The neighbour wording get_post (¶4.3 steps 4-5) and get_sequence (¶4.9 Position) share: one definition, so that the two tools
+// The neighbour wording get_post (steps 4-5) and get_sequence (Position) share: one definition, so that the two tools
 // cannot print the adjacency sentence differently.
 const book = (id: string, sequences: [string, string][]): RawBook => ({
   _id: id, title: id, number: 1, postedAt: "2018-12-01T00:00:00.000Z",
@@ -61,7 +61,7 @@ describe("loaders: the neighbour wording shared by get_post and get_sequence", (
   });
 });
 
-// ¶7 ¶3.9: the one reader of a later request and its parts (get_post, get_tag, get_sequence, get_user).
+// The one reader of a later request and its parts (get_post, get_tag, get_sequence, get_user).
 describe("loaders: a later request and its parts", () => {
   const now = () => Date.parse("2026-10-22T12:00:00.000Z");
   const op = (alias: string): GqlOp => ({ template: "t", alias, text: `${alias}: post(selector: {_id: "uMQ3cqWDPHhjtiesc"}) { result { _id } }` });
@@ -142,7 +142,7 @@ describe("loaders: a later request and its parts", () => {
   });
 });
 
-// ¶4.11 step 6, ¶4.12 step 7: the one reader of revision texts (get_history, first_use).
+// The one reader of revision texts (get_history, first_use).
 describe("loaders: revision texts", () => {
   const DOC = "DocumentText00001";
   const want = (n: number, source?: string): WantedText => ({ id: `RevTextWanted000${n}`, source: source ?? `RevTextWanted000${n}`, docId: DOC });

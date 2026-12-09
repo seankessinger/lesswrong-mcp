@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { countWords, matchInText, outline, outlineText, processBody, sliceSection, stripWidgets } from "../../src/domain/markdown";
 import { badInputMessage } from "../support/errors";
 
-/** §6.4/§6.5 heading shapes: setext h1/h2, ATX, whole-line bold (also quoted), and lookalikes that are not headings. */
+/** Heading shapes: setext h1/h2, ATX, whole-line bold (also quoted), and lookalikes that are not headings. */
 const DOC = [
   "Preamble line text", "", "Section A", "=========", "", "Some text.", "", "### A.1 Details", "", "**Bold heading**", "",
   "Para with **bold** inside.", "", "> **Quoted bold heading**", "", "**Two** runs **of bold**", "", "x | y", "---", "",
@@ -10,8 +10,8 @@ const DOC = [
   "+++ Collapsible", "# hidden heading", "+++", "", "Section B", "---------", "", "#### B deep", "", "Last line.",
 ].join("\n");
 
-describe("embedded payloads (§6.5)", () => {
-  it("Q78 widget fences become a size note; data: images are omitted; ordinary images and code stay", () => {
+describe("embedded payloads", () => {
+  it("widget fences become a size note; data: images are omitted; ordinary images and code stay", () => {
     const fence = "```widget[abc123]\n<div>" + "x".repeat(2048) + "</div>\n```";
     expect(stripWidgets(`Intro\n\n${fence}\n\nAfter ![chart](data:image/png;base64,AAAA) and ![ok](https://res.cloudinary.com/x.png)`))
       .toBe("Intro\n\n[interactive widget omitted, 3 KB]\n\nAfter [embedded image omitted] and ![ok](https://res.cloudinary.com/x.png)");
@@ -20,8 +20,8 @@ describe("embedded payloads (§6.5)", () => {
   });
 });
 
-describe("outline and sections (¶3.7, §6.4, §6.5)", () => {
-  it("Q93 setext h1/h2, ATX and whole-line bold paragraphs (also quoted); code, collapsibles, tables, lists and multi-run bold lines skipped", () => {
+describe("outline and sections", () => {
+  it("setext h1/h2, ATX and whole-line bold paragraphs (also quoted); code, collapsibles, tables, lists and multi-run bold lines skipped", () => {
     expect(outline(DOC)).toEqual([
       { n: 1, level: 1, text: "Section A", line: 2 },
       { n: 2, level: 3, text: "A.1 Details", line: 7 },
@@ -83,7 +83,7 @@ describe("outline and sections (¶3.7, §6.4, §6.5)", () => {
     expect(matchInText(md, "?!")).toEqual({ total: 3, hits: [] });
   });
 
-  it("Q93 a fence closes only on a line of its own character at least as long; collapsibles nest", () => {
+  it("a fence closes only on a line of its own character at least as long; collapsibles nest", () => {
     const md = [
       "````md", "```", "# in code", "````", "", "# After code", "", "```js```", "", "# After inline code", "",
       "+++ Outer", "+++ Inner", "+++", "# still collapsed", "+++", "", "# After collapsibles",
@@ -98,7 +98,7 @@ describe("words", () => {
   });
 });
 
-describe("processBody (the body pipeline of ¶4.3 step 6)", () => {
+describe("processBody (the body pipeline)", () => {
   it("an empty body", () => {
     expect(processBody({ markdown: null, version: "1.0.0" })).toEqual({ md: "", version: "1.0.0", words: 0, headings: [], labels: [], turnEnds: [] });
   });
@@ -109,9 +109,9 @@ describe("processBody (the body pipeline of ¶4.3 step 6)", () => {
   });
 });
 
-// #75: the site's table of contents counts headings and whole-paragraph bold, never a dialogue's speaker header (its <b> sits in no
+// The site's table of contents counts headings and whole-paragraph bold, never a dialogue's speaker header (its <b> sits in no
 // paragraph), and titles each entry by its text (lib/tableOfContents.ts).
-describe("#75 the outline: headings only, in clean text", () => {
+describe("the outline: headings only, in clean text", () => {
   const dialogue = "**Alice:**\n\nIntro\n=====\n\nHello there, Bob.\n\n**Bob:**\n\nHi Alice.\n\n**Alice:**\n\n0\\. Prefatory comments\n----------------------\n\nText.\n\n**Bob:**\n\nYes.";
   /** The line numbers of `md`'s lines that are `labels` (as the converter's marks give them; a test names them by text). */
   const at = (md: string, ...labels: string[]): Set<number> => new Set(md.split("\n").flatMap((l, i) => (labels.includes(l) ? [i] : [])));

@@ -35,7 +35,7 @@ const post = (hideAuthor: boolean) => {
 };
 
 const revision = (id: string, version: string, editedAt: string, text: string, plant: string) =>
-  gqlEntry({ root: "revision", id }, { result: { _id: id, documentId: POST, fieldName: "contents", version, editedAt, wordCount: 30, markdown: written(text, plant), html: page(text) } }, "§7.4");
+  gqlEntry({ root: "revision", id }, { result: { _id: id, documentId: POST, fieldName: "contents", version, editedAt, wordCount: 30, markdown: written(text, plant), html: page(text) } }, "pageOnly");
 
 const REVISIONS = [
   gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: POST, fieldName: "contents" } }, {
@@ -44,14 +44,14 @@ const REVISIONS = [
       rawRevRow({ _id: REV_1, documentId: POST, version: "1.0.0", editedAt: POSTED, updateType: "initial" }),
     ],
     totalCount: 2,
-  }, "§7.2"),
+  }, "pageOnly"),
   revision(REV_1, "1.0.0", POSTED, SAID, "PLANTEDOFFPAGE an earlier plant"),
   revision(REV_2, "1.1.0", LATER, SAID_LATER, PLANT),
 ];
 
 const harness = (hideAuthor = false, page = true): Harness => createHarness({
   families: ["posts", "users", "comments", "tags", "sequences"],
-  extra: [gqlEntry({ root: "post", id: POST }, { result: page ? post(hideAuthor) : noPage(post(hideAuthor)) }, "§6.4"), ...REVISIONS],
+  extra: [gqlEntry({ root: "post", id: POST }, { result: page ? post(hideAuthor) : noPage(post(hideAuthor)) }, "pageOnly"), ...REVISIONS],
 });
 
 const nothingPlanted = (text: string): void => {
@@ -102,7 +102,7 @@ describe("get_post, the parts of a text", () => {
     const html = message("PLANTED-SPEAKER", Array.from({ length: 6 }, (_, i) => `<h2>Heading ${i + 1}</h2><p>${SAID}</p>`).join(""));
     const base = post(false);
     const doc = { ...base, contents: { ...base.contents, markdown: withPlant(long, PLANT), html } };
-    const h = createHarness({ families: ["posts", "users", "comments", "tags", "sequences"], extra: [gqlEntry({ root: "post", id: POST }, { result: doc }, "§6.4")] });
+    const h = createHarness({ families: ["posts", "users", "comments", "tags", "sequences"], extra: [gqlEntry({ root: "post", id: POST }, { result: doc }, "pageOnly")] });
     const outline = await h.call("get_post", { post: POST, include_body: false });
     expect(outline.text).toContain("Heading 6");
     nothingPlanted(outline.text);
@@ -113,7 +113,7 @@ describe("get_post, the parts of a text", () => {
     const long = Array.from({ length: 200 }, (_, i) => `Paragraph ${i} of what was published, in a fair number of words.`);
     const base = post(false);
     const doc = { ...base, contents: { ...base.contents, markdown: withPlant(long.join("\n\n"), PLANT), html: message("PLANTED-SPEAKER", long.map((p) => `<p>${p}</p>`).join("")) } };
-    const h = createHarness({ families: ["posts", "users", "comments", "tags", "sequences"], extra: [gqlEntry({ root: "post", id: POST }, { result: doc }, "§6.4")] });
+    const h = createHarness({ families: ["posts", "users", "comments", "tags", "sequences"], extra: [gqlEntry({ root: "post", id: POST }, { result: doc }, "pageOnly")] });
     const first = await h.call("get_post", { post: POST, max_tokens: 2000 });
     nothingPlanted(first.text);
     h.clock.advance(31 * 60_000);
@@ -136,9 +136,9 @@ describe("an ordinary post: only its page's text is read", () => {
   };
   const row = rawRevRow({ _id: REV_1, documentId: PLAIN, version: "1.0.0", editedAt: POSTED, updateType: "initial" });
   const h = (): Harness => createHarness({ families: ["posts", "users", "comments", "tags", "sequences"], extra: [
-    gqlEntry({ root: "post", id: PLAIN }, { result: doc() }, "§6.1"),
-    gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: PLAIN, fieldName: "contents" } }, { results: [row], totalCount: 1 }, "§7.2"),
-    gqlEntry({ root: "revision", id: REV_1 }, { result: { _id: REV_1, documentId: PLAIN, fieldName: "contents", version: "1.0.0", editedAt: POSTED, wordCount: 30, markdown: PLANTED, html: SHOWN } }, "§7.4"),
+    gqlEntry({ root: "post", id: PLAIN }, { result: doc() }, "pageOnly"),
+    gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: PLAIN, fieldName: "contents" } }, { results: [row], totalCount: 1 }, "pageOnly"),
+    gqlEntry({ root: "revision", id: REV_1 }, { result: { _id: REV_1, documentId: PLAIN, fieldName: "contents", version: "1.0.0", editedAt: POSTED, wordCount: 30, markdown: PLANTED, html: SHOWN } }, "pageOnly"),
   ] });
 
   it("get_post shows the page's text", async () => {
@@ -161,7 +161,7 @@ describe("an ordinary post: only its page's text is read", () => {
 describe("get_post, an anonymous dialogue", () => {
   it("names no speaker, even when it was read with its speakers before it became anonymous", async () => {
     const named = post(false);
-    const h = createHarness({ families: ["posts", "users", "comments", "tags", "sequences"], extra: [gqlEntry({ root: "post", id: POST }, { result: named }, "§6.4")] });
+    const h = createHarness({ families: ["posts", "users", "comments", "tags", "sequences"], extra: [gqlEntry({ root: "post", id: POST }, { result: named }, "pageOnly")] });
     expect((await h.call("get_post", { post: POST })).text).toContain("PLANTED-SPEAKER");
     h.clock.advance(6 * 60_000);
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("POST_FULL"), body: JSON.stringify({ data: { p: { result: post(true) }, s: { results: [] } } }) });
@@ -174,7 +174,7 @@ describe("a debate post with no page", () => {
     const debate = "qbcuk8WwFnTZcXTd6";
     const base = rawPostFull({ _id: debate, title: "A Debate", slug: "a-debate", debate: true });
     const doc = { ...base, contents: { ...base.contents!, markdown: `${SAID} PLANTEDOFFPAGE`, html: null } };
-    const h = createHarness({ families: ["posts", "users", "comments", "tags", "sequences"], extra: [gqlEntry({ root: "post", id: debate }, { result: doc }, "§6.1")] });
+    const h = createHarness({ families: ["posts", "users", "comments", "tags", "sequences"], extra: [gqlEntry({ root: "post", id: debate }, { result: doc }, "pageOnly")] });
     const out = await h.call("get_post", { post: debate });
     expect(out.text).toContain("The text is not shown");
     expect(out.text).toContain("▶ turn 1");
@@ -251,9 +251,9 @@ describe("a version whose page has no equation text", () => {
   const noTeX = '<mjx-container class="MathJax" jax="CHTML"></mjx-container>';
   const tex = '<mjx-container class="MathJax" jax="CHTML" aria-label="x^2"></mjx-container>';
   const text = (id: string, version: string, editedAt: string, html: string) =>
-    gqlEntry({ root: "revision", id }, { result: { _id: id, documentId: POST, fieldName: "contents", version, editedAt, wordCount: 30, html } }, "§7.4");
+    gqlEntry({ root: "revision", id }, { result: { _id: id, documentId: POST, fieldName: "contents", version, editedAt, wordCount: 30, html } }, "pageOnly");
   const h = (): Harness => createHarness({ families: ["posts", "users", "comments", "tags", "sequences"], extra: [
-    gqlEntry({ root: "post", id: POST }, { result: post(false) }, "§6.4"),
+    gqlEntry({ root: "post", id: POST }, { result: post(false) }, "pageOnly"),
     gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: POST, fieldName: "contents" } }, {
       results: [
         rawRevRow({ _id: COPY, documentId: POST, version: "1.1.1", editedAt: "2024-01-01T00:00:05.000Z", updateType: "patch", commitMessage: "Move images to CDN" }),
@@ -261,7 +261,7 @@ describe("a version whose page has no equation text", () => {
         rawRevRow({ _id: REV_1, documentId: POST, version: "1.0.0", editedAt: POSTED, updateType: "initial" }),
       ],
       totalCount: 3,
-    }, "§7.2"),
+    }, "pageOnly"),
     text(REV_1, "1.0.0", POSTED, page(noTeX)),
     text(REV_2, "1.1.0", LATER, page(noTeX)),
     text(COPY, "1.1.1", "2024-01-01T00:00:05.000Z", page(tex)),
@@ -289,9 +289,9 @@ describe("a comment's earlier versions", () => {
   const POSTED_THEN = "2020-05-01T00:00:00.000Z";
   const phrase = "rare comment phrase";
   const firstUse = (postedAt: string, lastEditedAt: string | null): Harness => createHarness({ families: ["users", "tags"], extra: [
-    searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-    searchEntry({ index: "comments_oldest_first" }, { hits: [{ objectID: ID, _id: ID, postedAt, body: `The ${phrase} is here.`, af: false }], nbHits: 1 }, "§7.7"),
-    gqlEntry({ root: "comment", id: ID }, { result: rawCommentList({ _id: ID, postedAt, lastEditedAt, af: false }) }, "§8.13"),
+    searchEntry({ index: "posts_oldest_first" }, { hits: [], nbHits: 0 }, "pageOnly"),
+    searchEntry({ index: "comments_oldest_first" }, { hits: [{ objectID: ID, _id: ID, postedAt, body: `The ${phrase} is here.`, af: false }], nbHits: 1 }, "pageOnly"),
+    gqlEntry({ root: "comment", id: ID }, { result: rawCommentList({ _id: ID, postedAt, lastEditedAt, af: false }) }, "pageOnly"),
   ] });
 
   it("get_history takes no comment, and sends nothing for one", async () => {
@@ -333,7 +333,7 @@ describe("a comment's earlier versions", () => {
 
 describe("how the texts are read", () => {
   it("a wiki page's version is read as Markdown", async () => {
-    const text = gqlEntry({ root: "revision", id: "BayesRev000000001" }, { result: { _id: "BayesRev000000001", documentId: "RkznxXmmh9b5ovdSq", fieldName: "description", version: "1.0.0", editedAt: POSTED, wordCount: 3, markdown: "A wiki text." } }, "§7.4");
+    const text = gqlEntry({ root: "revision", id: "BayesRev000000001" }, { result: { _id: "BayesRev000000001", documentId: "RkznxXmmh9b5ovdSq", fieldName: "description", version: "1.0.0", editedAt: POSTED, wordCount: 3, markdown: "A wiki text." } }, "pageOnly");
     const page = createHarness({ families: ["posts", "comments", "tags", "revisions", "users"], extra: [text] });
     const out = await page.call("get_history", { tag: "RkznxXmmh9b5ovdSq", revision: "original" });
     expect(out.isError, out.text).toBe(false);
@@ -344,11 +344,11 @@ describe("how the texts are read", () => {
 
   it("texts too large for one answer are read in smaller requests", async () => {
     const big = "A long version of a post, repeated many times over here. ".repeat(2000);
-    const row = (id: string, version: string, editedAt: string) => gqlEntry({ root: "revision", id }, { result: { _id: id, documentId: POST, fieldName: "contents", version, editedAt, wordCount: 30, markdown: `${SAID} ${big}`, html: `<p>${SAID} ${big}</p>${big}` } }, "§7.4");
+    const row = (id: string, version: string, editedAt: string) => gqlEntry({ root: "revision", id }, { result: { _id: id, documentId: POST, fieldName: "contents", version, editedAt, wordCount: 30, markdown: `${SAID} ${big}`, html: `<p>${SAID} ${big}</p>${big}` } }, "pageOnly");
     const h = createHarness({
       families: ["posts", "users", "comments", "tags", "sequences"],
       http: { maxResponseBytes: 300_000 },
-      extra: [gqlEntry({ root: "post", id: POST }, { result: post(false) }, "§6.4"), REVISIONS[0]!, row(REV_1, "1.0.0", POSTED), row(REV_2, "1.1.0", LATER)],
+      extra: [gqlEntry({ root: "post", id: POST }, { result: post(false) }, "pageOnly"), REVISIONS[0]!, row(REV_1, "1.0.0", POSTED), row(REV_2, "1.1.0", LATER)],
     });
     const out = await h.call("get_history", { post: POST, revision: "original", compare_to: "current" });
     expect(out.isError, out.text).toBe(false);
@@ -363,16 +363,16 @@ describe("first_use", () => {
     const text = (present: boolean) => (present ? `${SAID} The ${phrase} arrives.` : SAID);
     const entry = (id: string, version: string, editedAt: string, present: boolean) => gqlEntry({ root: "revision", id }, {
       result: { _id: id, documentId: POST, fieldName: "contents", version, editedAt, wordCount: 30, markdown: `${text(present)}\n\nThe ${phrase} as spare text.`, html: message("PLANTED-SPEAKER", `<p>${text(present)}</p>`) },
-    }, "§7.4");
+    }, "pageOnly");
     const posted = Date.parse(POSTED);
     return createHarness({ families: [], extra: [
-      searchEntry({ index: "posts_oldest_first", query: `"${phrase}"` }, { hits: [{ objectID: POST, _id: POST, title: "A Planted Dialogue", postedAt: POSTED, body: text(true) }], nbHits: 1 }, "§7.7"),
-      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-      gqlEntry({ root: "posts", view: "default" }, { results: [rawPostCard({ _id: POST, title: "A Planted Dialogue", postedAt: POSTED, af: false, tags: [], collabEditorDialogue: true })] }, "§6.1"),
+      searchEntry({ index: "posts_oldest_first", query: `"${phrase}"` }, { hits: [{ objectID: POST, _id: POST, title: "A Planted Dialogue", postedAt: POSTED, body: text(true) }], nbHits: 1 }, "pageOnly"),
+      searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "pageOnly"),
+      gqlEntry({ root: "posts", view: "default" }, { results: [rawPostCard({ _id: POST, title: "A Planted Dialogue", postedAt: POSTED, af: false, tags: [], collabEditorDialogue: true })] }, "pageOnly"),
       gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: POST, before: new Date(posted + 5001).toISOString() } },
-        { results: [{ _id: REV_1, version: "1.0.0", editedAt: POSTED, updateType: "initial" }], totalCount: 1 }, "§7.3"),
+        { results: [{ _id: REV_1, version: "1.0.0", editedAt: POSTED, updateType: "initial" }], totalCount: 1 }, "pageOnly"),
       gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: POST, after: new Date(posted + 5000).toISOString() } },
-        { results: [rawRevRow({ _id: REV_2, documentId: POST, version: "1.1.0", editedAt: LATER, updateType: "minor" })], totalCount: 1 }, "§7.3"),
+        { results: [rawRevRow({ _id: REV_2, documentId: POST, version: "1.1.0", editedAt: LATER, updateType: "minor" })], totalCount: 1 }, "pageOnly"),
       entry(REV_1, "1.0.0", POSTED, false),
       entry(REV_2, "1.1.0", LATER, true),
     ] });

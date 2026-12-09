@@ -1,5 +1,5 @@
 // search: a search request or hydrate the forum fails after the first round, or one hit's part of any hydrate, keeps the hits already read; the
-// page says which part failed (a Partial line) and its cursor reads that part again (S5a-1). A refusal at the 40 s mark of a
+// page says which part failed (a Partial line) and its cursor reads that part again. A refusal at the 40 s mark of a
 // later round's hydrate stops the page the same way, without the Partial line.
 import { describe, expect, it } from "vitest";
 import { createHarness } from "../support/harness";

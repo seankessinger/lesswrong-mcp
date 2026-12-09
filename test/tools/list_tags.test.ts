@@ -32,13 +32,13 @@ describe("list_tags", () => {
     expect(o.template).toBe("list_tags_all");
   });
 
-  it("definition: ¶4.16 effective values", () => {
+  it("definition: effective values", () => {
     expect(listTagsEffective({ tag: "ai", limit: 10, max_tokens: 15000 }, { tagId: AI })).toEqual({ tag: AI, limit: 10 });
     // A key for every parameter but cursor and max_tokens, absent values included.
     expect(Object.hasOwn(listTagsEffective({ limit: 10, max_tokens: 15000 }, {}), "tag")).toBe(true);
   });
 
-  it("#22 a continuation that leaves out max_tokens keeps the max_tokens its cursor's page was made with", async () => {
+  it("a continuation that leaves out max_tokens keeps the max_tokens its cursor's page was made with", async () => {
     const h = createHarness({ families: ["tags"], extra: [tagCatalogue(1010)] });
     const first = await h.call("list_tags", { limit: 50, max_tokens: 2000 });
     const cursor = printedCursor(first.text)!;
@@ -54,7 +54,7 @@ describe("list_tags", () => {
     expectClean(h);
   });
 
-  it("Q130 the catalogue is fetched once and paged locally: 1,010 tags in 21 pages of 50, each once", async () => {
+  it("the catalogue is fetched once and paged locally: 1,010 tags in 21 pages of 50, each once", async () => {
     const h = createHarness({ families: ["tags"], extra: [tagCatalogue(1010)] });
     const pages = await pageThrough(h, { limit: 50 });
     expect(pages).toHaveLength(21);
@@ -69,7 +69,7 @@ describe("list_tags", () => {
     expectClean(h);
   });
 
-  it("Q68 2,000 rows back means more may exist; said on the last page only", async () => {
+  it("2,000 rows back means more may exist; said on the last page only", async () => {
     const h = createHarness({ families: ["tags"], extra: [tagCatalogue(2000)] });
     const pages = await pageThrough(h, { limit: 50 });
     expect(pages).toHaveLength(40);
@@ -78,7 +78,7 @@ describe("list_tags", () => {
     expect(pages.slice(0, -1).some((p) => p.text.includes("more may exist"))).toBe(false);
   });
 
-  it("Q68 P10 P12 a core grouping: one isolated TagsByCoreTagId of 500, wiki-only labelled", async () => {
+  it("a core grouping: one isolated TagsByCoreTagId of 500, wiki-only labelled", async () => {
     const h = createHarness({ families: ["tags"], extra: [aiGrouping(aiGroupingRows(), 4321)] });
     const out = await h.call("list_tags", { tag: "ai" });
     expect(out.isError).toBe(false);
@@ -98,7 +98,7 @@ describe("list_tags", () => {
     expectClean(h);
   });
 
-  it("Q68 a grouping of exactly 500 rows ends with more may exist", async () => {
+  it("a grouping of exactly 500 rows ends with more may exist", async () => {
     const h = createHarness({ families: ["tags"], extra: [aiGrouping(tagRows(500, { coreTagId: AI }), 500)] });
     const pages = await pageThrough(h, { tag: "ai", limit: 50 });
     expect(pages).toHaveLength(10);
@@ -122,7 +122,7 @@ describe("list_tags", () => {
     expect(gqlTexts(h.forum)[0]).toContain('tag(selector: {_id: "56yXXrcxRjrQs6z9R"}) { result { ...TAG_LIST } }');
   });
 
-  it("¶2.2 step 5 a slow resolution leaves no time for the grouping: the timeout error, and no second request", async () => {
+  it("a slow resolution leaves no time for the grouping: the timeout error, and no second request", async () => {
     const h = createHarness({ families: ["tags"] });
     h.forum.inject({ endpoint: "graphql", delayMs: 41_000, times: 1 });
     expect((await h.call("list_tags", { tag: "ai" })).text).toBe(
@@ -151,7 +151,7 @@ describe("list_tags", () => {
 });
 
 describe("list_tags: the catalogue and the grouping loaders", () => {
-  it("Q130 the catalogue is cached for 60 minutes: alive at 59:59.999, fetched again at 60:00", async () => {
+  it("the catalogue is cached for 60 minutes: alive at 59:59.999, fetched again at 60:00", async () => {
     const h = createHarness({ families: ["tags"], extra: [tagCatalogue(3)] });
     await h.call("list_tags", {});
     h.clock.advance(3_599_999);
@@ -162,7 +162,7 @@ describe("list_tags: the catalogue and the grouping loaders", () => {
     expect(h.forum.requests).toHaveLength(2);
   });
 
-  it("Q130 a core grouping is cached for 60 minutes too: alive at 59:59.999, fetched again at 60:00", async () => {
+  it("a core grouping is cached for 60 minutes too: alive at 59:59.999, fetched again at 60:00", async () => {
     const h = createHarness({ families: ["tags"], extra: [aiGrouping([tagRow(1, { coreTagId: AI })], 1)] });
     const groupings = () => h.forum.requests.filter((r) => r.body.includes("TagsByCoreTagId")).length;
     await h.call("list_tags", { tag: "ai" });
@@ -175,7 +175,7 @@ describe("list_tags: the catalogue and the grouping loaders", () => {
     expect(groupings()).toBe(2);
   });
 
-  it("¶2.3 a continuation after the catalogue's cache lapsed, within the cursor's hour, reads it again and resumes after the last tag shown", async () => {
+  it("a continuation after the catalogue's cache lapsed, within the cursor's hour, reads it again and resumes after the last tag shown", async () => {
     const h = createHarness({ families: ["tags"], extra: [tagCatalogue(30)] });
     const first = await h.call("list_tags", {});
     h.clock.advance(40 * 60_000);
@@ -189,14 +189,14 @@ describe("list_tags: the catalogue and the grouping loaders", () => {
     expect(third.text).not.toContain("The list changed");
   });
 
-  it("P12 #135 the catalogue and the grouping list only listable pages, label a wiki-only one and flag an admin-only one", async () => {
-    // #135: the site's concepts page (/wikitags/all, TagsByCoreTagId) lists admin-only pages; the catalogue's view keeps the default
+  it("the catalogue and the grouping list only listable pages, label a wiki-only one and flag an admin-only one", async () => {
+    // The site's concepts page (/wikitags/all, TagsByCoreTagId) lists admin-only pages; the catalogue's view keeps the default
     // view, so the forum sends it none, but one it sent would be listed the same way.
     const rows = [tagRow(1), tagRow(2, { adminOnly: true, name: "Site Admin Notes" }), tagRow(3, { deleted: true, name: "PLANTED-P12-deleted" }),
       tagRow(4, { isPlaceholderPage: true, wikiOnly: true, name: "PLANTED-P12-stub" }), tagRow(5, { wikiOnly: true })];
     const h = createHarness({
       families: ["tags"],
-      extra: [gqlEntry({ root: "tags", view: "allTagsAlphabetical", limit: 2000 }, { results: rows }, "§10.2"), aiGrouping(rows, 5)],
+      extra: [gqlEntry({ root: "tags", view: "allTagsAlphabetical", limit: 2000 }, { results: rows }, "list_tags"), aiGrouping(rows, 5)],
     });
     const out = await h.call("list_tags", {});
     expect(out.text).not.toContain("PLANTED");
@@ -207,7 +207,7 @@ describe("list_tags: the catalogue and the grouping loaders", () => {
     const grouping = await loadCoreGrouping(AI, ctx, h.services);
     expect(grouping.rows.map((r) => r._id)).toEqual([rows[0]!._id, rows[1]!._id, rows[4]!._id]);
     expect(grouping.full).toBe(false);
-    // P14: only the number dropped is logged, never a name or an id.
+    // Only the number dropped is logged, never a name or an id.
     const dropped = h.logLines.filter((l) => l.includes("not listable"));
     expect(dropped).toHaveLength(2);
     expect(dropped.every((l) => l.includes("dropped") && /\b2\b/.test(l))).toBe(true);
@@ -215,7 +215,7 @@ describe("list_tags: the catalogue and the grouping loaders", () => {
     expect(h.logLines.join("\n")).not.toContain(rows[2]!._id);
   });
 
-  it("Q68 `full` counts the rows the forum returned, not those left after the visibility rules: 500 hidden rows are no rows and full", async () => {
+  it("`full` counts the rows the forum returned, not those left after the visibility rules: 500 hidden rows are no rows and full", async () => {
     const h = createHarness({ families: ["tags"], extra: [aiGrouping(tagRows(500, { deleted: true, coreTagId: AI }), 500)] });
     const ctx = createCallContext("get_tag", { now: h.clock.now });
     expect(await loadCoreGrouping(AI, ctx, h.services)).toEqual({ rows: [], full: true });
@@ -241,7 +241,7 @@ describe("list_tags: pages, cursors and hand-offs", () => {
     ...tagRows(7, { coreTagId: AI }).slice(3),
   ];
 
-  it("Q130 a page cut by max_tokens continues after the last card shown: every tag once", async () => {
+  it("a page cut by max_tokens continues after the last card shown: every tag once", async () => {
     const h = createHarness({ families: ["tags"], extra: [tagCatalogue(300)] });
     const pages = await pageThrough(h, { limit: 50, max_tokens: 2000 });
     expect(pages.length).toBeGreaterThan(6);
@@ -252,14 +252,14 @@ describe("list_tags: pages, cursors and hand-offs", () => {
     expect(pages.at(-1)!.text.trimEnd().endsWith("End of results.")).toBe(true);
   });
 
-  it("¶3.6 a printed call pasted back whole continues like the cursor alone; another tag or limit is bad_input", async () => {
+  it("a printed call pasted back whole continues like the cursor alone; another tag or limit is bad_input", async () => {
     const rationality = rawTagFull({ _id: "RationalityTag001", name: "Rationality", slug: "rationality", core: true, coreTagId: null, parentTag: null });
     const h = createHarness({
       families: ["tags"],
       extra: [
         aiGrouping(sevenVisible(), 8),
-        gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "rationality" }, limit: 1 }, { results: [rationality] }, "§10.2"),
-        gqlEntry({ root: "TagPreview", args: { slug: "rationality" } }, { tag: rationality, lens: null, summaries: [] }, "§10.2"),
+        gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "rationality" }, limit: 1 }, { results: [rationality] }, "list_tags"),
+        gqlEntry({ root: "TagPreview", args: { slug: "rationality" } }, { tag: rationality, lens: null, summaries: [] }, "list_tags"),
       ],
     });
     const first = await h.call("list_tags", { tag: "ai", limit: 3 });
@@ -282,7 +282,7 @@ describe("list_tags: pages, cursors and hand-offs", () => {
     expect(otherLimit.text).toMatch(/^Error \(bad_input\): this cursor was issued for different parameters \(limit: cursor has 3, call has 5\)/);
   });
 
-  it("¶3.6 a catalogue cursor repeated with the default limit continues; with a core tag it is bad_input", async () => {
+  it("a catalogue cursor repeated with the default limit continues; with a core tag it is bad_input", async () => {
     const h = createHarness({ families: ["tags"], extra: [tagCatalogue(30)] });
     const first = await h.call("list_tags", {});
     const cursor = printedCursor(first.text)!;
@@ -296,7 +296,7 @@ describe("list_tags: pages, cursors and hand-offs", () => {
     expect(withTag.text).toMatch(/^Error \(bad_input\): this cursor was issued for different parameters \(tag: cursor has none, call has "sYm3HiWcfZvrGu3ui"\)/);
   });
 
-  it("P10 hidden rows are not in the fingerprint: a walk over a grouping with a hidden row shows no drift note and every visible tag once", async () => {
+  it("hidden rows are not in the fingerprint: a walk over a grouping with a hidden row shows no drift note and every visible tag once", async () => {
     const h = createHarness({ families: ["tags"], extra: [aiGrouping(sevenVisible(), 8)] });
     const pages = await pageThrough(h, { tag: "ai", limit: 3 });
     expect(pages).toHaveLength(3);
@@ -307,7 +307,7 @@ describe("list_tags: pages, cursors and hand-offs", () => {
     expect(pages.at(-1)!.text.trimEnd().endsWith("End of results.")).toBe(true);
   });
 
-  it("¶3.6 Q68 get_tag's hand-off: a list state at index 10 minted with listTagsEffective continues at the 11th tag; a changed fingerprint adds the drift note", async () => {
+  it("get_tag's hand-off: a list state at index 10 minted with listTagsEffective continues at the 11th tag; a changed fingerprint adds the drift note", async () => {
     const rows = tagRows(25, { coreTagId: AI });
     const h = createHarness({ families: ["tags"], extra: [aiGrouping(rows, 25)] });
     await h.call("list_tags", { tag: "ai" }); // the resolution and the grouping are cached, as after get_tag
@@ -326,7 +326,7 @@ describe("list_tags: pages, cursors and hand-offs", () => {
     expect(h.forum.requests).toHaveLength(2);
   });
 
-  it("¶3.9 an empty catalogue is the filtered-list template naming the whole catalogue, as the echo does", async () => {
+  it("an empty catalogue is the filtered-list template naming the whole catalogue, as the echo does", async () => {
     const h = createHarness({ families: ["tags"], extra: [tagCatalogue(0)] });
     const out = await h.call("list_tags", {});
     expect(out.isError).toBe(false);
@@ -334,7 +334,7 @@ describe("list_tags: pages, cursors and hand-offs", () => {
     expect(out.text).not.toContain("no filters");
     expect(out.text.trimEnd().endsWith("End of results.")).toBe(true);
   });
-  it("¶3.9 an empty grouping is the filtered-list template, with no cursor", async () => {
+  it("an empty grouping is the filtered-list template, with no cursor", async () => {
     const h = createHarness({ families: ["tags"], extra: [aiGrouping([tagRow(1, { deleted: true, coreTagId: AI })], 1)] });
     const out = await h.call("list_tags", { tag: "ai" });
     expect(out.isError).toBe(false);
@@ -349,8 +349,8 @@ describe("list_tags: pages, cursors and hand-offs", () => {
       _id: "InterpGuideLens01", slug: "interpretability-guide", title: "Guide", tabTitle: "Guide", parentTag: rawTagRef(),
     });
     return [
-      gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "interpretability-guide" }, limit: 1 }, { results: [] }, "§10.2"),
-      gqlEntry({ root: "TagPreview", args: { slug: "interpretability-guide" } }, { tag: rawTagFull(), lens, summaries: [] }, "§10.2"),
+      gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "interpretability-guide" }, limit: 1 }, { results: [] }, "list_tags"),
+      gqlEntry({ root: "TagPreview", args: { slug: "interpretability-guide" } }, { tag: rawTagFull(), lens, summaries: [] }, "list_tags"),
     ];
   };
   const NOT_CORE = `Error (bad_input): tag: list_tags takes one of the 7 core tags: ${CORE_TAGS}; "Interpretability (ML & AI)" is not a core tag.`;
@@ -364,7 +364,7 @@ describe("list_tags: pages, cursors and hand-offs", () => {
     expect(gqlTexts(h.forum)[1]).toContain('x: tag(selector: {_id: "56yXXrcxRjrQs6z9R"}) { result { ...TAG_LIST } }');
   });
 
-  it("¶2.2 step 5 a lens of a non-core page whose resolution passes the 40 s mark: the bad_input without the coreTagId lookup (one request)", async () => {
+  it("a lens of a non-core page whose resolution passes the 40 s mark: the bad_input without the coreTagId lookup (one request)", async () => {
     const h = createHarness({ families: ["tags"], extra: guideOfNonCorePage() });
     h.forum.inject({ endpoint: "graphql", delayMs: 41_000, times: 1 });
     const out = await h.call("list_tags", { tag: "interpretability-guide" });
@@ -373,7 +373,7 @@ describe("list_tags: pages, cursors and hand-offs", () => {
     expect(h.forum.requests).toHaveLength(1);
   });
 
-  it("¶2.2 step 5 a non-core tag whose resolution passes the 40 s mark: the bad_input without the core tag's name (one request)", async () => {
+  it("a non-core tag whose resolution passes the 40 s mark: the bad_input without the core tag's name (one request)", async () => {
     const h = createHarness({ families: ["tags"] });
     h.forum.inject({ endpoint: "graphql", delayMs: 41_000, times: 1 });
     const out = await h.call("list_tags", { tag: "interpretability-ml-and-ai" });
@@ -382,7 +382,7 @@ describe("list_tags: pages, cursors and hand-offs", () => {
     expect(h.forum.requests).toHaveLength(1);
   });
 
-  it("¶4.16 a lens of a core page repeated with the cursor after every cache lapsed: the given tag is the re-check, so at most 2 requests", async () => {
+  it("a lens of a core page repeated with the cursor after every cache lapsed: the given tag is the re-check, so at most 2 requests", async () => {
     const aiRef = rawTagRef({ _id: AI, name: "AI", slug: "ai", core: true });
     const aiFull = rawTagFull({ _id: AI, name: "AI", slug: "ai", core: true, coreTagId: null, parentTag: null });
     const lens = rawMdocRef({ _id: "AiGuideLens000001", slug: "ai-guide", parentTag: aiRef });
@@ -390,8 +390,8 @@ describe("list_tags: pages, cursors and hand-offs", () => {
       families: ["tags"],
       extra: [
         aiGrouping(tagRows(25, { coreTagId: AI }), 25),
-        gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "ai-guide" }, limit: 1 }, { results: [] }, "§10.2"),
-        gqlEntry({ root: "TagPreview", args: { slug: "ai-guide" } }, { tag: aiFull, lens, summaries: [] }, "§10.2"),
+        gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "ai-guide" }, limit: 1 }, { results: [] }, "list_tags"),
+        gqlEntry({ root: "TagPreview", args: { slug: "ai-guide" } }, { tag: aiFull, lens, summaries: [] }, "list_tags"),
       ],
     });
     // The resolution of a lens warms the keys of the lens, never `tag:<page id>`, so the cursor's stored id is not in the cache.
@@ -409,11 +409,11 @@ describe("list_tags: pages, cursors and hand-offs", () => {
     expect(third.text).toContain("Position: items 7–9");
     expect(third.text).not.toContain("The list changed");
     expect(h.forum.requests.length - sent).toBeLessThanOrEqual(2);
-    // Resolving the given tag is the D1 re-check, and the echo notes of the first page return with it.
+    // Resolving the given tag is the re-check, and the echo notes of the first page return with it.
     expect(third.text).toContain('lens ai-guide → page "AI"');
   });
 
-  it("D1 a continuation checks the core tag again: after the resolution lapses (30 min) one request resolves it, and the grouping still comes from its own cache (60 min)", async () => {
+  it("a continuation checks the core tag again: after the resolution lapses (30 min) one request resolves it, and the grouping still comes from its own cache (60 min)", async () => {
     const h = createHarness({ families: ["tags"], extra: [aiGrouping(tagRows(25, { coreTagId: AI }), 25)] });
     const first = await h.call("list_tags", { tag: "ai", limit: 10 });
     expect(h.forum.requests).toHaveLength(2);

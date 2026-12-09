@@ -15,9 +15,9 @@ const MINIMAL: Record<ToolName, Record<string, unknown>> = {
 };
 const LIMITED = "Error (rate_limited): The forum is limiting requests (HTTP 429). This server sends nothing to it until 2026-10-22 12:10 UTC (about 10 min); try again after that.";
 
-describe("transport errors reach every tool (¶3.9, ¶7)", () => {
+describe("transport errors reach every tool", () => {
   for (const t of TOOL_ORDER) {
-    it(`¶7 ${t}: a 429 on its first request is rate_limited; while the pause holds the next call sends nothing`, async () => {
+    it(`${t}: a 429 on its first request is rate_limited; while the pause holds the next call sends nothing`, async () => {
       const h = createHarness();
       h.forum.inject({ status: 429, headers: { "retry-after": "600" } });
       expect((await h.call(t, MINIMAL[t])).text).toBe(LIMITED);
@@ -25,12 +25,12 @@ describe("transport errors reach every tool (¶3.9, ¶7)", () => {
       expect((await h.call(t, MINIMAL[t])).text).toBe(LIMITED);
       expect(h.forum.requests).toHaveLength(n);
     });
-    it(`¶7 ${t}: a 502 on its first request and on the retry is forum_error`, async () => {
+    it(`${t}: a 502 on its first request and on the retry is forum_error`, async () => {
       const h = createHarness();
       h.forum.inject({ status: 502, times: 2 });
       expect((await h.call(t, MINIMAL[t])).text).toMatch(/^Error \(forum_error\): The forum returned an error while .+ \((HTTP 502|the forum's search failed)\)\. Try again later\.$/);
     });
-    it(`¶7 ${t}: a 502 on its first request alone is retried without being charged to the call's cap: the reply is the one a clean run gives`, async () => {
+    it(`${t}: a 502 on its first request alone is retried without being charged to the call's cap: the reply is the one a clean run gives`, async () => {
       // A retry of the same request is not a step of the tool's sequence, so a transient failure the retry cures changes nothing,
       // not even for a tool whose mandatory sequence equals its cap. The first golden case of the tool that answers cleanly is
       // run twice, plain and with the one 502; the replies must be identical.
@@ -52,8 +52,8 @@ describe("transport errors reach every tool (¶3.9, ¶7)", () => {
   }
 });
 
-describe("titles and annotations (¶4)", () => {
-  it("¶4 every tool is published with its question as title and the four annotations", () => {
+describe("titles and annotations", () => {
+  it("every tool is published with its question as title and the four annotations", () => {
     expect(Object.fromEntries(listTools(TOOLS).map((l) => [l.name, l.title]))).toEqual({
       find: "Which post, person, topic or sequence is this name?", search: "Where is X discussed?",
       get_post: "What does this post say, and what is its status?", get_comments: "What is the discussion, who disagreed, who replied to whom?",

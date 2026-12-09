@@ -296,9 +296,9 @@ describe("speakers", () => {
   });
 });
 
-// #69: on the page a cell's quote is a block of its own, so the reply after it is visibly separate; in one Markdown row it is
+// On the page a cell's quote is a block of its own, so the reply after it is visibly separate; in one Markdown row it is
 // printed between curly quotation marks.
-describe("#69 a quote inside a table cell", () => {
+describe("a quote inside a table cell", () => {
   it("is printed between curly quotation marks on the cell's line, so what follows it in the cell is told apart", () => {
     expect(read("<table><tbody><tr><td><p><strong>[Y][14:30]</strong></p><blockquote><p>Quoted one.</p><p>Quoted two.</p></blockquote><p>The reply.</p></td></tr></tbody></table>"))
       .toBe("| **[Y][14:30]** “Quoted one. Quoted two.” The reply. |\n| --- |");
@@ -310,7 +310,7 @@ describe("#69 a quote inside a table cell", () => {
   });
 });
 
-// The review and the recheck (#75): a named dialogue's labels are the lines the converter wrote, marked as it writes them, so an
+// The review and the recheck: a named dialogue's labels are the lines the converter wrote, marked as it writes them, so an
 // author's own bold line equal to one stays the author's.
 describe("a named dialogue's labels", () => {
   it("are the lines the converter wrote, a name with a * in it and the outside-the-dialogue mark too", () => {

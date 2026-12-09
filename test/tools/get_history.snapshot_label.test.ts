@@ -2,9 +2,9 @@ import { expect, it } from "vitest";
 import { createHarness } from "../support/harness";
 import { gqlEntry, rawRevRow } from "../support/builders";
 
-// get_history's version list labels a pre-2019 post's 2019 import snapshot "Original (as published)", though the
-// page's own C-PRE2019 note says earlier wording was not kept, the phrase verdict says "original wording not recorded", and
-// first_use does not call that row the published text.
+// get_history's version list does not label a pre-2019 post's 2019 import snapshot as published, in line with the page's
+// C-PRE2019 note, the phrase verdict ("original wording not recorded") and first_use, which does not call that row the
+// published text either.
 const FAMILIES = ["posts", "comments", "tags", "revisions", "users"] as const;
 it("a pre-2019 post's original line does not call its import snapshot the published version", async () => {
   // A real snapshot row: a 24-hex ObjectId, updateType null, dated to the original posting time.

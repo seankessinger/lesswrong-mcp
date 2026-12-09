@@ -19,8 +19,8 @@ function messageOf(tool: Parameters<typeof zodToBadInput>[0], schema: z.ZodType,
   return e.message;
 }
 
-describe("¶3.2 parameter vocabulary", () => {
-  it("names every shared parameter once, with its accepted values, its tools (the ¶3.2 table) and how list items combine", () => {
+describe("parameter vocabulary", () => {
+  it("names every shared parameter once, with its accepted values, its tools (the table) and how list items combine", () => {
     const ALL = ["find", "search", "get_post", "get_comments", "list_posts", "list_comments", "get_user", "get_tag", "get_sequence", "list_sequences", "get_history", "first_use", "get_links", "get_reactions", "get_feed", "list_tags"];
     const DATES = "YYYY, YYYY-MM, YYYY-MM-DD or an ISO timestamp (UTC)";
     const TF = "true or false";
@@ -66,7 +66,7 @@ describe("¶3.2 parameter vocabulary", () => {
     expect(json(P.kind(["post", "comment", "user", "tag", "sequence"], "post"))).toEqual({ type: "string", enum: ["post", "comment", "user", "tag", "sequence"], default: "post" });
   });
 
-  it("¶8 free text bound for search or a local filter is refused when it is not well-formed text (an unpaired surrogate)", () => {
+  it("free text bound for search or a local filter is refused when it is not well-formed text (an unpaired surrogate)", () => {
     const search = z.strictObject({ query: P.query().optional(), phrases: P.phrases().optional(), match: P.match().optional() });
     const acc = ["query", "phrases", "match"];
     const SURR = "contains a character that is not valid text (an unpaired surrogate). Remove it and try again.";
@@ -79,7 +79,7 @@ describe("¶3.2 parameter vocabulary", () => {
     expect(P.query().safeParse("Gödel 😀").success).toBe(true);
   });
 
-  it("Q31 exclude takes single ASCII words only", () => {
+  it("exclude takes single ASCII words only", () => {
     expect(P.exclude().safeParse(["shutdown", "RLHF2"]).success).toBe(true);
     expect(P.exclude().safeParse(["inner alignment"]).success).toBe(false);
     expect(P.exclude().safeParse(["mesa-optimizer"]).success).toBe(false);
@@ -87,7 +87,7 @@ describe("¶3.2 parameter vocabulary", () => {
   });
 });
 
-describe("¶3.3 sort subsets and defaults", () => {
+describe("sort subsets and defaults", () => {
   it("per tool", () => {
     expect(SORTS).toEqual({
       search: { allowed: ["relevance", "new", "old", "top"], dflt: "relevance" },
@@ -114,7 +114,7 @@ describe("¶3.3 sort subsets and defaults", () => {
   });
 });
 
-describe("¶3.2 rules for every tool: bad_input wording", () => {
+describe("rules for every tool: bad_input wording", () => {
   const listComments = z.strictObject({
     user: P.user().optional(), date_from: P.dateFrom().optional(), date_to: P.dateTo().optional(), af_only: P.flag("af_only"),
     quick_takes_only: P.flag("quick_takes_only"), min_karma: P.minKarma().optional(), sort: P.sort("list_comments"),
@@ -236,7 +236,7 @@ describe("P builders the tests above do not pin", () => {
   });
 });
 
-describe("¶3.2 and ¶8 schema-error wording: values, echoes and edge cases", () => {
+describe("schema-error wording: values, echoes and edge cases", () => {
   const schema = z.strictObject({ limit: P.limit(), sort: P.sort("list_comments"), cursor: P.cursor().optional(), items: P.items().optional() });
   const accepted = Object.keys(schema.shape);
   const LIMIT_FIX = "Use an integer from 1 to 50.";

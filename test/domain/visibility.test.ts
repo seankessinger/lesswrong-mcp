@@ -33,7 +33,7 @@ const PW = rawSeqRef({ _id: "5g5TkQTe9rmPS5vvM", title: "Predictably Wrong", af:
 const HIDDEN_SEQ = rawSeqRef({ _id: "hiddenSeq00000001", title: "A hidden sequence", af: false, hidden: true });
 
 describe("posts, as rows and as joins", () => {
-  it("P1 a null joined post is masked; a public one is named with its id, flags and AF status", () => {
+  it("a null joined post is masked; a public one is named with its id, flags and AF status", () => {
     expect(postPublic(null)).toBe(false);
     expect(postPublic(undefined)).toBe(false);
     expect(maskPostRef(null)).toStrictEqual({ hidden: true });
@@ -45,38 +45,38 @@ describe("posts, as rows and as joins", () => {
     });
   });
 
-  it("P2 Q122 rejected posts are hidden", () => {
+  it("rejected posts are hidden", () => {
     expect(postPublic(REJECTED_POST)).toBe(false);
     expect(postListable(REJECTED_POST)).toBe(false);
     expect(maskPostRef(REJECTED_POST)).toStrictEqual({ hidden: true });
   });
 
-  it("P3 D7 Q122 unlisted posts open by id and are named with their flag as joins, but are never list items", () => {
+  it("unlisted posts open by id and are named with their flag as joins, but are never list items", () => {
     expect(postPublic(UNLISTED_POST)).toBe(true);
     expect(postListable(UNLISTED_POST)).toBe(false);
     expect(maskPostRef(UNLISTED_POST)).toMatchObject({ hidden: false, id: "unlistedPost00001", unlisted: true });
   });
 
-  it("P3 postListable keeps public posts and drops quick-takes containers", () => {
+  it("postListable keeps public posts and drops quick-takes containers", () => {
     expect(postListable(AGI_RUIN)).toBe(true);
     expect(postListable({ ...AGI_RUIN, shortform: true })).toBe(false);
     expect(postListable(null)).toBe(false);
   });
 
-  it("D11 Q122 a joined event post is named with its event flag", () => {
+  it("a joined event post is named with its event flag", () => {
     expect(maskPostRef({ ...AGI_RUIN, isEvent: true })).toMatchObject({ hidden: false, event: true });
   });
 });
 
 describe("comments, as rows and as joins", () => {
-  it("P2 Q122 rejected comments are hidden; a null or missing join is never public", () => {
+  it("rejected comments are hidden; a null or missing join is never public", () => {
     expect(commentPublic({ ...COMMENT, rejected: true })).toBe(false);
     expect(commentPublic(null)).toBe(false);
     expect(commentPublic(undefined)).toBe(false);
     expect(commentPublic(COMMENT)).toBe(true);
   });
 
-  it("P1 a comment read with its joins is public only if its wiki page, or else its post, opens; one read without them is not judged by them", () => {
+  it("a comment read with its joins is public only if its wiki page, or else its post, opens; one read without them is not judged by them", () => {
     const joined = (c: RawCommentList) => commentPublic(c);
     const onPost = rawCommentList({ postId: "samplePost0000001", tagId: null, post: rawPostRef(), tag: null });
     expect(joined(onPost)).toBe(true);
@@ -86,19 +86,19 @@ describe("comments, as rows and as joins", () => {
     const onPage = rawCommentList({ postId: null, tagId: "sampleTag00000001", post: null, tag: rawTagRef() });
     expect(joined(onPage)).toBe(true);
     expect(joined({ ...onPage, tag: null })).toBe(false);
-    expect(joined({ ...onPage, tag: rawTagRef({ adminOnly: true }) })).toBe(true);   // #135: its discussion page opens
+    expect(joined({ ...onPage, tag: rawTagRef({ adminOnly: true }) })).toBe(true);   // Its discussion page opens
     expect(joined({ ...onPage, tag: rawTagRef({ deleted: true }) })).toBe(false);
     expect(joined({ ...onPage, postId: "samplePost0000001", post: rawPostRef(), tag: null })).toBe(false);
     expect(commentPublic({ ...COMMENT, tagId: "sampleTag00000001" })).toBe(true);
   });
 
-  it("P5 deletedPublic without deleted is an ordinary public comment, not a placeholder", () => {
+  it("deletedPublic without deleted is an ordinary public comment, not a placeholder", () => {
     const notDeleted = { ...COMMENT, deleted: false, deletedPublic: true };
     expect(isPlaceholder(notDeleted)).toBe(false);
     expect(commentPublic(notDeleted)).toBe(true);
   });
 
-  it("P5 D8 privately deleted comments are hidden; publicly deleted ones are placeholders without an author", () => {
+  it("privately deleted comments are hidden; publicly deleted ones are placeholders without an author", () => {
     const privatelyDeleted = { ...COMMENT, deleted: true, deletedPublic: false };
     expect(commentPublic(privatelyDeleted)).toBe(false);
 
@@ -111,7 +111,7 @@ describe("comments, as rows and as joins", () => {
     expect(JSON.stringify(author)).not.toMatch(PERSON_RE);
   });
 
-  it("P6 Q51 comments by unreviewed authors posted at or after 2023-04-04T18:54:35.895Z are hidden", () => {
+  it("comments by unreviewed authors posted at or after 2023-04-04T18:54:35.895Z are hidden", () => {
     const atCutoff = { ...COMMENT, authorIsUnreviewed: true, postedAt: "2023-04-04T18:54:35.895Z" };
     const justBefore = { ...atCutoff, postedAt: "2023-04-04T18:54:35.894Z" };
     const later = { ...atCutoff, postedAt: "2024-01-01T00:00:00.000Z" };
@@ -122,13 +122,13 @@ describe("comments, as rows and as joins", () => {
     expect(commentPublic(reviewedLater)).toBe(true);
   });
 
-  it("P6 an unreviewed author's comment whose postedAt does not parse is hidden (fails closed, like the request lint)", () => {
+  it("an unreviewed author's comment whose postedAt does not parse is hidden (fails closed, like the request lint)", () => {
     const undated = { ...COMMENT, authorIsUnreviewed: true, postedAt: "not a date" };
     expect(commentPublic(undated)).toBe(false);
     expect(commentPublic({ ...undated, authorIsUnreviewed: false })).toBe(true);
   });
 
-  it("P7 Q116 the author of a hideAuthor comment is never shown, and the comment stays public", () => {
+  it("the author of a hideAuthor comment is never shown, and the comment stays public", () => {
     const anonymous = { ...COMMENT, hideAuthor: true };
     expect(commentPublic(anonymous)).toBe(true);
     expect(isPlaceholder(anonymous)).toBe(false);
@@ -137,7 +137,7 @@ describe("comments, as rows and as joins", () => {
     expect(JSON.stringify(author)).not.toMatch(PERSON_RE);
   });
 
-  it("P8 Q118 a comment whose user is null reads account not publicly visible with no user id", () => {
+  it("a comment whose user is null reads account not publicly visible with no user id", () => {
     const deletedAccount = { ...COMMENT, user: null };
     expect(commentPublic(deletedAccount)).toBe(true);
     const author = commentAuthor(deletedAccount);
@@ -148,13 +148,13 @@ describe("comments, as rows and as joins", () => {
 });
 
 describe("people", () => {
-  it("P7 Q116 the author of a hideAuthor post is never shown (no name, id or slug)", () => {
+  it("the author of a hideAuthor post is never shown (no name, id or slug)", () => {
     const person = authorOf(PERSON, { hideAuthor: true });
     expect(person).toStrictEqual({ kind: "none", why: "author not publicly visible" });
     expect(JSON.stringify(person)).not.toMatch(PERSON_RE);
   });
 
-  it("P8 Q118 a null user is account not publicly visible; deleted accounts are not public", () => {
+  it("a null user is account not publicly visible; deleted accounts are not public", () => {
     expect(authorOf(null, { hideAuthor: false })).toStrictEqual({ kind: "none", why: "account not publicly visible" });
     expect(userPublic({ deleted: true })).toBe(false);
     expect(userPublic(null)).toBe(false);
@@ -168,21 +168,21 @@ describe("people", () => {
     expect(userPublic({ deleteContent: false })).toBe(false);
   });
 
-  it("P5 P7 P8 authorOf: placeholder first, then author not publicly visible, then account not publicly visible; otherwise the named user", () => {
+  it("authorOf: placeholder first, then author not publicly visible, then account not publicly visible; otherwise the named user", () => {
     expect(authorOf(PERSON, { hideAuthor: false })).toStrictEqual(PERSON_NAMED);
     expect(authorOf(PERSON, { hideAuthor: true, placeholder: true })).toStrictEqual({ kind: "none", why: "comment placeholder" });
     expect(authorOf(null, { hideAuthor: false, placeholder: true })).toStrictEqual({ kind: "none", why: "comment placeholder" });
     expect(authorOf(null, { hideAuthor: true })).toStrictEqual({ kind: "none", why: "author not publicly visible" });
   });
 
-  it("P8 a purged (deleteContent) or deleted account is named nowhere, as get_user refuses it", () => {
+  it("a purged (deleteContent) or deleted account is named nowhere, as get_user refuses it", () => {
     const none = { kind: "none", why: "account not publicly visible" };
     expect(authorOf(rawUserRef({ ...SAMPLE_PERSON, deleteContent: true }), { hideAuthor: false })).toStrictEqual(none);
     expect(authorOf(rawUserRef({ ...SAMPLE_PERSON, deleted: true }), { hideAuthor: false })).toStrictEqual(none);
     expect(authorOf(rawUserRef({ ...SAMPLE_PERSON, deleteContent: null }), { hideAuthor: false })).toStrictEqual(PERSON_NAMED);
   });
 
-  it("P19 only comments with a named author are attributable", () => {
+  it("only comments with a named author are attributable", () => {
     expect(attributable({ author: PERSON_NAMED })).toBe(true);
     for (const why of ["comment placeholder", "author not publicly visible", "account not publicly visible"] as const) {
       expect(attributable({ author: { kind: "none", why } })).toBe(false);
@@ -191,7 +191,7 @@ describe("people", () => {
 });
 
 describe("sequences", () => {
-  it("P4 D7 hidden sequences open by id and are named with their flag, but are never listed", () => {
+  it("hidden sequences open by id and are named with their flag, but are never listed", () => {
     expect(sequencePublic(HIDDEN_SEQ)).toBe(true);
     expect(sequenceListable(HIDDEN_SEQ)).toBe(false);
     expect(maskSeqRef(HIDDEN_SEQ)).toStrictEqual({
@@ -204,7 +204,7 @@ describe("sequences", () => {
     });
   });
 
-  it("P4 a null sequence join (deleted or draft) is masked", () => {
+  it("a null sequence join (deleted or draft) is masked", () => {
     expect(sequencePublic(null)).toBe(false);
     expect(sequenceListable(undefined)).toBe(false);
     expect(maskSeqRef(null)).toStrictEqual({ hidden: true });
@@ -212,7 +212,7 @@ describe("sequences", () => {
 });
 
 describe("glossary and masking", () => {
-  it("P15 glossary terms are public only when approved and not deleted", () => {
+  it("glossary terms are public only when approved and not deleted", () => {
     const term = (approved: boolean, deleted: boolean): RawGlossaryTerm => ({
       _id: "glossaryTerm00001", term: "mesa-optimizer", approved, deleted, contents: { markdown: "A learned optimizer." },
     });
@@ -222,7 +222,7 @@ describe("glossary and masking", () => {
     expect(glossaryTermPublic(term(false, true))).toBe(false);
   });
 
-  it("P14 masked references carry nothing but hidden: true; a hidden comment is never public, as a row or a join", () => {
+  it("masked references carry nothing but hidden: true; a hidden comment is never public, as a row or a join", () => {
     const masked = [maskPostRef(REJECTED_POST), maskPostRef(null), maskSeqRef(null)];
     for (const m of masked) expect(m).toStrictEqual({ hidden: true });
     expect(JSON.stringify(masked)).not.toMatch(/PLANTED|planted/);

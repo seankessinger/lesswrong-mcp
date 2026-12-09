@@ -17,7 +17,7 @@ describe("compareMs", () => {
   });
 });
 
-describe("parseRange (¶3.4)", () => {
+describe("parseRange", () => {
   it("partial dates name whole periods: date_from is the first instant, date_to includes the whole period", () => {
     expect(parseRange("2024", "2024", NOW)).toEqual({ start: ms("2024-01-01T00:00:00.000Z"), endExclusive: ms("2025-01-01T00:00:00.000Z") });
     expect(parseRange("2024-02", "2024-02", NOW)).toEqual({ start: ms("2024-02-01T00:00:00.000Z"), endExclusive: ms("2024-03-01T00:00:00.000Z") });
@@ -41,7 +41,7 @@ describe("parseRange (¶3.4)", () => {
     expect(clampNote(parseRange("2024", "2024", NOW))).toBeUndefined();
   });
 
-  it("¶3.6 effectiveDate names a period's first or last instant, never clamped, so the same period compares equal later", () => {
+  it("effectiveDate names a period's first or last instant, never clamped, so the same period compares equal later", () => {
     expect(effectiveDate("2026", "to")).toBe("2026-12-31T23:59:59.999Z");
     expect(effectiveDate("2026-12-31", "to")).toBe("2026-12-31T23:59:59.999Z");
     expect(effectiveDate("2026", "from")).toBe("2026-01-01T00:00:00.000Z");
@@ -80,7 +80,7 @@ describe("parseRange (¶3.4)", () => {
   });
 });
 
-describe("parseRange details (the accepted forms and the order of the checks, ¶3.4)", () => {
+describe("parseRange details (the accepted forms and the order of the checks)", () => {
   const NOT_A_DATE = "is not a date. Use YYYY, YYYY-MM, YYYY-MM-DD or an ISO timestamp (UTC).";
 
   it("a value is quoted with JSON escapes and U+2028/U+2029 become spaces, so one message stays one line", () => {
@@ -99,7 +99,7 @@ describe("parseRange details (the accepted forms and the order of the checks, ¶
     expect(parseRange("2024-03-05T23:30:00-05:30", undefined, NOW)).toEqual({ start: ms("2024-03-06T05:00:00.000Z") });
   });
 
-  it("¶3.4 a fraction of more than three digits keeps its first three (milliseconds); lowercase t and z are the same timestamp", () => {
+  it("a fraction of more than three digits keeps its first three (milliseconds); lowercase t and z are the same timestamp", () => {
     expect(parseRange("2024-03-05T10:00:00.123456Z", undefined, NOW)).toEqual({ start: ms("2024-03-05T10:00:00.123Z") });
     expect(parseRange("2024-03-05T10:00:00.123456789Z", undefined, NOW)).toEqual({ start: ms("2024-03-05T10:00:00.123Z") });
     expect(parseRange("2024-03-05t10:00:00.5z", undefined, NOW)).toEqual({ start: ms("2024-03-05T10:00:00.500Z") });
@@ -143,7 +143,7 @@ describe("parseRange details (the accepted forms and the order of the checks, ¶
   });
 });
 
-describe("requireWindow (¶3.4 windows, ¶4.6)", () => {
+describe("requireWindow (windows)", () => {
   const ctx = "list_comments with sort top and no user";
   it("accepts 2024-03-01 to 2024-03-31 (31 days)", () => {
     expect(() => requireWindow(parseRange("2024-03-01", "2024-03-31", NOW), 31, ctx)).not.toThrow();
@@ -165,12 +165,12 @@ describe("requireWindow (¶3.4 windows, ¶4.6)", () => {
 
 describe("mapping to the forum", () => {
   const r = parseRange("2024", "2024", NOW);
-  it("Q12 post and comment views: after inclusive = start, before exclusive = end + 1 ms", () => {
+  it("post and comment views: after inclusive = start, before exclusive = end + 1 ms", () => {
     expect(toViewTerms(r)).toEqual({ after: "2024-01-01T00:00:00.000Z", before: "2025-01-01T00:00:00.000Z" });
     expect(toViewTerms(parseRange(undefined, "2024-03-05", NOW))).toEqual({ before: "2024-03-06T00:00:00.000Z" });
     expect(toViewTerms({})).toEqual({});
   });
-  it("Q35 Q36 search filters: two different fields, integer epoch ms, only >= and <", () => {
+  it("search filters: two different fields, integer epoch ms, only >= and <", () => {
     expect(toSearchFilters(r)).toEqual(["publicDateMs>=1704067200000", "postedAt<1735689600000"]);
     expect(toSearchFilters(parseRange("2024", undefined, NOW))).toEqual(["publicDateMs>=1704067200000"]);
     expect(toSearchFilters({})).toEqual([]);

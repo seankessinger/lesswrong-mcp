@@ -1,5 +1,5 @@
-// Limits sweep (S8): every golden case (first page and its continuation) run with the real 3 s spacing.
-// Right behaviour: each call sends at most its tool's cap of requests, consecutive request starts are at least 3,000 ms apart
+// Limits sweep: every golden case (first page and its continuation) run with the real 3 s spacing.
+// Each call sends at most its tool's cap of requests, consecutive request starts are at least 3,000 ms apart
 // (also across the first call and its continuation), no reply is an internal error, and the replies are the same as with
 // spacing 0 (the spacing alone never brings a call to its 40 s mark on these fixtures).
 import { describe, expect, it } from "vitest";
@@ -27,7 +27,7 @@ async function run(c: (typeof GOLDEN)[number], spacingMs: number) {
   return { h, counts, texts };
 }
 
-describe("S8 golden cases under the real spacing", () => {
+describe("golden cases under the real spacing", () => {
   for (const c of GOLDEN) {
     it(`${c.name}`, async () => {
       const real = await run(c, CONFIG.http.spacingMs);

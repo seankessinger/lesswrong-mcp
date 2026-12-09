@@ -1,7 +1,7 @@
-// The hand-built fixture families (¶9.1, ¶C, D14): their entry types, the family loader and the fixture-field schema check.
+// The hand-built fixture families: their entry types, the family loader and the fixture-field schema check.
 // Every family is one JSON list in test/fixtures/hand/<family>.json; each entry answers one GraphQL alias (`match.root`) or one
 // search query (`match.index`) and names its `source`. `checkFixtureFields` keeps the GraphQL
-// documents from drifting from the forum's schema (C2): every root, view and field they name must exist there.
+// documents from drifting from the forum's schema: every root, view and field they name must exist there.
 import { readFileSync } from "node:fs";
 import { getNamedType, isInputObjectType, isObjectType, type GraphQLNamedType } from "graphql";
 import { forumSchema } from "../schema";

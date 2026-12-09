@@ -14,7 +14,7 @@ const DEBATE = "qbcuk8WwFnTZcXTd6";
 const head = (o: GqlOp | undefined) => o && { template: o.template, alias: o.alias, text: o.text };
 
 describe("shared templates: exact text of the schema-checked transcription", () => {
-  it("¶3.1.2 Q88 Q90 resolution templates", () => {
+  it("resolution templates", () => {
     expect(head(T.postByIdOp("p", AGI, "...POST_FULL"))).toEqual({ template: "post_by_id", alias: "p", text: 'p: post(selector: {_id: "uMQ3cqWDPHhjtiesc"}, allowNull: true) { result { ...POST_FULL } }' });
     expect(head(T.postsBySlugOp("s", "agi-ruin-a-list-of-lethalities", "...POST_FULL"))).toEqual({ template: "posts_by_slug", alias: "s", text: 's: posts(selector: {slugPost: {slug: "agi-ruin-a-list-of-lethalities"}}, limit: 2) { results { ...POST_FULL } }' });
     expect(head(T.postByLegacyIdOp("l", "2bz", "...POST_FULL"))).toEqual({ template: "post_by_legacy_id", alias: "l", text: 'l: posts(selector: {legacyIdPost: {legacyId: "2bz"}}, limit: 1) { results { ...POST_FULL } }' });
@@ -22,7 +22,7 @@ describe("shared templates: exact text of the schema-checked transcription", () 
     expect(head(T.commentByLegacyIdOp("c", "1k3", "...COMMENT_REF"))).toEqual({ template: "comment_by_legacy_id", alias: "c", text: 'c: comments(selector: {legacyIdComment: {legacyId: "1k3"}}, limit: 1) { results { ...COMMENT_REF } }' });
   });
 
-  it("¶3.1.2 resolution templates", () => {
+  it("resolution templates", () => {
     expect(head(T.userBySlugOp("u", "eliezer_yudkowsky", "_id slug"))).toEqual({ template: "user_by_slug", alias: "u", text: 'u: GetUserBySlug(slug: "eliezer_yudkowsky") { _id slug }' });
     expect(head(T.userByIdOp("i", "nmk3nLpQE89dMRzzN", "...USER_CARD"))).toEqual({ template: "user_by_id", alias: "i", text: 'i: user(selector: {_id: "nmk3nLpQE89dMRzzN"}) { result { ...USER_CARD } }' });
     expect(head(T.tagBySlugOp("a", "bayes-rule", "...TAG_CARD"))).toEqual({ template: "tag_by_slug", alias: "a", text: 'a: tags(selector: {tagBySlug: {slug: "bayes-rule"}}, limit: 1) { results { ...TAG_CARD } }' });
@@ -33,13 +33,13 @@ describe("shared templates: exact text of the schema-checked transcription", () 
     expect(head(T.collectionByIdOp("c", "62bf5f5dc581cd211cc67d49", "_id slug title"))).toEqual({ template: "collection_by_id", alias: "c", text: 'c: collection(selector: {_id: "62bf5f5dc581cd211cc67d49"}) { result { _id slug title } }' });
   });
 
-  it("¶4.0 COLLECTIONS_LISTING", () => {
+  it("COLLECTIONS_LISTING", () => {
     const text = 'col: collections(selector: {default: {}}, limit: 10) { results { _id slug title books { _id title number postedAt sequenceIds sequences { ...SEQ_REF } } } }';
     expect(head(T.collectionsListingOp())).toEqual({ template: "collections_listing", alias: "col", text });
     expect(T.collectionsListingOp("x").text).toBe(text.replace(/^col:/, "x:"));
   });
 
-  it("Q57 R10 R3 by-id hydrates: an explicit limit equal to the de-duplicated id count, never enableTotal, never an empty list", () => {
+  it("by-id hydrates: an explicit limit equal to the de-duplicated id count, never enableTotal, never an empty list", () => {
     expect(head(T.postsByIdsOp("p", [AGI, LEAN, AGI], "...POST_CARD"))).toEqual({ template: "posts_by_ids", alias: "p", text: 'p: posts(selector: {default: {exactPostIds: ["uMQ3cqWDPHhjtiesc", "zHhGa3iQBQcdSifFL"]}}, limit: 2) { results { ...POST_CARD } }' });
     expect(head(T.usersByIdsOp("u", ["nmk3nLpQE89dMRzzN"], "...USER_CARD"))).toEqual({ template: "users_by_ids", alias: "u", text: 'u: users(selector: {usersByUserIds: {userIds: ["nmk3nLpQE89dMRzzN"]}}, limit: 1) { results { ...USER_CARD } }' });
     expect(head(T.sequencesByIdsOp("s", ["5g5TkQTe9rmPS5vvM"], "...SEQ_CARD"))).toEqual({ template: "sequences_by_ids", alias: "s", text: 's: sequences(selector: {default: {sequenceIds: ["5g5TkQTe9rmPS5vvM"]}}, limit: 1) { results { ...SEQ_CARD } }' });
@@ -54,14 +54,14 @@ describe("shared templates: exact text of the schema-checked transcription", () 
     expect([T.commentsByIdsOps("b", [], "_id"), T.tagRefsByIdOps("ar", [])]).toEqual([[], []]);
   });
 
-  it("R11 commentsByIdsOps puts at most 300 ids in one alias", () => {
+  it("commentsByIdsOps puts at most 300 ids in one alias", () => {
     const ids = Array.from({ length: 301 }, (_, i) => `c${String(i).padStart(16, "0")}`);
     const ops = T.commentsByIdsOps("b", ids, "...COMMENT_BODY");
     expect(ops.map((o) => o.alias)).toEqual(["b1", "b2"]);
     expect(ops.map((o) => o.text.match(/limit: (\d+)/)![1])).toEqual(["300", "1"]);
   });
 
-  it("Q3 Q14 Q53 Q54 P17 forests, debate turns, reviews and chapters, each with its own limit and public subject", () => {
+  it("forests, debate turns, reviews and chapters, each with its own limit and public subject", () => {
     expect(T.commentForestOps(confirmed("post", DEBATE), true).map((o) => [o.template, o.publicSubject, o.text])).toEqual([
       ["comment_forest", "post", 'c: comments(selector: {postCommentsOld: {postId: "qbcuk8WwFnTZcXTd6"}}, limit: 5000) { results { ...COMMENT_TREE } }'],
       ["comment_forest", "post", 'a: comments(selector: {answersAndReplies: {postId: "qbcuk8WwFnTZcXTd6"}}, limit: 5000) { results { ...COMMENT_TREE } }'],
@@ -76,7 +76,7 @@ describe("shared templates: exact text of the schema-checked transcription", () 
     expect([ch.template, ch.publicSubject, ch.text]).toEqual(["sequence_chapters", "sequence", 'ch: chapters(selector: {SequenceChapters: {sequenceId: "5g5TkQTe9rmPS5vvM"}}, limit: 500) { results { _id number posts { ...POST_REF postedAt } } }']);
   });
 
-  it("R7 Q71 revision lists name their field; a person's wiki edits take only userId", () => {
+  it("revision lists name their field; a person's wiki edits take only userId", () => {
     const lean = confirmed("doc", LEAN);
     const agi = confirmed("doc", AGI);
     expect(head(T.revisionListOp("l", lean, "contents", { offset: 0, enableTotal: true }))).toEqual({ template: "revision_list", alias: "l", text: 'l: revisions(selector: {revisionsOnDocument: {documentId: "zHhGa3iQBQcdSifFL", fieldName: "contents"}}, limit: 1000, offset: 0, enableTotal: true) { results { ...REV_ROW } totalCount }' });
@@ -90,12 +90,12 @@ describe("shared templates: exact text of the schema-checked transcription", () 
     expect([r.template, r.publicSubject, r.text]).toEqual(["revision_text", "revision", 'r1: revision(selector: {_id: "aaaaaaaaaaaaaaaaa"}) { result { _id documentId fieldName version editedAt wordCount markdown } }']);
   });
 
-  it("Q68 R6 the core-tag grouping is isolated", () => {
+  it("the core-tag grouping is isolated", () => {
     const g = T.coreGroupingOp("g", "sYm3HiWcfZvrGu3ui");
     expect([g.template, g.isolate, g.text]).toEqual(["core_grouping", true, 'g: TagsByCoreTagId(coreTagId: "sYm3HiWcfZvrGu3ui", limit: 500) { tags { ...TAG_LIST } totalCount }']);
   });
 
-  it("Q9 R3 refuses empty slugs, malformed legacy ids, malformed date bounds and invalid ids at runtime", () => {
+  it("refuses empty slugs, malformed legacy ids, malformed date bounds and invalid ids at runtime", () => {
     const failure = (template: string, detail: string) => `Unexpected failure in ${template} (${detail}). Please report this.`;
     expect(() => T.postsBySlugOp("s", "", "_id")).toThrow(failure("posts_by_slug", "empty slug"));
     expect(() => T.userBySlugOp("u", "", "_id")).toThrow(failure("user_by_slug", "empty slug"));
@@ -107,7 +107,7 @@ describe("shared templates: exact text of the schema-checked transcription", () 
     expect(() => T.postByIdOp("p", "agi-ruin", "_id")).toThrow(failure("idLit", "not a valid id"));
   });
 
-  it("P17 excluded-path templates accept only Public*Id values (checked by tsc)", () => {
+  it("excluded-path templates accept only Public*Id values (checked by tsc)", () => {
     const plain = AGI;
     const typeChecked = () => {
       // @ts-expect-error a plain string is not a PublicPostId
@@ -132,34 +132,34 @@ describe("shared templates: exact text of the schema-checked transcription", () 
 describe("schemaCheck", () => {
   const post = (select: string) => op({ template: "t", alias: "x", root: "post", terms: { _id: idLit(AGI) }, allowNull: true, select });
 
-  it("C2 reports validation errors against the forum schema", () => {
-    expect(checkOps([post("{ result { _id noSuchField } }")])).toEqual(['C2 t: Cannot query field "noSuchField" on type "Post".']);
+  it("reports validation errors against the forum schema", () => {
+    expect(checkOps([post("{ result { _id noSuchField } }")])).toEqual(['schema t: Cannot query field "noSuchField" on type "Post".']);
   });
 
-  it("Q21 R8 reports denied Type.field pairs by type", () => {
-    expect(checkOps([post("{ result { _id revisions { _id } } }")])).toEqual(["R8 Post.revisions is denied"]);
+  it("reports denied Type.field pairs by type", () => {
+    expect(checkOps([post("{ result { _id revisions { _id } } }")])).toEqual(["denied Post.revisions is denied"]);
   });
 
-  it("Q99 changeMetrics only on revision rows, never under a document's contents", () => {
-    expect(checkOps([post("{ result { _id contents { changeMetrics } } }")])).toEqual(["Q99 Revision.changeMetrics under contents"]);
+  it("changeMetrics only on revision rows, never under a document's contents", () => {
+    expect(checkOps([post("{ result { _id contents { changeMetrics } } }")])).toEqual(["changeMetrics Revision.changeMetrics under contents"]);
   });
 
-  it("R12 Q122 a join without its reference fragment is reported", () => {
+  it("a join without its reference fragment is reported", () => {
     const c = op({ template: "t", alias: "x", root: "comment", terms: { _id: idLit("HRDoDnHv8bvoW7oPZ") }, allowNull: true, select: "{ result { _id post { _id title } } }" });
-    expect(checkOps([c])).toEqual(["R12 Comment.post (Post) lacks POST_REF"]);
+    expect(checkOps([c])).toEqual(["ref-fragment Comment.post (Post) lacks POST_REF"]);
   });
 });
 
 describe("shared templates: edges the exact-text tests leave open", () => {
   const failure = (template: string, detail: string) => `Unexpected failure in ${template} (${detail}). Please report this.`;
 
-  it("R3 R7 a person's wiki edits read only the first two pages: any other offset is an internal error", () => {
+  it("a person's wiki edits read only the first two pages: any other offset is an internal error", () => {
     for (const offset of [-1, 1, 999, 1001, 2000]) {
       expect(() => T.revisionsByUserOp("w", "nmk3nLpQE89dMRzzN", offset)).toThrow(failure("revisions_by_user", "offset must be 0 or 1000"));
     }
   });
 
-  it("R10 R11 by-id hydrates drop duplicates before chunking and counting", () => {
+  it("by-id hydrates drop duplicates before chunking and counting", () => {
     const ids = Array.from({ length: 300 }, (_, i) => `c${String(i).padStart(16, "0")}`);
     const ops = T.commentsByIdsOps("b", [...ids, ids[0]!, ids[1]!], "...COMMENT_BODY");
     expect(ops.map((o) => o.alias)).toEqual(["b1"]);
@@ -167,14 +167,14 @@ describe("shared templates: edges the exact-text tests leave open", () => {
     expect(T.commentsByIdsOps("b", [...ids, ...ids, "z0000000000000000"], "_id").map((o) => o.text.match(/limit: (\d+)/)![1])).toEqual(["300", "1"]);
   });
 
-  it("R3 Q9 every slug template refuses an empty slug, and a legacy id must be base 36 and non-empty", () => {
+  it("every slug template refuses an empty slug, and a legacy id must be base 36 and non-empty", () => {
     expect(() => T.tagBySlugOp("a", "", "_id")).toThrow(failure("tag_by_slug", "empty slug"));
     expect(() => T.tagPreviewOp("b", "", "tag { _id }")).toThrow(failure("tag_preview", "empty slug"));
     expect(() => T.postByLegacyIdOp("l", "", "_id")).toThrow(failure("post_by_legacy_id", "not a base-36 legacy id"));
     expect(() => T.commentByLegacyIdOp("c", "1 k", "_id")).toThrow(failure("comment_by_legacy_id", "not a base-36 legacy id"));
   });
 
-  it("R3 Q11 both date bounds are checked, a field name outside the closed set is refused, and bounds keep their order", () => {
+  it("both date bounds are checked, a field name outside the closed set is refused, and bounds keep their order", () => {
     const lean = confirmed("doc", LEAN);
     const date = failure("revision_list", "not a YYYY-MM-DDTHH:MM:SS.SSSZ date");
     expect(() => T.revisionListOp("l", lean, "contents", { after: "2020-01-01T00:00:00Z" })).toThrow(date);
@@ -185,13 +185,13 @@ describe("shared templates: edges the exact-text tests leave open", () => {
     );
   });
 
-  it("R2 R7 revision lists without enableTotal ask for no totalCount, and an offset is passed through", () => {
+  it("revision lists without enableTotal ask for no totalCount, and an offset is passed through", () => {
     expect(T.revisionListOp("l", confirmed("doc", LEAN), "contents", { offset: 1000, limit: 25 }).text).toBe(
       'l: revisions(selector: {revisionsOnDocument: {documentId: "zHhGa3iQBQcdSifFL", fieldName: "contents"}}, limit: 25, offset: 1000) { results { ...REV_ROW } }',
     );
   });
 
-  it("P17 R6 each excluded-path template carries its public subject; single-root resolutions carry none", () => {
+  it("each excluded-path template carries its public subject; single-root resolutions carry none", () => {
     const subjects = (ops: GqlOp[]) => ops.map((o) => o.publicSubject);
     expect(subjects(T.commentForestOps(confirmed("post", DEBATE), true))).toEqual(["post", "post", "post"]);
     expect(subjects([T.debateTurnsOp("d", confirmed("post", DEBATE), "_id"), T.reviewsOp("r", confirmed("post", AGI))])).toEqual(["post", "post"]);
@@ -204,54 +204,54 @@ describe("shared templates: edges the exact-text tests leave open", () => {
   });
 });
 
-describe("schemaCheck: R12 and the report", () => {
+describe("schemaCheck: and the report", () => {
   const comment = (select: string, alias = "x") =>
     op({ template: "t", alias, root: "comment", terms: { _id: idLit("HRDoDnHv8bvoW7oPZ") }, allowNull: true, select });
 
-  it("R12 a join is satisfied by a fragment that spreads its reference fragment, directly or inside an inline fragment", () => {
+  it("a join is satisfied by a fragment that spreads its reference fragment, directly or inside an inline fragment", () => {
     expect(checkOps([comment("{ result { _id post { ...POST_CARD } } }")])).toEqual([]);
     expect(checkOps([comment("{ result { _id post { ... on Post { ...POST_REF } } } }")])).toEqual([]);
   });
 
-  it("R12 a reference fragment spread by a nested field does not satisfy the outer join", () => {
+  it("a reference fragment spread by a nested field does not satisfy the outer join", () => {
     expect(checkOps([comment("{ result { _id post { _id sourcePostRelations { sourcePost { ...POST_REF } } } } }")])).toEqual([
-      "R12 Comment.post (Post) lacks POST_REF",
+      "ref-fragment Comment.post (Post) lacks POST_REF",
     ]);
   });
 
-  it("R12 each joined type names its own reference fragment, inside fragment definitions as well", () => {
+  it("each joined type names its own reference fragment, inside fragment definitions as well", () => {
     const post = op({ template: "t", alias: "x", root: "post", terms: { _id: idLit(AGI) }, allowNull: true, select: "{ result { _id tags { _id name } user { _id } } }" });
-    expect(checkOps([post])).toEqual(["R12 Post.tags (Tag) lacks TAG_REF"]);
+    expect(checkOps([post])).toEqual(["ref-fragment Post.tags (Tag) lacks TAG_REF"]);
     const viaFragment = op({ template: "t", alias: "x", root: "post", terms: { _id: idLit(AGI) }, allowNull: true, select: "{ result { ...POST_CARD } }" });
     expect(checkOps([viaFragment])).toEqual([]);
   });
 
-  it("R12 the lenses and summaries a tag page lists need no reference fragment", () => {
+  it("the lenses and summaries a tag page lists need no reference fragment", () => {
     const tag = op({ template: "t", alias: "x", root: "tag", terms: { _id: idLit("56yXXrcxRjrQs6z9R") }, select: "{ result { ...TAG_REF lenses { _id slug } summaries { _id } } }" });
     expect(checkOps([tag])).toEqual([]);
   });
 
-  it("a violation met twice is reported once, R12 before R8 before Q99", () => {
+  it("a violation met twice is reported once, before before", () => {
     const bad = (alias: string) => comment("{ result { _id post { _id } } }", alias);
-    expect(checkOps([bad("x"), bad("y")])).toEqual(["R12 Comment.post (Post) lacks POST_REF"]);
+    expect(checkOps([bad("x"), bad("y")])).toEqual(["ref-fragment Comment.post (Post) lacks POST_REF"]);
     const several = op({ template: "t", alias: "x", root: "post", terms: { _id: idLit(AGI) }, allowNull: true, select: "{ result { ...POST_REF revisions { _id } contents { changeMetrics } tags { _id } } }" });
-    expect(checkOps([several])).toEqual(["R12 Post.tags (Tag) lacks TAG_REF", "R8 Post.revisions is denied", "Q99 Revision.changeMetrics under contents"]);
+    expect(checkOps([several])).toEqual(["ref-fragment Post.tags (Tag) lacks TAG_REF", "denied Post.revisions is denied", "changeMetrics Revision.changeMetrics under contents"]);
   });
 
-  it("C2 errors are returned alone, one per message, each naming the first op's template", () => {
+  it("errors are returned alone, one per message, each naming the first op's template", () => {
     const o = op({ template: "first", alias: "x", root: "post", terms: { _id: idLit(AGI) }, allowNull: true, select: "{ result { _id post { _id } nope } }" });
     const messages = checkOps([o, comment("{ result { _id } }", "y")]);
     expect(messages.length).toBeGreaterThan(0);
-    expect(messages.every((m) => m.startsWith("C2 first: "))).toBe(true);
+    expect(messages.every((m) => m.startsWith("schema first: "))).toBe(true);
   });
 
-  it("Q99 changeMetrics is allowed on revision rows", () => {
+  it("changeMetrics is allowed on revision rows", () => {
     const rows = op({ template: "t", alias: "x", root: "revisions", view: "revisionsOnDocument", terms: { documentId: idLit(LEAN), fieldName: '"contents"' }, limit: 5, publicSubject: "doc", select: "{ results { _id changeMetrics } }" });
     expect(checkOps([rows])).toEqual([]);
   });
 
-  it("C2 typeViolations works on a document that fails validation: an undefined spread or a fragment cycle skips the inlined walk", () => {
-    // (a) A spread with no definition used to throw a TypeError when the walk inlined it.
+  it("typeViolations works on a document that fails validation: an undefined spread or a fragment cycle skips the inlined walk", () => {
+    // (a) A spread with no definition is skipped, not inlined.
     const undefinedSpread = parse('query t { c: comment(selector: {_id: "HRDoDnHv8bvoW7oPZ"}) { result { ...NOPE } } }');
     expect(typeViolations(undefinedSpread)).toEqual([]);
     // (b) Two fragments that spread each other never finished inlining.
@@ -259,9 +259,9 @@ describe("schemaCheck: R12 and the report", () => {
       'query t { p: post(selector: {_id: "RkznxXmmh9b5ovdSq"}) { result { ...A } } } fragment A on Post { _id ...B } fragment B on Post { _id ...A }',
     );
     expect(typeViolations(cycle)).toEqual([]);
-    // R12 still reads the document as written: it is reported even though the walk after it is skipped.
+    // still reads the document as written: it is reported even though the walk after it is skipped.
     const joined = parse('query t { c: comment(selector: {_id: "HRDoDnHv8bvoW7oPZ"}) { result { _id post { _id } ...NOPE } } }');
-    expect(typeViolations(joined)).toEqual(["R12 Comment.post (Post) lacks POST_REF"]);
+    expect(typeViolations(joined)).toEqual(["ref-fragment Comment.post (Post) lacks POST_REF"]);
   });
 });
 
@@ -287,7 +287,7 @@ describe("template catalog: coverage", () => {
 });
 
 describe("template catalog: every template, every rule", () => {
-  it.each(CATALOG.map((e) => [e.name, e] as const))("C2 R1–R12 %s validates against the forum schema and passes every rule", (_name, entry) => {
+  it.each(CATALOG.map((e) => [e.name, e] as const))("%s validates against the forum schema and passes every rule", (_name, entry) => {
     const ops = entry.build();
     expect(ops.length).toBeGreaterThan(0);
     for (const o of ops) {

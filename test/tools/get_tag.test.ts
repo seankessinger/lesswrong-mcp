@@ -54,7 +54,7 @@ describe("get_tag templates", () => {
     expect(getTagRequest1Ops(ref("idOrSlug", "RkznxXmmh9b5ovdSq")).map((o) => o.alias)).toEqual(["t", "m", "a", "b"]);
   });
 
-  it("Q55 request 2: Required tag filter, limit + 5, enableTotal, discussion ids and one tag(_id) per Arbital page", () => {
+  it("request 2: Required tag filter, limit + 5, enableTotal, discussion ids and one tag(_id) per Arbital page", () => {
     const ops = getTagRequest2Ops({ tagId: "56yXXrcxRjrQs6z9R" as PublicTagId, sortedBy: "top", af: true, limit: 10, core: false, arbitalIds: ["aaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbb"] });
     expect(ops.map((o) => o.text)).toEqual([
       'p: posts(selector: {tagRelevance: {tagId: "56yXXrcxRjrQs6z9R", sortedBy: "top", excludeEvents: true, af: true, filterSettings: {tags: [{tagId: "56yXXrcxRjrQs6z9R", filterMode: "Required"}]}}}, limit: 15, enableTotal: true) { results { ...POST_CARD contents { plaintextDescription } } totalCount }',
@@ -65,7 +65,7 @@ describe("get_tag templates", () => {
     expect(ops[0].template).toBe("get_tag_req2_op1");
   });
 
-  it("Q68 the core grouping is its own isolated operation, only for core tags", () => {
+  it("the core grouping is its own isolated operation, only for core tags", () => {
     const ops = getTagRequest2Ops({ tagId: "sYm3HiWcfZvrGu3ui" as PublicTagId, sortedBy: "new", af: false, limit: 5, core: true, arbitalIds: [] });
     expect(ops[0].text).toBe('p: posts(selector: {tagRelevance: {tagId: "sYm3HiWcfZvrGu3ui", sortedBy: "new", excludeEvents: true, filterSettings: {tags: [{tagId: "sYm3HiWcfZvrGu3ui", filterMode: "Required"}]}}}, limit: 10, enableTotal: true) { results { ...POST_CARD contents { plaintextDescription } } totalCount }');
     expect(ops.at(-1)!.text).toBe('g: TagsByCoreTagId(coreTagId: "sYm3HiWcfZvrGu3ui", limit: 500) { tags { ...TAG_LIST } totalCount }');
@@ -97,13 +97,13 @@ describe("get_tag: example 6", () => {
     expectClean(h);
   });
 
-  it("Q50.30 the site's postCount is never shown here; Q50.32 the wiki text's date is the site's 'last updated' (textLastUpdatedAt)", async () => {
+  it("the site's postCount is never shown here; the wiki text's date is the site's 'last updated' (textLastUpdatedAt)", async () => {
     const { out } = await interp();
     expect(out.text).not.toContain("1,608");
     expect(out.text).toContain("last updated 2025-03-01, as the site dates it (wiki text now v1.6.0)");
   });
 
-  it("#252 a save that changed nothing moves the version's date, not the site's 'last updated' date", async () => {
+  it("a save that changed nothing moves the version's date, not the site's 'last updated' date", async () => {
     // textLastUpdatedAt skips revisions that changed at most one character; description.editedAt is the newest save of any kind.
     const h = createHarness({ families: FAMILIES, extra: pageEntries("interpretability-ml-and-ai", (row) => {
       (row.description as { editedAt: string }).editedAt = "2025-02-15T00:00:00.000Z";
@@ -116,24 +116,24 @@ describe("get_tag: example 6", () => {
     expectClean(h);
   });
 
-  it("#252 the site's date counts edits to any of the page's fields, so it is given as the site's, not as the wiki text's", async () => {
+  it("the site's date counts edits to any of the page's fields, so it is given as the site's, not as the wiki text's", async () => {
     const { out } = await interp();
     expect(out.text).not.toContain("wiki text last updated");
   });
 
-  it("#252 without the site's date the newest save is given as a save, which is all it is", async () => {
+  it("without the site's date the newest save is given as a save, which is all it is", async () => {
     const h = createHarness({ families: FAMILIES, extra: pageEntries("interpretability-ml-and-ai", (row) => { row.textLastUpdatedAt = null; }) });
     const out = await h.call("get_tag", { tag: "interpretability-ml-and-ai" });
     expect(out.text).toContain("wiki text last saved 2025-03-01 (v1.6.0)");
     expectClean(h);
   });
 
-  it("#252 a page opened through its own summary carries the page's date", async () => {
+  it("a page opened through its own summary carries the page's date", async () => {
     const out = (await createHarness({ families: FAMILIES }).call("get_tag", { tag: "InterpSummary0001" })).text;
     expect(out).toContain("last updated 2025-03-01, as the site dates it (wiki text now v1.6.0)");
   });
 
-  it("#252 a lens opened by id, or through its own summary, carries the lens's date, not its page's or the summary's", async () => {
+  it("a lens opened by id, or through its own summary, carries the lens's date, not its page's or the summary's", async () => {
     // The lens's own summary (a bare 17-character id: all four aliases) opens its parent lens: lens 2024-07-07, summary 2024-08-08, page 2025-02-02.
     const lensEntry = loadFamilies(...FAMILIES).find((e) => JSON.stringify(e.match) === JSON.stringify({ root: "multiDocument", id: "BayesGuideLens001" }))!;
     const lens = JSON.parse(JSON.stringify((lensEntry.result as { result: unknown }).result)) as Record<string, unknown>;
@@ -154,7 +154,7 @@ describe("get_tag: example 6", () => {
   });
 
   it("the position counts the summaries with the text, and says so; a page 1 that shows none of them is at 0 %", async () => {
-    // limit 15: with the shorter notes (token-cost change 6), 10 full records no longer fill page 1's head.
+    // limit 15: 10 full records do not fill page 1's head at max_tokens 2000, so 15 are asked for.
     const { h, out } = await renderFullRecords(() => interp({ max_tokens: 2000, limit: 15 }));
     expect(out.text).toMatch(/^Position: summaries and text 0–0 %$/m);
     expect(out.text).toContain("(next: summaries and text from 0 %)");
@@ -163,7 +163,7 @@ describe("get_tag: example 6", () => {
     expect(next.text).toContain("summary_id InterpSummary0001");
   });
 
-  it("Q60 P12 summaries with summary_id; deleted summaries dropped", async () => {
+  it("summaries with summary_id; deleted summaries dropped", async () => {
     const { out } = await interp();
     expect(out.text).toContain("summary_id InterpSummary0001");
     expect(out.text).toContain("Interpretability studies what happens inside models.");
@@ -171,7 +171,7 @@ describe("get_tag: example 6", () => {
     expect(out.text).not.toContain("DeletedSummary001");
   });
 
-  it("Q55 posts re-checked: relevance 0, event and hidden rows dropped; the first 10 shown with excerpts; the text fenced", async () => {
+  it("posts re-checked: relevance 0, event and hidden rows dropped; the first 10 shown with excerpts; the text fenced", async () => {
     const { out } = await interp();
     for (const n of [1, 2, 4, 5, 7, 8, 10, 11, 12, 13]) expect(out.text).toContain(`post_id InterpPost${String(n).padStart(7, "0")}`);
     for (const n of [3, 6, 9, 14, 15]) expect(out.text).not.toContain(`post_id InterpPost${String(n).padStart(7, "0")}`);
@@ -179,7 +179,7 @@ describe("get_tag: example 6", () => {
     expect(out.text).toContain("Superposition lets a model store more features than dimensions.");
   });
 
-  it("#22 a hand-off cursor for another tool keeps no max_tokens: the call as printed runs at that tool's default", async () => {
+  it("a hand-off cursor for another tool keeps no max_tokens: the call as printed runs at that tool's default", async () => {
     const { h, out } = await interp({ max_tokens: 2100 });
     const cursor = handOffCursor(out.text, "list_posts")!;
     expect(h.services.cursors.take("list_posts", cursor).maxTokens).toBeUndefined();
@@ -210,9 +210,9 @@ describe("get_tag: example 6", () => {
     expect(next.text).not.toContain("post_id InterpNew00000003");
   });
 
-  it("af_only filters the posts with the af term; its short raw page shows no forum count (P10) and needs no hand-off", async () => {
+  it("af_only filters the posts with the af term; its short raw page shows no forum count and needs no hand-off", async () => {
     const afRows = Array.from({ length: 3 }, (_, i) => rawPostCard({ _id: `InterpAfPost0000${i}`, af: true, tagRelevance: { "56yXXrcxRjrQs6z9R": 2 } }));
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: "56yXXrcxRjrQs6z9R", sortedBy: "top", af: true }, limit: 15 }, { results: afRows, totalCount: 3 }, "§16")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: "56yXXrcxRjrQs6z9R", sortedBy: "top", af: true }, limit: 15 }, { results: afRows, totalCount: 3 }, "get_tag")] });
     const out = await h.call("get_tag", { tag: "interpretability-ml-and-ai", af_only: true });
     expect(gqlTexts(h.forum)[1]).toContain("excludeEvents: true, af: true, filterSettings");
     expect(out.text).toContain("post_id InterpAfPost00000");
@@ -222,25 +222,25 @@ describe("get_tag: example 6", () => {
 
   it("af_only: the forum's count is of AF posts, and says so", async () => {
     const afRows = Array.from({ length: 15 }, (_, i) => rawPostCard({ _id: `InterpAfFull${String(i).padStart(5, "0")}`, af: true, tagRelevance: { "56yXXrcxRjrQs6z9R": 2 } }));
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: "56yXXrcxRjrQs6z9R", sortedBy: "top", af: true }, limit: 15 }, { results: afRows, totalCount: 312 }, "§16")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: "56yXXrcxRjrQs6z9R", sortedBy: "top", af: true }, limit: 15 }, { results: afRows, totalCount: 312 }, "get_tag")] });
     const out = await h.call("get_tag", { tag: "interpretability-ml-and-ai", af_only: true });
     expect(out.text).toContain("about 312 AF posts (the forum's count)");
   });
 
-  it("¶3.9 a tag with no visible posts is the filtered-list template, restating af_only", async () => {
-    const none = gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: INTERP, sortedBy: "top", af: true }, limit: 15 }, { results: [], totalCount: 0 }, "§10.4");
+  it("a tag with no visible posts is the filtered-list template, restating af_only", async () => {
+    const none = gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: INTERP, sortedBy: "top", af: true }, limit: 15 }, { results: [], totalCount: 0 }, "get_tag");
     const out = await createHarness({ families: FAMILIES, extra: [none] }).call("get_tag", { tag: "interpretability-ml-and-ai", af_only: true });
     expect(out.text).toContain('No posts match: tagged "Interpretability (ML & AI)", AF only.');
     expect(out.text).not.toContain("More posts:");
   });
 
-  it("¶4.8 step 5 a head that leaves the text less than 40 % of the page prints the posts without their excerpts", async () => {
+  it("a head that leaves the text less than 40 % of the page prints the posts without their excerpts", async () => {
     const words = "word ".repeat(70).trim();
     const rows = Array.from({ length: 15 }, (_, i) => ({
       ...rawPostCard({ _id: `ExcerptPost${String(i).padStart(6, "0")}`, af: false, tagRelevance: { [INTERP]: 4 } }),
       contents: { plaintextDescription: `Excerpt ${i} ${words}` },
     }));
-    const extra = [gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: INTERP, sortedBy: "top" }, limit: 15 }, { results: rows, totalCount: 15 }, "§10.4")];
+    const extra = [gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: INTERP, sortedBy: "top" }, limit: 15 }, { results: rows, totalCount: 15 }, "get_tag")];
     const small = await createHarness({ families: FAMILIES, extra }).call("get_tag", { tag: "interpretability-ml-and-ai", max_tokens: 2000 });
     const large = await createHarness({ families: FAMILIES, extra }).call("get_tag", { tag: "interpretability-ml-and-ai" });
     for (let i = 0; i < 10; i++) expect(small.text).toContain(`post_id ExcerptPost${String(i).padStart(6, "0")}`);
@@ -252,18 +252,18 @@ describe("get_tag: example 6", () => {
     expect(large.text).not.toContain("Excerpts left out");
   });
 
-  it("¶4.8 step 5 excerpts that print empty are never said to be left out", async () => {
+  it("excerpts that print empty are never said to be left out", async () => {
     const rows = Array.from({ length: 15 }, (_, i) => ({
       ...rawPostCard({ _id: `BlankExcerpt${String(i).padStart(6, "0")}`, af: false, tagRelevance: { [INTERP]: 4 } }),
       contents: { plaintextDescription: " \n\t " },
     }));
-    const extra = [gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: INTERP, sortedBy: "top" }, limit: 15 }, { results: rows, totalCount: 15 }, "§10.4")];
+    const extra = [gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: INTERP, sortedBy: "top" }, limit: 15 }, { results: rows, totalCount: 15 }, "get_tag")];
     const small = await createHarness({ families: FAMILIES, extra }).call("get_tag", { tag: "interpretability-ml-and-ai", max_tokens: 2000 });
     expect(small.text).toContain("post_id BlankExcerpt000000");
     expect(small.text).not.toContain("Excerpts left out");
   });
 
-  it("P12 #135 visible subtags are listed, an admin-only one flagged: the site's page shows its sub-tags unfiltered; a deleted one is not", async () => {
+  it("visible subtags are listed, an admin-only one flagged: the site's page shows its sub-tags unfiltered; a deleted one is not", async () => {
     const { out } = await interp();
     expect(out.text).not.toContain("planted-deleted-subtag");
     expect(out.text).toContain('subtags: "Sparse Autoencoders" (tag_slug sparse-autoencoders), "Admin Subtag" (tag_slug admin-subtag, admin-only (left off posts and out of search))');
@@ -272,12 +272,12 @@ describe("get_tag: example 6", () => {
 
   it("200 discussion rows print 200+", async () => {
     const many = gqlEntry({ root: "comments", view: "tagDiscussionComments", terms: { tagId: "56yXXrcxRjrQs6z9R" } },
-      { results: Array.from({ length: 200 }, (_, i) => ({ _id: `dc${String(i).padStart(15, "0")}` })) }, "§10.7");
+      { results: Array.from({ length: 200 }, (_, i) => ({ _id: `dc${String(i).padStart(15, "0")}` })) }, "get_tag");
     const out = await createHarness({ families: FAMILIES, extra: [many] }).call("get_tag", { tag: "interpretability-ml-and-ai" });
     expect(out.text).toContain('200+ discussion comments (get_comments {tag: "interpretability-ml-and-ai"})');
   });
 
-  it("¶2.2 step 5 a slow request 1: page 1 shows the page without its posts and stops early; the continuation sends request 2", async () => {
+  it("a slow request 1: page 1 shows the page without its posts and stops early; the continuation sends request 2", async () => {
     const h = createHarness({ families: FAMILIES });
     h.forum.inject({ endpoint: "graphql", delayMs: 41_000, times: 1 });
     const p1 = await h.call("get_tag", { tag: "interpretability-ml-and-ai" });
@@ -321,7 +321,7 @@ describe("get_tag: example 6", () => {
 describe("get_tag: lenses, summaries, wiki-only and Arbital pages", () => {
   const BAYES = "RkznxXmmh9b5ovdSq";
   const bayesPosts = (result: { results: ReturnType<typeof rawPostCard>[]; totalCount: number }) =>
-    gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: BAYES } }, result, "§10.4");
+    gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: BAYES } }, result, "get_tag");
 
   it("a wiki-only page that holds tagged posts lists them, though the site's own page does not", async () => {
     const row = rawPostCard({ _id: "WikiOnlyTagged001", title: "Tagged before the change", af: false, tagRelevance: { [BAYES]: 3 } });
@@ -333,14 +333,14 @@ describe("get_tag: lenses, summaries, wiki-only and Arbital pages", () => {
   });
 
   it("a failed read of a wiki-only page's posts says so, and claims nothing about them", async () => {
-    const h = createHarness({ families: FAMILIES, extra: [{ source: "§10.4", match: { root: "posts", view: "tagRelevance", terms: { tagId: BAYES } }, error: { message: "Something went wrong" } }] });
+    const h = createHarness({ families: FAMILIES, extra: [{ source: "get_tag", match: { root: "posts", view: "tagRelevance", terms: { tagId: BAYES } }, error: { message: "Something went wrong" } }] });
     const out = await h.call("get_tag", { tag: "bayes-rule" });
     expect(out.text).toContain("Partial: tagged posts unavailable");
     expect(out.text).not.toContain("the forum lists no posts");
   });
 
   it("a refused read of a wiki-only page's posts claims nothing about them", async () => {
-    const h = createHarness({ families: FAMILIES, extra: [{ source: "§10.4", match: { root: "posts", view: "tagRelevance", terms: { tagId: BAYES } }, error: { message: "app.operation_not_allowed" } }] });
+    const h = createHarness({ families: FAMILIES, extra: [{ source: "get_tag", match: { root: "posts", view: "tagRelevance", terms: { tagId: BAYES } }, error: { message: "app.operation_not_allowed" } }] });
     const out = await h.call("get_tag", { tag: "bayes-rule" });
     expect(out.text).not.toContain("the forum lists no posts");
     expect(out.text).not.toContain("No posts match");
@@ -368,7 +368,7 @@ describe("get_tag: lenses, summaries, wiki-only and Arbital pages", () => {
   });
 
   it("an ordinary tag with no posts is not called a wiki-only page", async () => {
-    const none = gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: INTERP } }, { results: [], totalCount: 0 }, "§10.4");
+    const none = gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: INTERP } }, { results: [], totalCount: 0 }, "get_tag");
     const out = await createHarness({ families: FAMILIES, extra: [none] }).call("get_tag", { tag: "interpretability-ml-and-ai" });
     expect(out.text).toContain("Page type: tag");
     expect(out.text).not.toContain("Wiki-only page");
@@ -389,14 +389,14 @@ describe("get_tag: lenses, summaries, wiki-only and Arbital pages", () => {
     expect(out.text).not.toContain("post_id WikiOnlyHidden001");
   });
 
-  it("a wiki-only Arbital page: lenses with lens_slug and word counts, P12 Arbital relations, no posts", async () => {
+  it("a wiki-only Arbital page: lenses with lens_slug and word counts, Arbital relations, no posts", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_tag", { tag: "bayes-rule" });
     expect(out.text).toContain("Page type: wiki-only page");
     expect(out.text).toContain("Wiki-only page: the forum lists no posts tagged with it.");
     expect(out.text).toContain('Lenses (2): lens_slug bayes-rule-guide "Guide" (2,410 words) · lens_slug bayes-rule-fast "Fast" (400 words)');
     expect(out.text).toContain('Related Arbital pages: requires "Probability" (tag_slug probability)');
-    // #135: the site's Arbital box names an admin-only page (its field reads Tags.find by id), flagged here; a deleted one stays out.
+    // The site's Arbital box names an admin-only page (its field reads Tags.find by id), flagged here; a deleted one stays out.
     expect(out.text).toContain('teaches "Odds form" (tag_slug odds-form, admin-only (left off posts and out of search))');
     expect(out.text).not.toMatch(/PLANTED/);
     expect(gqlTexts(h.forum)[1].match(/ar\d+: tag\(/g)).toHaveLength(3);
@@ -404,7 +404,7 @@ describe("get_tag: lenses, summaries, wiki-only and Arbital pages", () => {
     expectClean(h);
   });
 
-  it("Q132 a lens slug opens that lens with the lens's own summaries; ¶3.1.2 the echo says the lens was opened", async () => {
+  it("a lens slug opens that lens with the lens's own summaries; the echo says the lens was opened", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_tag", { tag: "bayes-rule-guide" });
     expect(out.text.split("\n")[1]).toBe(`Request: tag → "Bayes' rule" (tag_slug bayes-rule, tag_id RkznxXmmh9b5ovdSq) · lens_slug bayes-rule-guide of page "Bayes' rule" · sort top (default) · limit 10 (default)`);
@@ -423,12 +423,12 @@ describe("get_tag: lenses, summaries, wiki-only and Arbital pages", () => {
     const summary = await h.call("get_tag", { tag: "LensSummary000001" });
     expect(summary.isError).toBe(false);
     expect(summary.text).toContain("The guide explains Bayes' rule with examples.");
-    // ¶3.1.2: a lens's summary opens the lens, and the echo says so
+    // A lens's summary opens the lens, and the echo says so
     expect(summary.text).toContain(`summary_id LensSummary000001 → lens "Guide" (lens_slug bayes-rule-guide) of page "Bayes' rule"`);
     expect(summary.text).not.toContain("→ page");
   });
 
-  it("#135 an admin-only page opens, flagged in the request and the facts line: the site opens it from its URL (tagBySlug)", async () => {
+  it("an admin-only page opens, flagged in the request and the facts line: the site opens it from its URL (tagBySlug)", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_tag", { tag: "admin-only-page" });
     expect(out.isError).toBe(false);
@@ -438,7 +438,7 @@ describe("get_tag: lenses, summaries, wiki-only and Arbital pages", () => {
     expectClean(h);
   });
 
-  it("#135 a lens of an admin-only page opens, its page flagged: the site opens it through that page (useTagOrLens)", async () => {
+  it("a lens of an admin-only page opens, its page flagged: the site opens it through that page (useTagOrLens)", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_tag", { tag: "AdminPageLens0001" });
     expect(out.isError).toBe(false);
@@ -446,16 +446,16 @@ describe("get_tag: lenses, summaries, wiki-only and Arbital pages", () => {
     expect(out.text).toContain("The admin lens's text.");
   });
 
-  it("P12 lenses or summaries whose page or lens is hidden read as not found; a deleted page is not_public", async () => {
+  it("lenses or summaries whose page or lens is hidden read as not found; a deleted page is not_public", async () => {
     const h = createHarness({ families: FAMILIES });
-    // ¶8: a bare 17-character string, tried as id and as slug, reads in the slug form with the find hint
+    // A bare 17-character string, tried as id and as slug, reads in the slug form with the find hint
     expect((await h.call("get_tag", { tag: "DeadLensSummary01" })).text).toBe('Error (not_found): No publicly visible wiki page has the slug "DeadLensSummary01". Slugs are case-sensitive; to look up a name use find {items: [{kind: "tag", query: "DeadLensSummary01"}]}.');
     const deleted = await h.call("get_tag", { tag: "DeletedTagPage001" });
     expect(deleted.text).toMatch(/^Error \(not_public\): The forum refuses to show .* it is a wiki page that is not publicly visible/);
     expect(gqlTexts(h.forum).join("\n")).not.toContain("tagRelevance");
   });
 
-  it("¶2.3 a hidden page leaves no raw response behind, and its not_found is remembered for 5 minutes (no second request)", async () => {
+  it("a hidden page leaves no raw response behind, and its not_found is remembered for 5 minutes (no second request)", async () => {
     const h = createHarness({ families: FAMILIES });
     const evict = vi.spyOn(h.services, "evictResponses");
     const first = await h.call("get_tag", { tag: "DeadLensSummary01" });
@@ -468,14 +468,14 @@ describe("get_tag: lenses, summaries, wiki-only and Arbital pages", () => {
 });
 
 describe("get_tag: placeholders and a page's own summary", () => {
-  it("#125 a placeholder page is what the site shows as not yet created", async () => {
+  it("a placeholder page is what the site shows as not yet created", async () => {
     const out = await createHarness({ families: FAMILIES }).call("get_tag", { tag: "placeholder-page" });
     expect(out.isError).toBe(false);
     expect(out.text).toContain("This wiki page is a placeholder: the site shows it as not yet created.\n");
     expect(out.text).not.toContain("empty");
   });
 
-  it("#125 a placeholder that stores text: the site's page shows none of it, its history page does", async () => {
+  it("a placeholder that stores text: the site's page shows none of it, its history page does", async () => {
     // RedlinkTagPage shows "This wiki page has not been created yet."; TagHistoryPage shows each version's diff.
     const h = createHarness({ families: FAMILIES, extra: pageEntries("placeholder-page", (row) => {
       row.description = { plaintextDescription: "Determinism is the view that", markdown: "Determinism is the view that every event is caused.", version: "1.0.0", editedAt: "2025-01-01T00:00:00.000Z", wordCount: 8 };
@@ -496,7 +496,7 @@ describe("get_tag: placeholders and a page's own summary", () => {
   ];
   const adminFull = () => rawTagFull({ _id: "adminPage00000009", name: "Admin Page", slug: "admin-page-nine", adminOnly: true, parentTag: null, coreTagId: null });
 
-  it("#135 a lens slug of an admin-only page opens the lens, its page flagged", async () => {
+  it("a lens slug of an admin-only page opens the lens, its page flagged", async () => {
     const lens = {
       ...rawMdocRef({ _id: "adminLens00000009", slug: "admin-lens", title: "Secret tab", tabTitle: "Secret tab", parentTag: rawTagRef({ _id: "adminPage00000009", name: "Admin Page", slug: "admin-page-nine", adminOnly: true }) }),
       contents: { markdown: "The secret tab's text.", version: "1.0.0", editedAt: "2025-04-04T00:00:00.000Z" }, textLastUpdatedAt: "2025-04-04T00:00:00.000Z",
@@ -522,7 +522,7 @@ describe("get_tag: placeholders and a page's own summary", () => {
   ];
   const adminRef = () => rawTagRef({ _id: "adminPage00000009", name: "Admin Page", slug: "admin-page-nine", adminOnly: true });
 
-  it("#135 a summary of an admin-only page opens the page it summarizes, flagged", async () => {
+  it("a summary of an admin-only page opens the page it summarizes, flagged", async () => {
     const summary = { ...rawMdocRef({ _id: "adminSumm00000009", slug: "admin-summary", title: null, tabTitle: "Summary", fieldName: "summary", parentTag: adminFull() }),
       contents: { markdown: "The admin summary.", version: "1.0.0", editedAt: "2025-04-04T00:00:00.000Z" }, textLastUpdatedAt: "2025-04-04T00:00:00.000Z", summaries: [] };
     const h = createHarness({ families: FAMILIES, extra: [...byBareId("adminSumm00000009", summary), ...adminRequest2()] });
@@ -533,7 +533,7 @@ describe("get_tag: placeholders and a page's own summary", () => {
     expectClean(h);
   });
 
-  it("#135 a lens's own summary on an admin-only page opens that lens; one of a deleted lens reads as unknown", async () => {
+  it("a lens's own summary on an admin-only page opens that lens; one of a deleted lens reads as unknown", async () => {
     const lens = (deleted: boolean) => ({ _id: "adminLens00000011", slug: "admin-lens-eleven", title: "Tab", tabTitle: "Tab", fieldName: "description", deleted, parentTag: adminFull(),
       contents: { markdown: "The tab's text.", version: "1.0.0", editedAt: "2025-04-04T00:00:00.000Z" }, textLastUpdatedAt: "2025-04-04T00:00:00.000Z", summaries: [] });
     const summary = (id: string, deleted: boolean) => ({
@@ -549,7 +549,7 @@ describe("get_tag: placeholders and a page's own summary", () => {
     expect(dead).not.toContain("PLANTED");
   });
 
-  it("#135 a deleted lens of an admin-only page reads as unknown: the site opens no deleted lens", async () => {
+  it("a deleted lens of an admin-only page reads as unknown: the site opens no deleted lens", async () => {
     const lens = { ...rawMdocRef({ _id: "adminLens00000010", slug: "dead-admin-lens", deleted: true, parentTag: adminRef() }),
       contents: { markdown: "PLANTED-DEAD-LENS", version: "1.0.0", editedAt: "2025-04-04T00:00:00.000Z" }, textLastUpdatedAt: "2025-04-04T00:00:00.000Z", summaries: [] };
     const h = createHarness({ families: FAMILIES, extra: byBareId("adminLens00000010", lens) });
@@ -558,14 +558,14 @@ describe("get_tag: placeholders and a page's own summary", () => {
     expect(out).not.toContain("admin-only");
   });
 
-  it("#135 an admin-only placeholder is a placeholder like any other: the site shows it as not yet created", async () => {
+  it("an admin-only placeholder is a placeholder like any other: the site shows it as not yet created", async () => {
     const h = createHarness({ families: FAMILIES, extra: pageEntries("placeholder-page", (row) => { row.adminOnly = true; }, "admin-placeholder") });
     const out = (await h.call("get_tag", { tag: "admin-placeholder" })).text;
     expect(out).toContain("This wiki page is a placeholder: the site shows it as not yet created.\n");
     expect(out).toContain("admin-only (left off posts and out of search)");
   });
 
-  it("P12 a deleted parent is not named; an admin-only one is, flagged (the parentTag join drops only deleted pages)", async () => {
+  it("a deleted parent is not named; an admin-only one is, flagged (the parentTag join drops only deleted pages)", async () => {
     const parent = (o: Record<string, unknown>) => ({ _id: "parentPage000001", name: "PLANTED-P12-parent", slug: "planted-parent", core: false, wikiOnly: false, adminOnly: false, deleted: false, isPlaceholderPage: false, ...o });
     const call = async (o: Record<string, unknown>) => {
       const h = createHarness({ families: FAMILIES, extra: pageEntries("placeholder-page", (row) => { row.isPlaceholderPage = false; row.parentTag = parent(o); }, "page-with-parent") });
@@ -577,7 +577,7 @@ describe("get_tag: placeholders and a page's own summary", () => {
     expect(await call({ adminOnly: true, name: "Admin Parent", slug: "admin-parent" })).toContain('parent: "Admin Parent" (tag_slug admin-parent, admin-only (left off posts and out of search))');
   });
 
-  it("#135 an admin-only page opens from its slug, flagged, as on the site", async () => {
+  it("an admin-only page opens from its slug, flagged, as on the site", async () => {
     // tagBySlug allows adminOnly rows; FooterTag, recent discussion, the default view and the search index leave them out.
     const h = createHarness({ families: FAMILIES, extra: pageEntries("placeholder-page", (row) => {
       row.adminOnly = true; row.isPlaceholderPage = false; row.name = "Tag Grading Scheme";
@@ -591,13 +591,13 @@ describe("get_tag: placeholders and a page's own summary", () => {
     const out = await createHarness({ families: FAMILIES }).call("get_tag", { tag: "InterpSummary0001" });
     expect(out.isError).toBe(false);
     expect(out.text).toContain('Wiki page "Interpretability (ML & AI)" · tag_slug interpretability-ml-and-ai');
-    // ¶3.1.2: the page was opened, so the summary stands for its page in the echo
+    // The page was opened, so the summary stands for its page in the echo
     expect(out.text).toContain('summary_id InterpSummary0001 → page "Interpretability (ML & AI)"');
   });
 });
 
 describe("get_tag: core tags, budget and partial results", () => {
-  it("Q68 a core tag previews 10 grouped tags and hands off to list_tags at index 10; totalCount never shown", async () => {
+  it("a core tag previews 10 grouped tags and hands off to list_tags at index 10; totalCount never shown", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_tag", { tag: "ai" });
     expect(out.text).toContain("Page type: core tag");
@@ -622,12 +622,12 @@ describe("get_tag: core tags, budget and partial results", () => {
       contents: { markdown: "An overview of AI.", version: "1.0.0", editedAt: "2025-04-04T00:00:00.000Z" }, textLastUpdatedAt: "2025-04-04T00:00:00.000Z",
     };
     return [
-      gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "ai-overview" }, limit: 1 }, { results: [] }, "§10.2"),
-      gqlEntry({ root: "TagPreview", args: { slug: "ai-overview" } }, { tag: page, lens, summaries: [] }, "§10.2"),
+      gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "ai-overview" }, limit: 1 }, { results: [] }, "get_tag"),
+      gqlEntry({ root: "TagPreview", args: { slug: "ai-overview" } }, { tag: page, lens, summaries: [] }, "get_tag"),
     ];
   };
 
-  it("Q68 a lens of a core page hands off to list_tags, with the cursor alone and with the printed call", async () => {
+  it("a lens of a core page hands off to list_tags, with the cursor alone and with the printed call", async () => {
     const h = createHarness({ families: FAMILIES, extra: aiLens() });
     const out = await h.call("get_tag", { tag: "ai-overview" });
     expect(out.isError).toBe(false);
@@ -645,7 +645,7 @@ describe("get_tag: core tags, budget and partial results", () => {
     expectClean(h);
   });
 
-  it("Q68 a grouping cached before request 2 is used as read: g is not sent, and its expiry during request 2 costs no third request", async () => {
+  it("a grouping cached before request 2 is used as read: g is not sent, and its expiry during request 2 costs no third request", async () => {
     const h = createHarness({ families: FAMILIES });
     await h.call("list_tags", { tag: "ai" }); // caches the grouping (and the resolution)
     h.clock.advance(60 * 60_000 - 10_000); // the grouping has 10 s left; the resolution has expired
@@ -658,7 +658,7 @@ describe("get_tag: core tags, budget and partial results", () => {
   });
 
   it("a failed grouping is a Partial: line, not an error", async () => {
-    const failing: FixtureEntry = { source: "§4.8", match: { root: "TagsByCoreTagId", args: { coreTagId: "sYm3HiWcfZvrGu3ui" } }, error: { message: "Something went wrong", dataNull: true } };
+    const failing: FixtureEntry = { source: "get_tag", match: { root: "TagsByCoreTagId", args: { coreTagId: "sYm3HiWcfZvrGu3ui" } }, error: { message: "Something went wrong", dataNull: true } };
     const h = createHarness({ families: FAMILIES, extra: [failing] });
     const out = await h.call("get_tag", { tag: "ai" });
     expect(out.isError).toBe(false);
@@ -690,7 +690,7 @@ describe("get_tag: core tags, budget and partial results", () => {
     expect(h.forum.requests.length).toBeLessThanOrEqual(3);
   });
 
-  it("¶3.6 a continuation pasted back whole with tag continues like the cursor alone; another page is bad_input", async () => {
+  it("a continuation pasted back whole with tag continues like the cursor alone; another page is bad_input", async () => {
     const h = createHarness({ families: FAMILIES, extra: longWikiPageEntries() });
     const first = await h.call("get_tag", { tag: "long-wiki-page", max_tokens: 4000 });
     const cursor = printedCursor(first.text)!;
@@ -710,10 +710,10 @@ describe("get_tag: core tags, budget and partial results", () => {
 function bareWikiPageEntries(id: string, slug: string, description: RawTagFull["description"]): FixtureEntry[] {
   const page = rawTagFull({ _id: id, name: `Page ${slug}`, slug, core: false, wikiOnly: true, parentTag: null, coreTagId: null, description });
   return [
-    gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug } }, { results: [page] }, "§10.2"),
-    gqlEntry({ root: "TagPreview", args: { slug } }, { tag: page, lens: null, summaries: [] }, "§10.2"),
-    gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: id } }, { results: [], totalCount: 0 }, "§10.4"),
-    gqlEntry({ root: "comments", view: "tagDiscussionComments", terms: { tagId: id } }, { results: [] }, "§10.7"),
+    gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug } }, { results: [page] }, "get_tag"),
+    gqlEntry({ root: "TagPreview", args: { slug } }, { tag: page, lens: null, summaries: [] }, "get_tag"),
+    gqlEntry({ root: "posts", view: "tagRelevance", terms: { tagId: id } }, { results: [], totalCount: 0 }, "get_tag"),
+    gqlEntry({ root: "comments", view: "tagDiscussionComments", terms: { tagId: id } }, { results: [] }, "get_tag"),
   ];
 }
 
@@ -730,7 +730,7 @@ describe("get_tag: the text's edge cases", () => {
     expect(match.text).toContain('match "anything"');
     expectClean(h);
   });
-  it("¶3.7 a match hit cut by the page resumes under its `section N · paragraph M` line on the next page", async () => {
+  it("a match hit cut by the page resumes under its `section N · paragraph M` line on the next page", async () => {
     const hit = Array.from({ length: 300 }, (_, i) => `sentence ${i + 1} mentions the needle word again`).join(", ") + ".";
     const description = { plaintextDescription: null, markdown: `# Intro\n\n${hit}`, version: "1.0.0", editedAt: "2025-01-01T00:00:00.000Z", wordCount: 2400 };
     const h = createHarness({ families: FAMILIES, extra: bareWikiPageEntries("LongHitPage000001", "long-hit-page", description) });
@@ -747,7 +747,7 @@ describe("get_tag: the text's edge cases", () => {
     expect(pages.map((p) => p.text).join("\n").match(/sentence 300 mentions/g)).toHaveLength(1);
     expectClean(h);
   });
-  it("¶4.8 Paging: the text edited between pages: the continuation keeps its character position and says so (as get_post's Q50.15)", async () => {
+  it("Paging: the text edited between pages: the continuation keeps its character position and says so (as get_post's)", async () => {
     const entries = longWikiPageEntries();
     const h = createHarness({ families: FAMILIES, extra: entries });
     const first = await h.call("get_tag", { tag: "long-wiki-page", max_tokens: 4000 });

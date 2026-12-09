@@ -18,7 +18,7 @@ const order = (f: Forest, sort: CommentSort, opts?: { userId?: string; afOnly?: 
   rankThreads(f, sort, opts).map((r) => `${r.label}:${r.thread.rootId}`);
 const L = (label: string, stem: string) => `${label}:${rowId(stem)}`;
 const react = (n: number) => ({ userId: rowUser(n)._id, displayName: `User ${n}`, karma: 1, reactType: "created" });
-/** ¶3.3 sort fixture: roots a–f; e is an answer; d and f hide their karma; c carries one disagree react. */
+/** sort fixture: roots a–f; e is an answer; d and f hide their karma; c carries one disagree react. */
 function small(): Forest {
   return build([
     commentRow("a", 1, "2024-01-01T00:00:00.000Z", { baseScore: 10, voteCount: 5, af: true, afBaseScore: 9 }),
@@ -32,7 +32,7 @@ function small(): Forest {
   ], [commentRow("e", 7, "2024-01-06T00:00:00.000Z", { answer: true, baseScore: 1, voteCount: 1 })]);
 }
 
-describe("rankThreads (¶3.3, ¶4.4 steps 6–8)", () => {
+describe("rankThreads (steps 6–8)", () => {
   it("a thread whose root date is unreadable ranks last by date, and the dated threads keep their order", () => {
     const f = build([
       commentRow("a", 1, "2024-01-01T00:00:00.000Z"),
@@ -46,7 +46,7 @@ describe("rankThreads (¶3.3, ¶4.4 steps 6–8)", () => {
     expect(order(f, "active")).toEqual([L("T1", "d"), L("T2", "b"), L("T3", "c"), L("T4", "a"), L("T5", "x")]);
   });
 
-  it("P18 every sort; answers first; hidden-karma roots last by date under top, af_top and contested", () => {
+  it("every sort; answers first; hidden-karma roots last by date under top, af_top and contested", () => {
     const f = small();
     expect(order(f, "top")).toEqual([L("A1", "e"), L("T1", "b"), L("T2", "c"), L("T3", "a"), L("T4", "f"), L("T5", "d")]);
     expect(order(f, "af_top")).toEqual([L("A1", "e"), L("T1", "c"), L("T2", "a"), L("T3", "b"), L("T4", "f"), L("T5", "d")]);
@@ -84,7 +84,7 @@ describe("rankThreads (¶3.3, ¶4.4 steps 6–8)", () => {
     expect(order(f, "active")).toEqual([`T1:${O.c11}`, `T2:${O.c8}`, `T3:${O.c5}`, `T4:${O.c1}`]);
   });
 
-  it("Q14 top ranks by root karma from the fetched tree: the promoted karma-8 comment does not jump ahead", () => {
+  it("top ranks by root karma from the fetched tree: the promoted karma-8 comment does not jump ahead", () => {
     const top = rankThreads(agi(), "top");
     expect(top).toHaveLength(158);
     expect(top[0].thread.rootId).toBe(A.p0);
@@ -93,7 +93,7 @@ describe("rankThreads (¶3.3, ¶4.4 steps 6–8)", () => {
     expect(top[157].thread.rootId).toBe(A.hiddenRoot);
   });
 
-  it("P19 user keeps the threads with an attributable comment by that person, not a placeholder or anonymous one", () => {
+  it("user keeps the threads with an attributable comment by that person, not a placeholder or anonymous one", () => {
     expect(order(agi(), "top", { userId: PAUL })).toEqual([`T1:${A.p0}`, `T2:${A.paulFillerRoot}`]);
     expect(order(small(), "top", { userId: rowUser(1)._id })).toEqual([L("T1", "c"), L("T2", "a")]);
     // Made-up user 1 has a comment of their own in g, only their own placeholder in h and only their own anonymous comment in i.
@@ -106,7 +106,7 @@ describe("rankThreads (¶3.3, ¶4.4 steps 6–8)", () => {
     expect(order(own, "top", { userId: rowUser(1)._id })).toEqual([L("T1", "g")]);
   });
 
-  it("D2 af_only keeps threads containing any AF comment, whole, in the same order", () => {
+  it("af_only keeps threads containing any AF comment, whole, in the same order", () => {
     const f = build([
       commentRow("x", 1, "2024-01-01T00:00:00.000Z", { baseScore: 9 }),
       replyRow("xa", 2, "2024-01-02T00:00:00.000Z", "x", "x", { af: true }),
@@ -117,7 +117,7 @@ describe("rankThreads (¶3.3, ¶4.4 steps 6–8)", () => {
   });
 });
 
-describe("labels (¶3.8.1)", () => {
+describe("labels", () => {
   it("T<n> and A<n> with dotted paths; siblings in time order", () => {
     const labels = labelsOf(rankThreads(agi(), "contested"));
     expect(labels.size).toBe(731);
@@ -130,7 +130,7 @@ describe("labels (¶3.8.1)", () => {
   });
 });
 
-describe("signals (¶3.8.6, ¶4.4 step 13)", () => {
+describe("signals", () => {
   it("signal lines: contested ≥ 1, by contested then agreement votes; a disagreement quote cut to 100 characters", () => {
     const f = agi();
     const lines = signalComments(f, labelsOf(rankThreads(f, "contested")));
@@ -166,7 +166,7 @@ describe("signals (¶3.8.6, ¶4.4 step 13)", () => {
     expect(crux[0].c.id).toBe(rowId("s11"));
   });
 
-  it("¶3.8.6 the no-data lines, exact text, only when nothing carries reactions or agreement votes", () => {
+  it("the no-data lines, exact text, only when nothing carries reactions or agreement votes", () => {
     expect(NO_VOTE_DATA_LINE).toBe("No reactions or agreement votes are recorded on this discussion; contested uses split karma votes and back-and-forth replies only.");
     expect(NO_SIGNALS_LINE).toBe("No disagreement signals were found, so threads are ranked by size, then karma. That does not show that nobody disagreed: read the threads.");
     const f = agi();
@@ -175,7 +175,7 @@ describe("signals (¶3.8.6, ¶4.4 step 13)", () => {
     expect(noDataLines(o, rankThreads(o, "contested"), true)).toEqual([NO_VOTE_DATA_LINE, NO_SIGNALS_LINE]);
     const split = old(oldDiscussionForest().comments.map((r) => (r._id === O.c2 ? { ...r, baseScore: 1, voteCount: 6 } : r)));
     expect(noDataLines(split, rankThreads(split, "contested"), true)).toEqual([NO_VOTE_DATA_LINE]);
-    // P18: under the post's hideCommentKarma every score is nulled, so no vote data is a choice, not the discussion's age.
+    // Under the post's hideCommentKarma every score is nulled, so no vote data is a choice, not the discussion's age.
     const hidden = buildForest({ comments: oldDiscussionForest().comments, answers: [], postAf: false, hideCommentKarma: true });
     expect(hidden.hasVoteData).toBe(false);
     expect(noDataLines(hidden, rankThreads(hidden, "contested"), true)).toEqual([]);
@@ -185,13 +185,13 @@ describe("signals (¶3.8.6, ¶4.4 step 13)", () => {
   });
 });
 
-describe("reply map (¶4.4 step 8) and most active commenters", () => {
+describe("reply map and most active commenters", () => {
   const flat = (entries: readonly ReplyMapEntry[]) => entries.map((e) => ({
     id: e.node.c.id, label: e.label,
     replies: e.replies.map((r) => ({ id: r.node.c.id, label: r.label, back: r.repliedBack, more: r.more })),
   }));
 
-  it("P19 direct replies with ids; replied back = the person's attributable comments in that reply's subtree", () => {
+  it("direct replies with ids; replied back = the person's attributable comments in that reply's subtree", () => {
     const f = agi();
     const labels = labelsOf(rankThreads(f, "top", { userId: PAUL }));
     expect(flat(replyMap(f, labels, PAUL))).toEqual([
@@ -216,7 +216,7 @@ describe("reply map (¶4.4 step 8) and most active commenters", () => {
     expect(replyMap(f, labels, PAUL, A.p0).map((e) => e.node.c.id)).toEqual([A.p0, A.p2, A.p4, A.c2]);
   });
 
-  it("Q52 with rootId the map keeps the comments of that thread: a root-less orphan's thread, not the comments' own rootId", () => {
+  it("with rootId the map keeps the comments of that thread: a root-less orphan's thread, not the comments' own rootId", () => {
     const f = build([
       commentRow("o", 1, "2024-06-01T00:00:00.000Z", { parentCommentId: rowId("gp"), topLevelCommentId: rowId("g") }),
       replyRow("o1", 2, "2024-06-01T01:00:00.000Z", "o", "g"),
@@ -241,7 +241,7 @@ describe("reply map (¶4.4 step 8) and most active commenters", () => {
     expect(first.replies.map((r) => [r.repliedBack, r.more])).toEqual([[[rowId("s0"), rowId("s1"), rowId("s2"), rowId("s3"), rowId("s4")], 2]]);
   });
 
-  it("P19 most active commenters count attributable comments only", () => {
+  it("most active commenters count attributable comments only", () => {
     const at = (h: number) => `2024-04-01T${String(h).padStart(2, "0")}:00:00.000Z`;
     const f = build([
       commentRow("a", 1, at(0)), replyRow("b", 1, at(1), "a", "a"), replyRow("c", 1, at(2), "a", "a"),
@@ -253,7 +253,7 @@ describe("reply map (¶4.4 step 8) and most active commenters", () => {
   });
 });
 
-describe("body selection (¶4.4 step 12)", () => {
+describe("body selection", () => {
   const pair = (w1: number, w2: number) => build([
     commentRow("w1", 1, "2024-05-01T00:00:00.000Z", { contents: { wordCount: w1 } }),
     commentRow("w2", 2, "2024-05-02T00:00:00.000Z", { contents: { wordCount: w2 } }),
@@ -283,7 +283,7 @@ describe("threadOf and tree-only metrics", () => {
     expect(threadOf(f, rowId("nope"))).toBeUndefined();
   });
 
-  it("Q50.18 descendentCount, lastSubthreadActivity and directChildrenCount are never read", () => {
+  it("descendentCount, lastSubthreadActivity and directChildrenCount are never read", () => {
     const stale = { descendentCount: 99, directChildrenCount: 42, lastSubthreadActivity: "2030-01-01T00:00:00.000Z" };
     const f = build([
       Object.assign(commentRow("q", 1, "2024-01-01T00:00:00.000Z"), stale),

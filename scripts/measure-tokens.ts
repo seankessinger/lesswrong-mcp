@@ -1,4 +1,4 @@
-// Offline token measurement for the token-cost work: the size of tools/list (each tool's description and input schema) and of the
+// Offline token measurement (docs/design.md, "Measuring"): the size of tools/list (each tool's description and input schema) and of the
 // replies of the golden cases named in MEASURED_CASES, all in `estimateTokens` units. Runs over the fake forum of the tests, so
 // no request leaves the machine. Usage: `npm run measure` prints a table; `npm run measure -- --compare <baseline.json>` prints
 // before, after and change against a saved run; `npm run measure -- --json` prints the result as JSON (how the baseline is saved).
@@ -15,7 +15,7 @@ import { installTripwire } from "../test/support/tripwire";
 /** The name of a case in `GOLDEN`. */
 export type GoldenCaseRef = string;
 
-/** The cases whose replies are measured: every case the token-cost plan adds, then the existing ones it expects to shrink. */
+/** The cases whose replies are measured: the hand-made cases for the rules in docs/design.md, then golden cases those rules shorten. */
 export const MEASURED_CASES: readonly GoldenCaseRef[] = [
   "list_posts ten authors",
   "list_posts ten posts",
