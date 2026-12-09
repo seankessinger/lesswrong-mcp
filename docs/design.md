@@ -1,8 +1,8 @@
 # How replies and descriptions are shaped
 
 This is the design of what lesswrong-mcp prints: its tool descriptions and its replies. Code comments and tests cite the
-numbered rules below as "spec §1" to "spec §9" (a few older ones say "token-cost change N"). What each tool does is in the
-README; how the server fetches, caches and paces requests is in its "Politeness and privacy" section.
+numbered rules below as "spec §1" to "spec §9". What each tool does is in the README; how the server fetches, caches and
+paces requests is in its "Politeness and privacy" section.
 
 ## Why
 

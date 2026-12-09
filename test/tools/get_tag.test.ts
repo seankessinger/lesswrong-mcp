@@ -154,7 +154,7 @@ describe("get_tag: example 6", () => {
   });
 
   it("the position counts the summaries with the text, and says so; a page 1 that shows none of them is at 0 %", async () => {
-    // limit 15: with the shorter notes (token-cost change 6), 10 full records no longer fill page 1's head.
+    // limit 15: 10 full records do not fill page 1's head at max_tokens 2000, so 15 are asked for.
     const { h, out } = await renderFullRecords(() => interp({ max_tokens: 2000, limit: 15 }));
     expect(out.text).toMatch(/^Position: summaries and text 0–0 %$/m);
     expect(out.text).toContain("(next: summaries and text from 0 %)");

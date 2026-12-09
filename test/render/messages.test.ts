@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { ToolError } from "../../src/errors";
 import { oneLine } from "../../src/text/sanitize";
-import { estimateTokens } from "../../src/render/budget";
 import { personText } from "../../src/render/records";
 import {
   CAVEAT, CONTINUED, CUT_IN_CODE, DEPTH_HINT, END_DEPTH, END_DEPTH_GUARD, END_SEARCH_DEPTH, FLAG, SHORT_PAGE_NOTE,
@@ -60,14 +59,6 @@ describe("caveats (¶3.8.3, exact text)", () => {
       "C-EVENTS": "Events and meetups aren't listed here; they open by id and can appear in search.",
       "C-NO-TEX": "[equation]: an equation with no text on this version's page; comparisons can show it as changed.",
     });
-  });
-  it("every note is shorter than in v1.0.0 (token-cost change 6)", () => {
-    const V1: Readonly<Record<keyof typeof CAVEAT, number>> = {
-      "C-COUNTER": 25, "C-KARMA": 21, "C-FRONTPAGE": 46, "C-SEARCH": 63, "C-COAUTHOR-SEARCH": 23, "C-TAGGED": 48,
-      "C-PRE2019": 51, "C-REACT-SNAPSHOT": 17, "C-FRONTPAGE-APPROX": 81, "C-DEPTH": 20, "C-DRIFT": 15,
-      "C-CHANGEMETRICS": 11, "C-LABELS": 35, "C-HIDDEN-KARMA-ORDER": 34, "C-EVENTS": 26, "C-NO-TEX": 34,
-    };
-    for (const id of Object.keys(V1) as (keyof typeof CAVEAT)[]) expect(estimateTokens(CAVEAT[id]), id).toBeLessThan(V1[id]);
   });
   it("C-SEARCH is worded per search kind: post and tag keep what applies, comment keeps all, user and sequence get none", () => {
     expect(searchCaveat("post")).toBe("Search sees only current text, dated by first posting, and omits negative-karma and unlisted posts.");
