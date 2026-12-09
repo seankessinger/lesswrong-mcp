@@ -14,7 +14,7 @@ const OF_ANON: Partial<RawRevRow> = { documentId: ANON_DOC.id, userId: SAMPLE_PE
 const at = (ms: number) => new Date(Date.parse(POSTED) + ms).toISOString();
 const CDN: Partial<RawRevRow> = { updateType: "patch", commitMessage: "Move images to CDN" };
 let seq = 0;
-/** A visible revision row of AGI Ruin's contents (§7.1 REV_ROW); every field the labels read is explicit. */
+/** A visible revision row of AGI Ruin's contents (REV_ROW); every field the labels read is explicit. */
 const row = (version: string, editedAt: string, o: Partial<RawRevRow> = {}): RawRevRow => rawRevRow({
   _id: `rev${String(++seq).padStart(14, "0")}`, documentId: "uMQ3cqWDPHhjtiesc", collectionName: "Posts",
   version, editedAt, updateType: "minor", commitMessage: "", changeMetrics: { added: 10, removed: 2 }, wordCount: 4410,
@@ -23,7 +23,7 @@ const row = (version: string, editedAt: string, o: Partial<RawRevRow> = {}): Raw
 const rec = (version: string, editedAt: string, o: Partial<RawRevRow> = {}, doc: RevisionDoc = AGI) => toRevisionRecord(row(version, editedAt, o), doc);
 const SNAPSHOT_ID = "5c638b1f7a5d8b2e4c0f1a2b";
 
-describe("toRevisionRecord (¶3.8.1, ¶4.11 step 4)", () => {
+describe("toRevisionRecord", () => {
   it("the edit kind comes from updateType", () => {
     const kinds = (["initial", "major", "minor", "patch"] as const).map((u) => rec("1.0.0", at(500), { updateType: u }).kind);
     expect(kinds).toEqual(["first version", "published", "edit", "small automatic save"]);
@@ -53,7 +53,7 @@ describe("toRevisionRecord (¶3.8.1, ¶4.11 step 4)", () => {
     expect(r.page).toBeUndefined();
   });
 
-  it("Q50.38 Q97 a 24-hex row with updateType null dated before 2019-02-14 is the 2019 import snapshot", () => {
+  it("a 24-hex row with updateType null dated before 2019-02-14 is the 2019 import snapshot", () => {
     expect(rec("1.0.0", "2010-03-13T10:00:00.000Z", { _id: SNAPSHOT_ID, updateType: null, commitMessage: null }, OLD))
       .toMatchObject({ kind: "2019 import snapshot", labels: ["2019 import snapshot"] });
     expect(rec("1.1.0", "2019-03-01T00:00:00.000Z", { _id: "5c78a3b27a5d8b2e4c0f1a2b", updateType: null }, OLD)).toMatchObject({ kind: null, labels: [] });
@@ -65,7 +65,7 @@ describe("toRevisionRecord (¶3.8.1, ¶4.11 step 4)", () => {
       .toMatchObject({ kind: "2019 import snapshot" });
   });
 
-  it("Q50.39 C-CHANGEMETRICS 0/0 is labelled, never read as no change; no metrics → no change field", () => {
+  it("C-CHANGEMETRICS 0/0 is labelled, never read as no change; no metrics → no change field", () => {
     expect(rec("1.11.0", at(900_000_000), { changeMetrics: { added: 0, removed: 0 } }).labels)
       .toEqual(["forum change count +0/−0 chars (the text may still have changed)"]);
     expect(rec("1.11.0", at(900_000_000), { changeMetrics: null }).change).toBeUndefined();
@@ -80,13 +80,13 @@ describe("toRevisionRecord (¶3.8.1, ¶4.11 step 4)", () => {
     expect(rec("1.3.0", at(-5_000)).labels).toEqual([]);
   });
 
-  it("P7 Q116 no editor on a hideAuthor document; a system revision has none; a deleted editor is account not publicly visible", () => {
+  it("no editor on a hideAuthor document; a system revision has none; a deleted editor is account not publicly visible", () => {
     expect(rec("1.1.0", at(900_000_000), OF_ANON, ANON_DOC).editor).toBeUndefined();
     expect(rec("1.1.0", at(900_000_000), { userId: null, user: null }).editor).toBeUndefined();
     expect(rec("1.1.0", at(900_000_000), { user: null }).editor).toEqual({ kind: "none", why: "account not publicly visible" });
   });
 
-  it("a revisionsByUser row carries the wiki page it edited (P12 (c) through wikiEditPage)", () => {
+  it("a revisionsByUser row carries the wiki page it edited (through wikiEditPage)", () => {
     const tagRow = row("1.6.0", "2025-01-01T00:00:00.000Z", {
       documentId: "56yXXrcxRjrQs6z9R", collectionName: "Tags",
       tag: rawTagRef({ _id: "56yXXrcxRjrQs6z9R", name: "Interpretability (ML & AI)", slug: "interpretability-ml-and-ai" }), lens: null, summary: null,
@@ -96,7 +96,7 @@ describe("toRevisionRecord (¶3.8.1, ¶4.11 step 4)", () => {
 });
 
 describe("labelRevisions (rows newest first)", () => {
-  it("Q50.37 Q97 a repeated version string is labelled on both rows", () => {
+  it("a repeated version string is labelled on both rows", () => {
     const out = labelRevisions([rec("1.10.0", "2024-05-01T00:00:00.000Z"), rec("1.10.0", "2024-02-01T00:00:00.000Z"), rec("1.9.0", "2024-01-01T00:00:00.000Z")], AGI);
     expect(out.map((r) => r.labels)).toEqual([["version number repeats"], ["version number repeats"], []]);
   });
@@ -125,7 +125,7 @@ describe("labelRevisions (rows newest first)", () => {
     ]);
   });
 
-  it("P7 every row stays editor-free on a hideAuthor document", () => {
+  it("every row stays editor-free on a hideAuthor document", () => {
     expect(labelRevisions([rec("1.1.0", at(900_000_000), OF_ANON), rec("1.0.0", at(500), OF_ANON)], ANON_DOC).map((r) => r.editor)).toEqual([undefined, undefined]);
   });
 
@@ -143,8 +143,8 @@ describe("labelRevisions (rows newest first)", () => {
   });
 });
 
-describe("originalOf (¶4.11 step 5, §7.3)", () => {
-  it("Q97 the original is the newest visible row edited at most 5 s after postedAt", () => {
+describe("originalOf", () => {
+  it("the original is the newest visible row edited at most 5 s after postedAt", () => {
     const rows = [rec("1.12.0", "2024-02-27T10:15:03.000Z"), rec("1.1.0", "2022-06-06T09:00:00.000Z"), rec("1.0.0", "2022-06-05T22:05:52.791Z", { updateType: "initial" })];
     expect(originalOf(rows, AGI, false)).toEqual({ status: "found", row: rows[2], snapshot: false });
   });
@@ -207,7 +207,7 @@ describe("originalOf (¶4.11 step 5, §7.3)", () => {
     expect(originalOf([late], AGI, true)).toEqual({ status: "not available", earliest: late });
   });
 
-  it("pre-publication saves (§7.2): the newest row at or before publication wins", () => {
+  it("pre-publication saves: the newest row at or before publication wins", () => {
     const rows = [rec("1.3.0", at(3_600_000)), rec("1.2.0", at(-60_000)), rec("1.1.0", at(-3_600_000))];
     expect(originalOf(rows, AGI, true)).toMatchObject({ status: "found", row: rows[1] });
   });
@@ -230,7 +230,7 @@ describe("originalOf (¶4.11 step 5, §7.3)", () => {
     expect(originalOf([only], xts, true)).toEqual({ status: "not available", earliest: only });
   });
 
-  it("¶4.11 step 4 a CDN copy is the original only once the list is complete: the edit it copies may still arrive", () => {
+  it("a CDN copy is the original only once the list is complete: the edit it copies may still arrive", () => {
     const page = labelRevisions([rec("1.1.0", at(800_000_000)), rec("1.0.1", at(2_000), CDN)], AGI);
     expect(originalOf(page, AGI, false)).toEqual({ status: "not yet" });
     expect(originalOf(page, AGI, true)).toEqual({ status: "found", row: page[1], snapshot: false });
@@ -250,8 +250,8 @@ describe("originalOf (¶4.11 step 5, §7.3)", () => {
   });
 });
 
-describe("allListed (¶3.6 fullness test)", () => {
-  it("Q50.40 totalCount is used only to tell whether the raw page was full", () => {
+describe("allListed (fullness test)", () => {
+  it("totalCount is used only to tell whether the raw page was full", () => {
     expect(allListed({ rows: 12, limit: 1000, totalCount: 12 })).toBe(true);
     expect(allListed({ rows: 0, limit: 1000, totalCount: 0 })).toBe(true);
     expect(allListed({ rows: 990, limit: 1000, totalCount: 1050 })).toBe(false);

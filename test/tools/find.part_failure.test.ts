@@ -1,5 +1,5 @@
 // find, request 2: a part the forum fails (one alias error) fails only the items that read it. Each such item prints a
-// Partial line saying how to read it again; the other items are listed (S5a-1).
+// Partial line saying how to read it again; the other items are listed.
 import { describe, expect, it } from "vitest";
 import { createHarness } from "../support/harness";
 import { manyTagHitsFor } from "../support/builders";

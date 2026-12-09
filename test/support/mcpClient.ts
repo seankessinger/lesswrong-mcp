@@ -1,4 +1,4 @@
-// MCP clients for the tests and scripts: the only test or script module that imports the SDK (C5). `connectInMemory` links a
+// MCP clients for the tests and scripts: the only test or script module that imports the SDK. `connectInMemory` links a
 // client to a `createServer` result in-process; `connectStdioClient` spawns a server process (the bundle, or the entry point under
 // tsx) and talks to it over stdio, collecting its stderr and its transport errors (the lines on its stdout that are not JSON-RPC).
 import { StringDecoder } from "node:string_decoder";
@@ -39,7 +39,7 @@ export async function connectInMemory(server: unknown): Promise<{ client: McpCli
 
 /**
  * The SDK's stdio transport with a tap on the child's stdout that reports every line that is not JSON. The SDK's read buffer
- * skips such a line without a word (a stray console.log of the server or of a dependency), yet ¶9.4 fails any output on
+ * skips such a line without a word (a stray console.log of the server or of a dependency), yet the smoke test fails any output on
  * stdout other than JSON-RPC. A line that is JSON but not a JSON-RPC message the SDK reports itself, through `onerror`.
  * Blank lines are not output. A last line without its newline is checked when stdout ends.
  */

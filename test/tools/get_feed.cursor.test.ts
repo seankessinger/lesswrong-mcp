@@ -11,12 +11,12 @@ const C1 = "2026-10-21T00:00:00.000Z";
 // A fixture item carries every field its selection asks for: the three it does not fill are null.
 const rdItem = (i: number) => ({ type: "postCommented", shortformCommented: null, tagDiscussed: null, tagRevised: null, postCommented: { ...rawPostCard({ _id: `rdSynth${String(i).padStart(10, "0")}`, title: `Synthetic discussion ${i}`, slug: `synthetic-discussion-${i}`, af: false, postedAt: "2026-10-20T00:00:00.000Z", lastCommentedAt: "2026-10-20T00:00:00.000Z", commentCount: 3 }), recentComments: [] } });
 const rdPages = (): FixtureEntry[] => [
-  gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C1 }, offset: 20 }, { cutoff: "2026-10-20T00:00:00.000Z", endOffset: 40, results: Array.from({ length: 20 }, (_, i) => rdItem(20 + i)) }, "§14.3"),
-  gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: C1, endOffset: 20, results: Array.from({ length: 20 }, (_, i) => rdItem(i)) }, "§14.3"),
+  gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C1 }, offset: 20 }, { cutoff: "2026-10-20T00:00:00.000Z", endOffset: 40, results: Array.from({ length: 20 }, (_, i) => rdItem(20 + i)) }, "get_feed.cursor"),
+  gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: C1, endOffset: 20, results: Array.from({ length: 20 }, (_, i) => rdItem(i)) }, "get_feed.cursor"),
 ];
 
 describe("get_feed: the feed-cursor feeds", () => {
-  it("Q19 Q50.5 recent_discussion: four item types, P6 P12 drops, newest listed comment / no comments yet, the feed cursor never resends cutoff null", async () => {
+  it("recent_discussion: four item types, hidden items dropped, newest listed comment / no comments yet, the feed cursor never resends cutoff null", async () => {
     const h = h0();
     const out = await feed(h, { feed: "recent_discussion", limit: 3 });
     expect(out).toMatch(/• "AGI Ruin: A List of Lethalities" — .* · post_id uMQ3cqWDPHhjtiesc · .* · newest listed comment 2026-10-22/);
@@ -41,7 +41,7 @@ describe("get_feed: the feed-cursor feeds", () => {
     expectClean(h);
   });
 
-  it("#184 recent_discussion asks for at least 2 items a page: a page of 1 that holds only a pinned item comes back with cutoff null", async () => {
+  it("recent_discussion asks for at least 2 items a page: a page of 1 that holds only a pinned item comes back with cutoff null", async () => {
     // The forum pins a subscribe reminder at position 6 and takes a page's cutoff from its last ordinary item (feedUtil.ts
     // mergeFeedQueries), so a one-item page at that position ends the feed; two pinned items are never adjacent.
     const h = h0();
@@ -49,7 +49,7 @@ describe("get_feed: the feed-cursor feeds", () => {
     expect(gqlTexts(h.forum)[0]).toContain("RecentDiscussionFeed(limit: 2)");
   });
 
-  it("Q19 recent_discussion: a limit over 20 takes a second request; over 40 it stops at 40 with Stopped early (request cap)", async () => {
+  it("recent_discussion: a limit over 20 takes a second request; over 40 it stops at 40 with Stopped early (request cap)", async () => {
     const h = h0(rdPages());
     const out = await feed(h, { feed: "recent_discussion", limit: 45 });
     expect(out.match(/^• "Synthetic discussion \d+"/gm)).toHaveLength(40);
@@ -64,7 +64,7 @@ describe("get_feed: the feed-cursor feeds", () => {
     const a = await feed(slow, { feed: "recent_discussion", limit: 30 });
     expect(a.match(/^• "Synthetic discussion \d+"/gm)).toHaveLength(20);
     expect(a.split("\n").at(-1)).toMatch(/^Stopped early \(time limit\); call get_feed with cursor "c_[A-Za-z0-9_-]{22}" to continue\.$/);
-    // An empty 500 gets the transport's one transient retry, which is not charged to the call's cap of 2 (¶7), so the second
+    // An empty 500 gets the transport's one transient retry, which is not charged to the call's cap of 2, so the second
     // request fails with the forum_error the Partial line names after its retry: three fetches.
     const bad = h0(rdPages()); bad.forum.inject({ endpoint: "graphql", when: (b) => b.includes("offset: 20"), status: 500, body: "", times: 2 });
     const b = await bad.call("get_feed", { feed: "recent_discussion", limit: 30 });
@@ -73,7 +73,7 @@ describe("get_feed: the feed-cursor feeds", () => {
     expect(bad.forum.requests).toHaveLength(3);
   });
 
-  it("P12 wiki_activity: new tags, edits and discussion comments; hidden pages dropped whole; af_only refused", async () => {
+  it("wiki_activity: new tags, edits and discussion comments; hidden pages dropped whole; af_only refused", async () => {
     const h = h0();
     const out = await feed(h, { feed: "wiki_activity" });
     expect(out).toContain('• new tag "Gradient Hacking" (tag_slug gradient-hacking)');
@@ -100,7 +100,7 @@ const waPage = (results: Record<string, unknown>[]) => ({
 const AI = rawTagRef({ _id: "sYm3HiWcfZvrGu3ui", name: "AI", slug: "ai", core: true });
 /** The two pages of `rdPages()` and the empty one after them, where the feed ends (the fixture's own last page answers `cutoff: null`). */
 const rdThreePages = (): FixtureEntry[] => [
-  gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: "2026-10-20T00:00:00.000Z" }, offset: 40 }, { cutoff: null, endOffset: 40, results: [] }, "§14.3"),
+  gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: "2026-10-20T00:00:00.000Z" }, offset: 40 }, { cutoff: null, endOffset: 40, results: [] }, "get_feed.cursor"),
   ...rdPages(),
 ];
 const titles = (text: string) => [...text.matchAll(/^• "([^"]+)"/gm)].map((m) => m[1]);
@@ -108,7 +108,7 @@ const synthetic = (text: string) => [...text.matchAll(/^• "Synthetic discussio
 const range = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i);
 
 describe("get_feed: recent_discussion and wiki_activity, paging and edges", () => {
-  it("Q19 the feed cursor names the raw page and the item inside it: a page cut by max_tokens resumes after the last item shown, from the cached raw page", async () => {
+  it("the feed cursor names the raw page and the item inside it: a page cut by max_tokens resumes after the last item shown, from the cached raw page", async () => {
     const h = h0(rdPages());
     const first = await feed(h, { feed: "recent_discussion", limit: 20, max_tokens: 2000 });
     const shown = synthetic(first);
@@ -127,7 +127,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     expectClean(h);
   });
 
-  it("Q19 a deadline's cursor goes on at the second raw page with the cutoff and offset the first one answered, and the feed ends at cutoff null", async () => {
+  it("a deadline's cursor goes on at the second raw page with the cutoff and offset the first one answered, and the feed ends at cutoff null", async () => {
     const slow = h0(rdThreePages());
     slow.forum.inject({ endpoint: "graphql", delayMs: 41_000, times: 1 });
     const a = await feed(slow, { feed: "recent_discussion", limit: 30 });
@@ -141,7 +141,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     expectClean(slow);
   });
 
-  it("¶7 a transient 500 on the second page is retried once although the call is at its cap of 2 (a retry is not charged); a second 500 is a Partial line, and the cursor reads that page again", async () => {
+  it("a transient 500 on the second page is retried once although the call is at its cap of 2 (a retry is not charged); a second 500 is a Partial line, and the cursor reads that page again", async () => {
     // A retry of the same request is not charged to the per-call cap, so a transient failure on an optional page never reads as
     // this server's own cap stop; after its retry it is the forum_error the Partial line names.
     const h = h0(rdThreePages());
@@ -195,9 +195,9 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
   });
 
   it("a raw page answered with the cutoff and endOffset it was asked for ends the feed as unreachable: it is never asked for again", async () => {
-    // The documented forum never repeats a page (§14.3: the cutoff strictly decreases); if it did, the identical request would be
+    // The documented forum never repeats a page (: the cutoff strictly decreases); if it did, the identical request would be
     // served from the raw-response cache without a request, so the loop must end on its own rather than spin to the 40 s mark.
-    const repeated = gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C1 }, offset: 20 }, rdPage([{ type: "subscribeReminder" }], C1, 20), "§14.3");
+    const repeated = gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C1 }, offset: 20 }, rdPage([{ type: "subscribeReminder" }], C1, 20), "get_feed.cursor");
     const h = h0([repeated, rdPages()[1]!]);
     const out = await feed(h, { feed: "recent_discussion", limit: 25 });
     expect(synthetic(out)).toEqual(range(0, 20));
@@ -216,7 +216,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     expectClean(h);
   });
 
-  it("¶3.5 recent_discussion af_only keeps the AF post items and every wiki item, in the forum's order, and says so when it ends", async () => {
+  it("recent_discussion af_only keeps the AF post items and every wiki item, in the forum's order, and says so when it ends", async () => {
     const h = h0();
     const out = await feed(h, { feed: "recent_discussion", af_only: true, limit: 5 });
     expect(titles(out)).toEqual(["AGI Ruin: A List of Lethalities"]);
@@ -228,7 +228,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     expectClean(h);
   });
 
-  it("¶3.6 recent_discussion af_only with no AF item among the raw pages read: no items and a cursor never use empty-result wording", async () => {
+  it("recent_discussion af_only with no AF item among the raw pages read: no items and a cursor never use empty-result wording", async () => {
     const h = h0(rdPages());
     const out = await feed(h, { feed: "recent_discussion", af_only: true, limit: 3 });
     expect(out).toContain("None found among the 40 checked on this page; continue with the cursor.");
@@ -237,12 +237,12 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     expect(out.split("\n").at(-1)).toMatch(/^Stopped early \(request cap\); call get_feed with cursor "c_[A-Za-z0-9_-]{22}" to continue\.$/);
   });
 
-  it("¶3.6 recent_discussion af_only that shortens a page says so", async () => {
+  it("recent_discussion af_only that shortens a page says so", async () => {
     const af = rawPostCard({ _id: "rdAfPost00000001", title: "An AF discussion", slug: "an-af-discussion", af: true, lastCommentedAt: "2026-10-20T00:00:00.000Z", postedAt: "2026-10-20T00:00:00.000Z", commentCount: 2 });
     const page = [rdItem(0), { type: "postCommented", shortformCommented: null, tagDiscussed: null, tagRevised: null, postCommented: { ...af, recentComments: [] } }, rdItem(1)];
     const h = h0([
-      gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C1 }, offset: 3 }, { cutoff: "2026-10-20T00:00:00.000Z", endOffset: 5, results: [rdItem(2), rdItem(3)] }, "§14.3"),
-      gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: C1, endOffset: 3, results: page }, "§14.3"),
+      gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C1 }, offset: 3 }, { cutoff: "2026-10-20T00:00:00.000Z", endOffset: 5, results: [rdItem(2), rdItem(3)] }, "get_feed.cursor"),
+      gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: C1, endOffset: 3, results: page }, "get_feed.cursor"),
     ]);
     const out = await feed(h, { feed: "recent_discussion", af_only: true, limit: 5 });
     expect(titles(out)).toEqual(["An AF discussion"]);
@@ -255,7 +255,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
   it("a page a failed later page ends prints its Partial line and no af_only kept-count note", async () => {
     const af = rawPostCard({ _id: "rdAfPost00000003", title: "An AF discussion", slug: "an-af-discussion-3", af: true, lastCommentedAt: "2026-10-20T00:00:00.000Z", postedAt: "2026-10-20T00:00:00.000Z", commentCount: 2 });
     const page = [rdItem(0), { type: "postCommented", shortformCommented: null, tagDiscussed: null, tagRevised: null, postCommented: { ...af, recentComments: [] } }, rdItem(1)];
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: C1, endOffset: 3, results: page }, "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: C1, endOffset: 3, results: page }, "get_feed.cursor")]);
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("offset: 3"), status: 500, times: 2 });
     const out = await feed(h, { feed: "recent_discussion", af_only: true, limit: 5 });
     expect(titles(out)).toEqual(["An AF discussion"]);
@@ -265,14 +265,14 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     expect(out.split("\n").at(-1)).toMatch(/^More available: call get_feed with cursor "c_[A-Za-z0-9_-]{22}" \(next: items 2–6\)\.$/);
   });
 
-  it("¶3.6 af_only's note counts only the items af_only removed, not the items left out for listing no comment", async () => {
+  it("af_only's note counts only the items af_only removed, not the items left out for listing no comment", async () => {
     const af = rawPostCard({ _id: "rdAfPost00000002", title: "An AF discussion", slug: "an-af-discussion-2", af: true, lastCommentedAt: "2026-10-20T00:00:00.000Z", postedAt: "2026-10-20T00:00:00.000Z", commentCount: 2 });
     const moved = (i: number) => ({ type: "postCommented", shortformCommented: null, tagDiscussed: null, tagRevised: null, postCommented: { ...rawPostCard({
       _id: `rdMoved${String(i).padStart(10, "0")}`, title: `Moved ${i}`, slug: `moved-${i}`, af: true, postedAt: "2026-10-20T00:00:00.000Z", lastCommentedAt: "2026-10-21T00:00:00.000Z", commentCount: 3 }), recentComments: [] } });
     const page = [rdItem(0), moved(1), { type: "postCommented", shortformCommented: null, tagDiscussed: null, tagRevised: null, postCommented: { ...af, recentComments: [] } }, moved(2)];
     const h = h0([
-      gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C1 }, offset: 4 }, { cutoff: "2026-10-20T00:00:00.000Z", endOffset: 6, results: [rdItem(2), rdItem(3)] }, "§14.3"),
-      gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: C1, endOffset: 4, results: page }, "§14.3"),
+      gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C1 }, offset: 4 }, { cutoff: "2026-10-20T00:00:00.000Z", endOffset: 6, results: [rdItem(2), rdItem(3)] }, "get_feed.cursor"),
+      gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: C1, endOffset: 4, results: page }, "get_feed.cursor"),
     ]);
     const out = await feed(h, { feed: "recent_discussion", af_only: true, limit: 5 });
     expect(titles(out)).toEqual(["An AF discussion"]);
@@ -282,15 +282,15 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     expectClean(h);
   });
 
-  it("¶3.6 on a page resumed inside a raw page, af_only's note counts only the rows after the previous page's last item", async () => {
+  it("on a page resumed inside a raw page, af_only's note counts only the rows after the previous page's last item", async () => {
     const item = (id: string, af: boolean) => ({ type: "postCommented", shortformCommented: null, tagDiscussed: null, tagRevised: null, postCommented: { ...rawPostCard({
       _id: id, title: `T ${id}`, slug: id.toLowerCase(), af, postedAt: "2026-10-20T00:00:00.000Z", lastCommentedAt: "2026-10-20T00:00:00.000Z", commentCount: 1 }), recentComments: [] } });
     const C2 = "2026-10-20T12:00:00.000Z";
     const h = h0([
-      gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C2 }, offset: 7 }, { cutoff: "2026-10-20T06:00:00.000Z", endOffset: 8, results: [item("rdNonAfFour000001", false)] }, "§14.3"),
-      gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C1 }, offset: 5 }, { cutoff: C2, endOffset: 7, results: [item("rdNonAfThree00001", false)] }, "§14.3"),
+      gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C2 }, offset: 7 }, { cutoff: "2026-10-20T06:00:00.000Z", endOffset: 8, results: [item("rdNonAfFour000001", false)] }, "get_feed.cursor"),
+      gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C1 }, offset: 5 }, { cutoff: C2, endOffset: 7, results: [item("rdNonAfThree00001", false)] }, "get_feed.cursor"),
       gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: C1, endOffset: 5, results: [item("rdNonAfOne0000001", false), item("rdNonAfTwo0000001", false),
-        item("rdAfOne0000000001", true), item("rdAfTwo0000000001", true), item("rdAfThree00000001", true)] }, "§14.3"),
+        item("rdAfOne0000000001", true), item("rdAfTwo0000000001", true), item("rdAfThree00000001", true)] }, "get_feed.cursor"),
     ]);
     const one = await feed(h, { feed: "recent_discussion", af_only: true, limit: 2 });
     expect(ids(one)).toEqual(["rdAfOne0000000001", "rdAfTwo0000000001"]);
@@ -302,19 +302,19 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     expectClean(h);
   });
 
-  it("#135 recent_discussion leaves out an edit of an admin-only page, as the site's feed item does (RecentDiscussionTagRevisionItem)", async () => {
+  it("recent_discussion leaves out an edit of an admin-only page, as the site's feed item does (RecentDiscussionTagRevisionItem)", async () => {
     const admin = rawTagRef({ _id: "adminOnlyTag00001", name: "Admin Only Tag", slug: "admin-only-tag", adminOnly: true });
     const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([
       { type: "tagRevised", tagRevised: { _id: "rdTagRevision0003", documentId: admin._id, editedAt: "2026-10-22T09:40:00.000Z", changeMetrics: { added: 150, removed: 0 }, tag: admin } },
       { type: "tagRevised", tagRevised: { _id: "rdTagRevision0002", documentId: AI._id, editedAt: "2026-10-22T09:30:00.000Z", changeMetrics: { added: 150, removed: 0 }, tag: AI } },
-    ]), "§14.3")]);
+    ]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).toContain("revision_id rdTagRevision0002");
     for (const s of ["rdTagRevision0003", "Admin Only Tag", "admin-only"]) expect(out).not.toContain(s);
     expectClean(h);
   });
 
-  it("P12 P7 D11 recent_discussion: a wiki edit has no editor and brings C-CHANGEMETRICS; hidden pages, unknown types and an anonymous owner are handled", async () => {
+  it("recent_discussion: a wiki edit has no editor and brings C-CHANGEMETRICS; hidden pages, unknown types and an anonymous owner are handled", async () => {
     const hidden = rawTagRef({ _id: "adminOnlyTag00001", name: "PLANTED-P12-20", slug: "admin-only-tag", adminOnly: true });
     const box = rawPostRef({ _id: "anonQuickBox00001", title: "Hidden's Shortform", slug: "hidden-s-shortform", af: false, shortform: true, hideAuthor: true });
     const host = rawUserRef({ _id: "meetupHost0000001", slug: "meetup-host", displayName: "Meetup Host", deleted: false, deleteContent: false });
@@ -325,7 +325,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
       { type: "shortformCommented", shortformCommented: { ...box, commentCount: 3, user: rawUserRef(), recentComments: null } },
       { type: "postCommented", postCommented: { ...event, recentComments: [] } },
       { type: "somethingTheForumAddedLater" },
-    ]), "§14.3")]);
+    ]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).toContain('• wiki edit · "AI" (tag_slug ai) · revision_id rdTagRevision0002 · 2026-10-22T09:30:00Z · forum change count +150/−0 chars');
     expect(out).not.toContain(" · by ");
@@ -341,10 +341,10 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     ["the stored date lags it", { commentCount: 4, lastCommentedAt: "2026-10-21T00:00:00.000Z" }],
     ["the stored date is stuck at posting", { commentCount: 4, lastCommentedAt: "2026-10-20T00:00:00.000Z" }],
     ["the counter reads zero", { commentCount: 0, lastCommentedAt: "2026-10-20T00:00:00.000Z" }],
-  ])("¶3.8.1 row 5 recent_discussion: a comment listed under the post sets its date when %s", async (_name, o) => {
+  ])("recent_discussion: a comment listed under the post sets its date when %s", async (_name, o) => {
     const post = rawPostCard({ _id: "rdListedDate00001", title: "A listed comment", slug: "a-listed-comment", af: false, postedAt: "2026-10-20T00:00:00.000Z", ...o });
     const comment = rawCommentList({ _id: "rdListedComment01", postId: post._id, postedAt: "2026-10-23T09:00:00.000Z" });
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [comment] } }]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [comment] } }]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).toContain("newest listed comment 2026-10-23");
     expect(out).not.toContain("no comments yet");
@@ -353,7 +353,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     const post = rawPostCard({ _id: "rdListedDate00001", title: "A listed comment", slug: "a-listed-comment", af: false, postedAt: "2026-10-20T00:00:00.000Z", commentCount: 2 });
     const undated = rawCommentList({ _id: "rdListedComment01", postId: post._id, postedAt: "not a date" });
     const dated = rawCommentList({ _id: "rdListedComment02", postId: post._id, postedAt: "2026-10-23T09:00:00.000Z" });
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [undated, dated] } }]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [undated, dated] } }]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).toContain("newest listed comment 2026-10-23");
   });
@@ -364,7 +364,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([
       { type: "postCommented", postCommented: { ...post, recentComments: [undated] } },
       takes({ commentCount: 0, recentComments: [take] }),
-    ]), "§14.3")]);
+    ]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).toContain("comment_id rdListedComment01");
     expect(out).toContain("comment_id rdListedTake00001");
@@ -384,7 +384,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
   // container exists only because of a quick take. The Recent Discussion list can still show it as an empty card under its 30 s
   // rule (useRecentDiscussionThread); this server leaves it out, and asks for no container date that rule would need.
   it("a quick-takes item with no quick take listed is left out", async () => {
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([takes({})]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([takes({})]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).not.toContain("quick takes by");
     expect(out).not.toContain("rdQuickTakes00001");
@@ -392,13 +392,13 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     expectClean(h);
   });
   it("a quick-takes item whose list of quick takes the forum didn't send stays, with the pointer", async () => {
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([takes({ recentComments: null })]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([takes({ recentComments: null })]), "get_feed.cursor")]);
     expect(await feed(h, { feed: "recent_discussion" })).toContain('• quick takes by "Sample Author" (user_slug sample-author) · LW only\n  latest comments not provided by the forum; get_comments {post: "rdQuickTakes00001"}');
     expectClean(h);
   });
   it("a quick-takes item carries its container's AF status, as every post reference does", async () => {
     const box = rawPostRef({ _id: "rdQuickTakes00001", title: "Sample Author's Shortform", slug: "sample-author-s-shortform", af: true, shortform: true });
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([takes({ ...box, recentComments: null })]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([takes({ ...box, recentComments: null })]), "get_feed.cursor")]);
     expect(await feed(h, { feed: "recent_discussion" })).toContain('• quick takes by "Sample Author" (user_slug sample-author) · AF\n');
     expectClean(h);
   });
@@ -407,7 +407,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
   it("the extra: a quick take listed under the item sets its date", async () => {
     const box = { ...rawPostRef({ _id: "rdQuickTakes00001", title: "Sample Author's Shortform", slug: "sample-author-s-shortform", af: false, shortform: true }), debate: false };
     const listed = rawCommentList({ _id: "rdListedTake00001", postId: box._id, af: false, shortform: true, postedAt: "2026-10-23T09:00:00.000Z", post: box });
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([takes({ recentComments: [listed] })]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([takes({ recentComments: [listed] })]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).toContain("• quick takes by \"Sample Author\" (user_slug sample-author) · LW only · newest listed comment 2026-10-23");
     expectClean(h);
@@ -415,40 +415,40 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
   it("the extra: a quick take listed under the item dates it even when the container's counter still reads zero", async () => {
     const box = { ...rawPostRef({ _id: "rdQuickTakes00001", title: "Sample Author's Shortform", slug: "sample-author-s-shortform", af: false, shortform: true }), debate: false };
     const listed = rawCommentList({ _id: "rdListedTake00002", postId: box._id, af: false, shortform: true, postedAt: "2026-10-22T09:00:00.000Z", post: box });
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([takes({ commentCount: 0, recentComments: [listed] })]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([takes({ commentCount: 0, recentComments: [listed] })]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).toContain("• quick takes by \"Sample Author\" (user_slug sample-author) · LW only · newest listed comment 2026-10-22");
     expect(out).not.toContain("no comments yet");
     expectClean(h);
   });
   it("the extra: a container whose only quick take is a draft is left out: its only activity is hidden", async () => {
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([takes({ commentCount: 0 })]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([takes({ commentCount: 0 })]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).not.toContain("quick takes by");
     expectNormalEnd(out);
     expectClean(h);
   });
-  it("¶3.8.1 row 5 recent_discussion: the newest of the comments listed sets the date, in any order", async () => {
+  it("recent_discussion: the newest of the comments listed sets the date, in any order", async () => {
     const post = rawPostCard({ _id: "rdSeveralDates001", title: "Several comments", slug: "several-comments", af: false, postedAt: "2026-10-20T00:00:00.000Z", commentCount: 4, lastCommentedAt: "2026-10-20T00:00:00.000Z" });
     const comment = (id: string, postedAt: string) => rawCommentList({ _id: id, postId: post._id, postedAt });
     const listed = [comment("rdMiddleComment01", "2026-10-22T09:00:00.000Z"), comment("rdNewestComment01", "2026-10-24T09:00:00.000Z"), comment("rdOldestComment01", "2026-10-21T09:00:00.000Z")];
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: listed } }]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: listed } }]), "get_feed.cursor")]);
     expect(await feed(h, { feed: "recent_discussion" })).toContain("newest listed comment 2026-10-24");
   });
-  it("¶3.8.1 row 5 recent_discussion: a comment that is not shown does not date the post", async () => {
+  it("recent_discussion: a comment that is not shown does not date the post", async () => {
     const post = rawPostCard({ _id: "rdHiddenDate00001", title: "A hidden comment", slug: "a-hidden-comment", af: false, postedAt: "2026-10-20T00:00:00.000Z", commentCount: 4, lastCommentedAt: "2026-10-20T00:00:00.000Z" });
     const shown = rawCommentList({ _id: "rdShownComment001", postId: post._id, postedAt: "2026-10-22T09:00:00.000Z" });
     const hidden = rawCommentList({ _id: "rdHiddenComment01", postId: post._id, postedAt: "2026-10-26T09:00:00.000Z", rejected: true });
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [shown, hidden] } }]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [shown, hidden] } }]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).toContain("newest listed comment 2026-10-22");
     expect(out).not.toContain("2026-10-26");
   });
   // The forum's stored date moves for a draft comment too, and no page prints it (commentsNewOperations): only a listed comment dates the post.
-  it("¶3.8.1 row 5 recent_discussion: the listed comment's day is printed, never a newer stored date", async () => {
+  it("recent_discussion: the listed comment's day is printed, never a newer stored date", async () => {
     const post = rawPostCard({ _id: "rdNewerDate000001", title: "A newer date", slug: "a-newer-date", af: false, postedAt: "2026-10-20T00:00:00.000Z", commentCount: 4, lastCommentedAt: "2026-10-25T00:00:00.000Z" });
     const comment = rawCommentList({ _id: "rdOlderComment001", postId: post._id, postedAt: "2026-10-23T09:00:00.000Z" });
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [comment] } }]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [comment] } }]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).toContain("newest listed comment 2026-10-23");
     expect(out).not.toContain("2026-10-25");
@@ -457,9 +457,9 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
   it.each([
     ["stuck at posting", "rdStuckDate000001", "2026-10-20T00:00:00.000Z", 169],
     ["29 s after posting", "rdNearDate0000001", "2026-10-20T00:00:29.000Z", 4],
-  ])("¶3.8.1 row 5 recent_discussion: a post with comments, none listed, and a stored date %s has no date and points to its comments", async (_name, id, stored, count) => {
+  ])("recent_discussion: a post with comments, none listed, and a stored date %s has no date and points to its comments", async (_name, id, stored, count) => {
     const post = rawPostCard({ _id: id, title: "No comment listed", slug: "no-comment-listed", af: false, postedAt: "2026-10-20T00:00:00.000Z", lastCommentedAt: stored, commentCount: count });
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [] } }]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [] } }]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).toMatch(new RegExp(` · post_id ${id} · [^\\n]*\\n  latest comments not provided by the forum; get_comments \\{post: "${id}"\\}`));
     expect(out).not.toMatch(/(last|listed) comment/);
@@ -473,34 +473,34 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     ["30 s after posting", "rdFarDate00000001", "2026-10-20T00:00:30.000Z", 4],
     ["days after posting", "rdLaterDate000001", "2026-10-25T00:00:00.000Z", 4],
     ["after posting, at a zero counter", "rdZeroMoved000001", "2026-10-21T00:00:00.000Z", 0],
-  ])("¶3.8.1 row 5 recent_discussion: a post with none listed and a stored date %s is left out", async (_name, id, stored, count) => {
+  ])("recent_discussion: a post with none listed and a stored date %s is left out", async (_name, id, stored, count) => {
     const post = rawPostCard({ _id: id, title: "No comment listed", slug: "no-comment-listed", af: false, postedAt: "2026-10-20T00:00:00.000Z", lastCommentedAt: stored, commentCount: count });
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [] } }]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [] } }]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).not.toContain(id);
     expect(out).not.toContain("No comment listed");
     expectNormalEnd(out);
     expectClean(h);
   });
-  it("¶3.8.1 row 5 recent_discussion: a post whose listed comments are all hidden here is left out too", async () => {
+  it("recent_discussion: a post whose listed comments are all hidden here is left out too", async () => {
     const post = rawPostCard({ _id: "rdAllHidden000001", title: "Only hidden comments", slug: "only-hidden-comments", af: false, postedAt: "2026-10-20T00:00:00.000Z", commentCount: 4, lastCommentedAt: "2026-10-26T09:00:00.000Z" });
     const hidden = rawCommentList({ _id: "rdHiddenComment02", postId: post._id, postedAt: "2026-10-26T09:00:00.000Z", rejected: true });
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [hidden] } }]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: [hidden] } }]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).not.toContain("rdAllHidden000001");
     expect(out).not.toContain("rdHiddenComment02");
     expectNormalEnd(out);
     expectClean(h);
   });
-  it("¶3.8.1 row 5 recent_discussion: a post whose comment list the forum didn't send stays, with the pointer, whatever its stored date", async () => {
+  it("recent_discussion: a post whose comment list the forum didn't send stays, with the pointer, whatever its stored date", async () => {
     const post = rawPostCard({ _id: "rdNoList000000001", title: "No list sent", slug: "no-list-sent", af: false, postedAt: "2026-10-20T00:00:00.000Z", commentCount: 4, lastCommentedAt: "2026-10-25T00:00:00.000Z" });
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: null } }]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...post, recentComments: null } }]), "get_feed.cursor")]);
     expect(await feed(h, { feed: "recent_discussion" })).toContain('latest comments not provided by the forum; get_comments {post: "rdNoList000000001"}');
     expectClean(h);
   });
-  it("¶3.8.1 row 5 recent_discussion: a post at a zero counter that was never commented on reads `no comments yet`, and points to no comments", async () => {
+  it("recent_discussion: a post at a zero counter that was never commented on reads `no comments yet`, and points to no comments", async () => {
     const zero = rawPostCard({ _id: "rdZeroCount000001", title: "A counter at zero", slug: "a-counter-at-zero", af: false, postedAt: "2026-10-20T00:00:00.000Z", lastCommentedAt: "2026-10-20T00:00:00.000Z", commentCount: 0 });
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...zero, recentComments: [] } }]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([{ type: "postCommented", postCommented: { ...zero, recentComments: [] } }]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "recent_discussion" });
     expect(out).toMatch(/• "A counter at zero" — .* · post_id rdZeroCount000001 · .* · no comments yet$/m);
     expect(out).not.toMatch(/(last|listed) comment/);
@@ -508,7 +508,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     expectClean(h);
   });
 
-  it("P12 P14 the rows dropped are only counted in the log of either feed, never named", async () => {
+  it("the rows dropped are only counted in the log of either feed, never named", async () => {
     const h = h0();
     await feed(h, { feed: "recent_discussion", limit: 3 });
     await feed(h, { feed: "wiki_activity" });
@@ -544,7 +544,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
       { type: "tagCreated", tagCreated: { ...wikiOnly, createdAt: "2026-10-22T05:00:00.000Z" } },
       { type: "tagRevision", tagRevision: { _id: "wikiRevision00003", documentId: AI._id, editedAt: "2026-10-22T04:00:00.000Z", changeMetrics: { removed: 30 }, user: null, tag: AI } },
       { type: "tagDiscussionComment", tagDiscussionComment: onHidden },
-    ]), "§14.3")]);
+    ]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "wiki_activity" });
     expect(out).toContain('• new tag "Bayes\' rule" (tag_slug bayes-rule) · wiki-only page · 2026-10-22T05:00:00Z');
     expect(out).toContain('• wiki edit · "AI" (tag_slug ai) · revision_id wikiRevision00003 · 2026-10-22T04:00:00Z · by account not publicly visible · forum change count +0/−30 chars');
@@ -572,7 +572,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     });
   }
 
-  it("#135 wiki_activity shows an admin-only page's edits and comments, flagged, as the site's dashboard feed does; not its creation", async () => {
+  it("wiki_activity shows an admin-only page's edits and comments, flagged, as the site's dashboard feed does; not its creation", async () => {
     // /w/dashboard renders TagActivityFeed for every reader, with no admin-only check in TagRevisionItem or CommentsNode; the feed's
     // query keeps the default view for new pages, so the site lists no admin-only creation.
     const admin = rawTagRef({ _id: "adminOnlyTag00001", name: "Admin Only Tag", slug: "admin-only-tag", adminOnly: true });
@@ -581,7 +581,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
       { type: "tagCreated", tagCreated: { ...admin, _id: "adminTagNew000002", name: "New Admin Page", slug: "new-admin-page", createdAt: "2026-10-22T05:00:00.000Z" } },
       { type: "tagRevision", tagRevision: { _id: "wikiRevision00004", documentId: admin._id, editedAt: "2026-10-22T04:00:00.000Z", changeMetrics: { added: 5 }, user: null, tag: admin } },
       { type: "tagDiscussionComment", tagDiscussionComment: onAdmin },
-    ]), "§14.3")]);
+    ]), "get_feed.cursor")]);
     const out = await feed(h, { feed: "wiki_activity" });
     const page = '"Admin Only Tag" (tag_slug admin-only-tag, admin-only (left off posts and out of search))';
     expect(out).toContain(`• wiki edit · ${page} · revision_id wikiRevision00004`);
@@ -591,7 +591,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     expectClean(h);
   });
 
-  it("¶3.7 rule 3 an item larger than the page is sliced and the cursor resumes inside it, then goes on with the next item", async () => {
+  it("rule 3 an item larger than the page is sliced and the cursor resumes inside it, then goes on with the next item", async () => {
     const long = rawCommentList({
       _id: "rdLongComment0001", af: true, postedAt: "2026-10-22T10:00:00.000Z",
       contents: { markdown: Array.from({ length: 4000 }, (_, i) => `word${i}`).join(" "), wordCount: 4000 },
@@ -600,7 +600,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
       { type: "postCommented", postCommented: { ...rawPostCard({ lastCommentedAt: "2026-10-22T10:00:00.000Z" }), recentComments: [long] } },
       { type: "tagDiscussed", tagDiscussed: AI },
     ];
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage(page), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage(page), "get_feed.cursor")]);
     const first = await feed(h, { feed: "recent_discussion", limit: 2, max_tokens: 2000 });
     expect(first).toMatch(/\[… continues: about [\d,]+ more words; use the cursor\]/);
     expect(first).not.toContain("has new discussion comments");
@@ -616,7 +616,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
   });
 
   it("a cutoff feed with nothing in it uses the feed-window template and ends", async () => {
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([]), "§14.3"), gqlEntry({ root: "AllTagsActivityFeed" }, waPage([]), "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, rdPage([]), "get_feed.cursor"), gqlEntry({ root: "AllTagsActivityFeed" }, waPage([]), "get_feed.cursor")]);
     const rd = await feed(h, { feed: "recent_discussion" });
     expect(rd).toContain("recent_discussion: nothing in its window (recently commented posts, quick takes and wiki pages).");
     expect(rd.split("\n").at(-1)).toBe("End of results.");
@@ -626,7 +626,7 @@ describe("get_feed: recent_discussion and wiki_activity, paging and edges", () =
     expectClean(h);
   });
 
-  it("¶3.6 a repeated cursor with another limit or feed is bad_input; the same values continue", async () => {
+  it("a repeated cursor with another limit or feed is bad_input; the same values continue", async () => {
     const h = h0();
     const cursor = printedCursor(await feed(h, { feed: "recent_discussion", limit: 3 }))!;
     expect(await feed(h, { cursor, limit: 5 })).toMatch(/^Error \(bad_input\): this cursor was issued for different parameters \(limit: cursor has 3, call has 5\)/);

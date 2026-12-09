@@ -20,8 +20,8 @@ it("get_post: no 'continuing at the same character position' on a continuation t
   const h = createHarness({
     families: FAMS,
     extra: [
-      gqlEntry({ root: "post", id }, { result: doc("1.0.0") }, "§8.10"),
-      gqlEntry({ root: "comments", view: "reviews", terms: { postId: id }, limit: 50 }, { results: rows }, "§8.10"),
+      gqlEntry({ root: "post", id }, { result: doc("1.0.0") }, "get_post.edited_note_no_text"),
+      gqlEntry({ root: "comments", view: "reviews", terms: { postId: id }, limit: 50 }, { results: rows }, "get_post.edited_note_no_text"),
     ],
   });
   const p1 = await h.call("get_post", { post: id, include_body: false, max_tokens: 2000 });

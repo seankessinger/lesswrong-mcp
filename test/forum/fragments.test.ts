@@ -9,7 +9,7 @@ import {
 } from "../../src/forum/templates/fragments";
 import { forumSchema } from "../schema";
 
-// The schema-checked transcription of the ¶4.0 table (one definition per line, exactly).
+// The schema-checked transcription of the fragment table (one definition per line, exactly).
 const EXPECTED: Record<FragmentName, string> = {
   POST_REF: "fragment POST_REF on Post { _id title slug af question rejected unlisted shortform hideAuthor isEvent hiddenRelatedQuestion groupId }",
   COMMENT_REF: "fragment COMMENT_REF on Comment { _id postId tagId userId postedAt af deleted deletedPublic deletedReason rejected authorIsUnreviewed hideAuthor hideKarma debateResponse user { _id slug displayName deleted deleteContent } }",
@@ -35,16 +35,16 @@ const EXPECTED: Record<FragmentName, string> = {
 };
 
 describe("fragments", () => {
-  it("C3 ¶4.0 the 21 fragments are exactly the schema-checked transcription", () => {
+  it("the 21 fragments are exactly the schema-checked transcription", () => {
     expect(FRAGMENTS).toEqual(EXPECTED);
     expect(Object.keys(FRAGMENTS)).toHaveLength(21);
   });
 
-  it("¶4.0 the table cannot be changed at run time", () => {
+  it("the table cannot be changed at run time", () => {
     expect(Object.isFrozen(FRAGMENTS)).toBe(true);
   });
 
-  it("C2 C3 every fragment validates against the forum schema", () => {
+  it("every fragment validates against the forum schema", () => {
     const rules = specifiedRules.filter((r) => r !== NoUnusedFragmentsRule);
     const doc = parse(Object.values(FRAGMENTS).join("\n"));
     expect(validate(forumSchema, doc, rules).map((e) => e.message)).toEqual([]);

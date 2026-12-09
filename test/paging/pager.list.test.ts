@@ -12,10 +12,10 @@ const idOf = (x: Item) => x.id;
 const timeOf = (x: Item) => x.t;
 const SET: Item[] = Array.from({ length: 25 }, (_, i) => ({ id: `L${String(i).padStart(2, "0")}`, t: 1_000_000 - i }));
 
-describe("local sorts (¶3.3, Q13)", () => {
+describe("local sorts", () => {
   type R = { id: string; t: number; k: number | null };
   const rs: R[] = [{ id: "a1", t: 100, k: 5 }, { id: "b2", t: 300, k: null }, { id: "c3", t: 200, k: 5 }, { id: "d4", t: 200, k: 5 }, { id: "e5", t: 50, k: 9 }];
-  it("Q13 sorts by the key with nulls last; ties newer first, then _id descending", () => {
+  it("sorts by the key with nulls last; ties newer first, then _id descending", () => {
     expect([...rs].sort(compareLocal((r) => r.k, (r) => r.t, (r) => r.id)).map((r) => r.id)).toEqual(["e5", "d4", "c3", "a1", "b2"]);
     expect([...rs].sort(compareLocal((r) => r.k, (r) => r.t, (r) => r.id, "asc")).map((r) => r.id)).toEqual(["d4", "c3", "a1", "e5", "b2"]);
   });
@@ -44,7 +44,7 @@ describe("local sorts (¶3.3, Q13)", () => {
   });
 });
 
-describe("list paging (¶3.6)", () => {
+describe("list paging", () => {
   it("pages a whole set by index and last id, with the fingerprint", () => {
     const p1 = listPage(SET, undefined, 10, idOf, timeOf);
     expect(p1.items.map(idOf)).toEqual(SET.slice(0, 10).map(idOf));
@@ -67,7 +67,7 @@ describe("list paging (¶3.6)", () => {
     expect(p.items[0].id).toBe("L11");
     expect(p.driftNote).toBe("The list changed since the previous page (1 item fewer than before); positions may have shifted.");
   });
-  it("P10 a hidden row added between two pages changes neither the drift note nor its N", () => {
+  it("a hidden row added between two pages changes neither the drift note nor its N", () => {
     const raw = SET.map((x) => ({ ...x, hidden: false }));
     const visible = (rs: typeof raw) => rs.filter((r) => !r.hidden);
     const st = listPage(visible(raw), undefined, 10, idOf, timeOf).after[9] as ListState;
@@ -89,7 +89,7 @@ describe("list paging (¶3.6)", () => {
   });
 });
 
-describe("light scans (¶3.6: one cap of 2,000 rows)", () => {
+describe("light scans (: one cap of 2, 000 rows)", () => {
   const over = { why: "More than 2,000 posts match", how: "Narrow with date_from/date_to" };
   it("a first raw page that is not full is the whole set", async () => {
     const log: number[] = [];
@@ -132,7 +132,7 @@ describe("light scans (¶3.6: one cap of 2,000 rows)", () => {
   });
 });
 
-describe("scan, then keep (¶3.6, ¶4.6, ¶4.15)", () => {
+describe("scan, then keep", () => {
   it("af_only comment scans read raw pages of 500, at most 3 per call, and say what they kept", async () => {
     const raw = rows(2000, () => false, "s");
     const af = new Set(raw.filter((_, i) => i % 300 === 0).map((r) => r.id));
@@ -155,12 +155,12 @@ describe("scan, then keep (¶3.6, ¶4.6, ¶4.15)", () => {
   });
 });
 
-describe("search, feed and slice states (¶3.6)", () => {
-  it("Q22 allows a search page only while page × hitsPerPage + hitsPerPage ≤ 10,000", () => {
+describe("search, feed and slice states", () => {
+  it("allows a search page only while page × hitsPerPage + hitsPerPage ≤ 10,000", () => {
     expect([searchPageAllowed(0, 10), searchPageAllowed(999, 10), searchPageAllowed(1000, 10), searchPageAllowed(499, 20), searchPageAllowed(500, 20)])
       .toEqual([true, true, false, true, false]);
   });
-  it("Q19 a feed ends at a null cutoff (which is never sent again)", () => {
+  it("a feed ends at a null cutoff (which is never sent again)", () => {
     expect(feedEnded(null)).toBe(true);
     expect(feedEnded("2026-10-21T12:00:00.000Z")).toBe(false);
   });
@@ -178,7 +178,7 @@ describe("search, feed and slice states (¶3.6)", () => {
     expect(sliceAfter({ items: 2, blocks: {} }, { kind: "slice", shown: 1, block: 1, offset: 9912 }, 3)).toBeUndefined();
   });
 
-  describe("slicePosition: a slice page's items and its place in the whole text (¶3.7 `text 1–31 %`, `text from 31 %`)", () => {
+  describe("slicePosition: a slice page's items and its place in the whole text (`text 1–31 %`, `text from 31 %`)", () => {
     // 100 + 300 + 600 = 1,000 characters, so a character count reads as tenths of a percent.
     const ALL = [{ text: "a".repeat(100) }, { text: "b".repeat(300), fence: "wiki, v1.0.0" }, { text: "c".repeat(600) }];
     const at = (block: number, offset: number) => ({ kind: "slice", shown: block, block, offset }) as const;

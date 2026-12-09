@@ -11,7 +11,7 @@ describe("get_user af_only, full 500-row scan with no AF comment", () => {
     const at = (n: number) => new Date(Date.parse("2026-10-20T00:00:00.000Z") - n * 3_600_000).toISOString();
     const light = (n: number) => rawCommentLight({ _id: id(n), af: false, userId: AXEL, postedAt: at(n) });
     const h = createHarness({ families: FAMILIES, extra: [
-      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: AXEL, sortBy: "new" }, limit: 500 }, { results: Array.from({ length: 500 }, (_, i) => light(i + 1)) }, "§16"),
+      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: AXEL, sortBy: "new" }, limit: 500 }, { results: Array.from({ length: 500 }, (_, i) => light(i + 1)) }, "get_user.af_scan_none"),
       ...axelAfOnlyEntries(),
     ] });
     const out = await h.call("get_user", { user: "axel-hojmark", limit: 3, af_only: true });

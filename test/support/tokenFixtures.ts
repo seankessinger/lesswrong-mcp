@@ -21,7 +21,7 @@ export function tenAuthorsEntries(): FixtureEntry[] {
     ...rawPostCard({ _id: "tcTenAuthorsPost1", title: "A study by many hands", slug: "a-study-by-many-hands", af: false, user: first, userId: first!._id, coauthors: rest }),
     tags: t, tagRelevance: Object.fromEntries(t.map((x) => [x._id, 3])), contents: { plaintextDescription: "An invented excerpt." },
   };
-  return [gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" }, limit: 20, offset: 0 }, { results: [post], totalCount: 1 }, "§6.2")];
+  return [gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" }, limit: 20, offset: 0 }, { results: [post], totalCount: 1 }, "tokenFixtures")];
 }
 
 /**
@@ -45,7 +45,7 @@ export function tenPostsEntries(): FixtureEntry[] {
       contents: { plaintextDescription: `An invented excerpt for essay ${i + 1}: the lantern wick, its oil and the glass are each taken in turn. The essay then weighs three ways of mending a cracked chimney and settles on none.` },
     };
   });
-  return [gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" }, limit: 20, offset: 0 }, { results: posts, totalCount: 10 }, "§6.2")];
+  return [gqlEntry({ root: "posts", view: "new", terms: { sortedBy: "new" }, limit: 20, offset: 0 }, { results: posts, totalCount: 10 }, "tokenFixtures")];
 }
 
 /** get_sequence tcSharedSeq000001: five posts, each by the same five coauthors and carrying the same three tags. */
@@ -66,11 +66,11 @@ export function sharedCoauthorsSequence(): FixtureEntry[] {
         _id: SEQ, title: "The shared work", af: false, hidden: false, postsCount: 5, contents: { plaintextDescription: "An invented sequence.", markdown: "An invented sequence." },
         createdAt: "2023-03-01T00:00:00.000Z", canonicalCollectionSlug: null, curatedOrder: null, userProfileOrder: null, user: first,
       },
-    }, "§11.1"),
+    }, "tokenFixtures"),
     gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: SEQ }, limit: 500 }, {
       results: [{ _id: "tcSeqChapter000001", title: null, number: null, posts }], totalCount: 1,
-    }, "§11.2"),
-    gqlEntry({ root: "getSequenceStats", args: { sequenceId: SEQ } }, { totalWordCount: 9000, totalReadTime: 36 }, "§11.3"),
+    }, "tokenFixtures"),
+    gqlEntry({ root: "getSequenceStats", args: { sequenceId: SEQ } }, { totalWordCount: 9000, totalReadTime: 36 }, "tokenFixtures"),
   ];
 }
 
@@ -89,7 +89,7 @@ export function fiveTitlesBestMatch(): { titles: string[]; entries: FixtureEntry
     const names = ids.map((_, j) => (j === 0 ? title : `${title}, a reply ${j}`));
     entries.push(searchEntry(
       { index: "posts", query: title, page: 0, hitsPerPage: 10, facetFilters: [] },
-      { hits: ids.map((id, j) => ({ objectID: id, _id: id, title: names[j]! })), nbHits: 10 }, "§3.4",
+      { hits: ids.map((id, j) => ({ objectID: id, _id: id, title: names[j]! })), nbHits: 10 }, "tokenFixtures",
     ));
     ids.forEach((id, j) => {
       allIds.push(id);
@@ -102,7 +102,7 @@ export function fiveTitlesBestMatch(): { titles: string[]; entries: FixtureEntry
       });
     });
   }
-  entries.push(gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: allIds }, limit: allIds.length }, { results: cards, totalCount: cards.length }, "§6.1, §3.4"));
+  entries.push(gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: allIds }, limit: allIds.length }, { results: cards, totalCount: cards.length }, "tokenFixtures"));
   return { titles, entries };
 }
 
@@ -129,8 +129,8 @@ export function longHeaderPost(): FixtureEntry[] {
     baseScore: 30 - n, reviewingForReview: "2024",
   });
   return [
-    gqlEntry({ root: "post", id: ID }, { result: post }, "§6.4"),
-    gqlEntry({ root: "comments", view: "reviews", terms: { postId: ID }, limit: 50 }, { results: [review(1), review(2), review(3)] }, "§8.10"),
+    gqlEntry({ root: "post", id: ID }, { result: post }, "tokenFixtures"),
+    gqlEntry({ root: "comments", view: "reviews", terms: { postId: ID }, limit: 50 }, { results: [review(1), review(2), review(3)] }, "tokenFixtures"),
   ];
 }
 
@@ -156,7 +156,7 @@ export function recentDiscussionSamePost(): FixtureEntry[] {
     },
     shortformCommented: null, tagDiscussed: null, tagRevised: null,
   };
-  return [gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: "2026-10-22T06:00:00.000Z", endOffset: 1, results: [item] }, "§12.5")];
+  return [gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: "2026-10-22T06:00:00.000Z", endOffset: 1, results: [item] }, "tokenFixtures")];
 }
 
 /** get_history tcEditedPost0001: two versions of a 400-word paragraph; the second changes two words. */
@@ -188,11 +188,11 @@ export function twoVersionPost(before: string, after: string): FixtureEntry[] {
   };
   const text = (row: (typeof rows)[number], markdown: string) => gqlEntry({ root: "revision", id: row._id }, {
     result: { _id: row._id, documentId: DOC, fieldName: "contents", version: row.version, editedAt: row.editedAt, wordCount: row.wordCount, markdown },
-  }, "§7.4");
+  }, "tokenFixtures");
   return [
-    gqlEntry({ root: "post", id: DOC }, { result: post }, "§7.2"),
-    gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: DOC, fieldName: "contents" }, offset: 0 }, { results: rows, totalCount: 2 }, "§7.2"),
-    gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: DOC, fieldName: "contents" } }, { results: rows, totalCount: 2 }, "§7.2"),
+    gqlEntry({ root: "post", id: DOC }, { result: post }, "tokenFixtures"),
+    gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: DOC, fieldName: "contents" }, offset: 0 }, { results: rows, totalCount: 2 }, "tokenFixtures"),
+    gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: DOC, fieldName: "contents" } }, { results: rows, totalCount: 2 }, "tokenFixtures"),
     text(rows[0]!, after),
     text(rows[1]!, before),
   ];
@@ -222,7 +222,7 @@ export function manySignalsForest(): FixtureEntry[] {
 const FILTER_USER = rawUserRef({ _id: "tcFilterUser00001", slug: "tc-filter-user", displayName: "Filter User" });
 function filterUserEntries(): FixtureEntry[] {
   const doc = { ...FILTER_USER, createdAt: "2016-01-01T00:00:00.000Z", karma: 4200, afKarma: 0, postCount: 8, commentCount: 8, groups: [], jobTitle: null, organization: null, biography: { plaintextDescription: "An invented bio." } };
-  return [gqlEntry({ root: "GetUserBySlug", args: { slug: "tc-filter-user" } }, doc, "§9.1"), gqlEntry({ root: "user", id: FILTER_USER._id }, { result: doc }, "§9.1")];
+  return [gqlEntry({ root: "GetUserBySlug", args: { slug: "tc-filter-user" } }, doc, "tokenFixtures"), gqlEntry({ root: "user", id: FILTER_USER._id }, { result: doc }, "tokenFixtures")];
 }
 
 /** search with a user filter: eight post hits by one person, found by "lantern". */
@@ -240,8 +240,8 @@ export function searchUserManyHits(): FixtureEntry[] {
   }));
   return [
     ...filterUserEntries(),
-    searchEntry({ index: "posts", query: "lantern", page: 0, hitsPerPage: 10, facetFilters: [[`userId:${FILTER_USER._id}`]] }, { hits, nbHits: 8 }, "§5.1"),
-    gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ids }, limit: ids.length }, { results: cards, totalCount: cards.length }, "§6.1"),
+    searchEntry({ index: "posts", query: "lantern", page: 0, hitsPerPage: 10, facetFilters: [[`userId:${FILTER_USER._id}`]] }, { hits, nbHits: 8 }, "tokenFixtures"),
+    gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ids }, limit: ids.length }, { results: cards, totalCount: cards.length }, "tokenFixtures"),
   ];
 }
 
@@ -262,6 +262,6 @@ export function listCommentsUserFilter(): FixtureEntry[] {
   }));
   return [
     ...filterUserEntries(),
-    gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: FILTER_USER._id, sortBy: "new" }, limit: 20 }, { results: rows, totalCount: rows.length }, "§9.4"),
+    gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: FILTER_USER._id, sortBy: "new" }, limit: 20 }, { results: rows, totalCount: rows.length }, "tokenFixtures"),
   ];
 }

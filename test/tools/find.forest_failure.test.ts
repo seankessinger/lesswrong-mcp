@@ -1,5 +1,5 @@
 // find, request 3: the commented_on discussion failing to load fails only the item that needs it. That item prints the
-// Partial line (no candidate, no "No candidates match"); the other items are listed (A5, as S5a-1 for request 2).
+// Partial line (no candidate, no "No candidates match"); the other items are listed (A5, as for request 2).
 import { describe, expect, it } from "vitest";
 import { createHarness } from "../support/harness";
 import { manyTagHitsFor, paulCommentsOnAgiRuin } from "../support/builders";

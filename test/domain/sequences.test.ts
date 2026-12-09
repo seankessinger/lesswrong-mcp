@@ -22,18 +22,18 @@ const BEST: RawCollection = {
   books: [book("book0000000000003", null, [S2._id], [S2]), book("book0000000000004", 1, [S3._id], [S3])],
 };
 
-describe("reading order (¶4.9, §11.2)", () => {
-  it("Q20 Q62 P2 P3 the view's chapter order is kept (null numbers first); hidden posts dropped, unlisted kept", () => {
+describe("reading order", () => {
+  it("the view's chapter order is kept (null numbers first); hidden posts dropped, unlisted kept", () => {
     expect(readingOrder(CHAPTERS).map((o) => [o.post._id, o.chapterIndex, o.chapterTitle, o.position])).toEqual([
       ["postA000000000001", 0, undefined, 1], ["postC000000000001", 1, "Part One", 2], ["postD000000000001", 1, "Part One", 3],
     ]);
   });
 
-  it("P14 a hidden chapter post leaves no id", () => {
+  it("a hidden chapter post leaves no id", () => {
     expect(readingOrder(CHAPTERS).some((o) => o.post._id === "hiddenPost0000001")).toBe(false);
   });
 
-  it("Q101 neighbours come from the fetched order; a post not in the sequence has none", () => {
+  it("neighbours come from the fetched order; a post not in the sequence has none", () => {
     const order = readingOrder(CHAPTERS);
     expect(neighbours(order, "postC000000000001")).toEqual({ index: 1, prev: order[0], next: order[2] });
     expect(neighbours(order, "postA000000000001")).toEqual({ index: 0, next: order[1] });
@@ -42,7 +42,7 @@ describe("reading order (¶4.9, §11.2)", () => {
     expect(neighbours(order, "uMQ3cqWDPHhjtiesc")).toBeUndefined();
   });
 
-  it("Q20 the order is never re-sorted by chapter number, and chapterIndex counts chapters that kept no post", () => {
+  it("the order is never re-sorted by chapter number, and chapterIndex counts chapters that kept no post", () => {
     const chapters: RawChapter[] = [
       { _id: "chap0000000000003", title: "Later", number: 9, posts: [PD] },
       { _id: "chap0000000000004", title: "Empty", number: 1, posts: [PB] },
@@ -54,7 +54,7 @@ describe("reading order (¶4.9, §11.2)", () => {
     expect(readingOrder([])).toEqual([]);
   });
 
-  it("P2 an entry holds the forum's post object, and names a chapter title only when the forum gave one", () => {
+  it("an entry holds the forum's post object, and names a chapter title only when the forum gave one", () => {
     const [first, second] = readingOrder([
       { _id: "chap0000000000006", number: null, posts: [PA] },
       { _id: "chap0000000000007", title: null, number: null, posts: [PD] },
@@ -64,7 +64,7 @@ describe("reading order (¶4.9, §11.2)", () => {
     expect(second).toStrictEqual({ post: PD, chapterIndex: 1, position: 2 });
   });
 
-  it("Q101 a post listed twice is positioned by its first place", () => {
+  it("a post listed twice is positioned by its first place", () => {
     const order = readingOrder([
       { _id: "chap0000000000008", number: null, posts: [PA, PD] },
       { _id: "chap0000000000009", number: 1, posts: [PA] },
@@ -74,8 +74,8 @@ describe("reading order (¶4.9, §11.2)", () => {
   });
 });
 
-describe("collections (§11.5)", () => {
-  it("Q20 books are in the forum's order, unnumbered first, then by number; it is defined only when no two books share a number or have none", () => {
+describe("collections", () => {
+  it("books are in the forum's order, unnumbered first, then by number; it is defined only when no two books share a number or have none", () => {
     expect(bookOrder(RATIONALITY.books)).toEqual({ order: [B1, B2], reliable: true });
     // One unnumbered book among numbered ones has a place: first (ascending, nulls first, as the forum's SQL sorts).
     expect(bookOrder(BEST.books)).toEqual({ order: BEST.books, reliable: true });
@@ -88,7 +88,7 @@ describe("collections (§11.5)", () => {
     expect(bookOrder(lone)).toEqual({ order: lone, reliable: true });
   });
 
-  it("Q20 book numbers sort as numbers and the forum's array is not reordered in place", () => {
+  it("book numbers sort as numbers and the forum's array is not reordered in place", () => {
     const ten = book("book0000000000007", 10, [], []), two = book("book0000000000008", 2, [], []), one = book("book0000000000009", 1, [], []);
     const given = [ten, two, one];
     expect(bookOrder(given)).toEqual({ order: [one, two, ten], reliable: true });
@@ -96,12 +96,12 @@ describe("collections (§11.5)", () => {
     expect(bookOrder([ten])).toEqual({ order: [ten], reliable: true });
   });
 
-  it("P4 P14 sequences follow the book's order; hidden ones are dropped", () => {
+  it("sequences follow the book's order; hidden ones are dropped", () => {
     expect(collectionSequenceOrder(RATIONALITY)).toEqual({ ids: ["5g5TkQTe9rmPS5vvM", "seqB0000000000002", "seqC0000000000004"], reliable: true });
     expect(collectionSequenceOrder(BEST)).toEqual({ ids: ["seqB0000000000002", "seqC0000000000004"], reliable: true });
   });
 
-  it("P4 P14 a book's sequences follow its sequenceIds: an id with no row (not publicly visible) and a hidden one are dropped", () => {
+  it("a book's sequences follow its sequenceIds: an id with no row (not publicly visible) and a hidden one are dropped", () => {
     // Book.sequences loads one row per sequenceIds entry, in order, and leaves out what a logged-out reader can't open.
     const c: RawCollection = {
       _id: "ywQvGBSojSQZTMpLh", slug: "hpmor", title: "HPMOR",
@@ -110,7 +110,7 @@ describe("collections (§11.5)", () => {
     expect(collectionSequenceOrder(c)).toEqual({ ids: ["seqC0000000000004", "5g5TkQTe9rmPS5vvM"], reliable: true });
   });
 
-  it("#119 #129 one unnumbered book has a defined order, so its sequences have neighbours (hpmor, highlights)", () => {
+  it("one unnumbered book has a defined order, so its sequences have neighbours (hpmor, highlights)", () => {
     const one: RawCollection = { _id: "ywQvGBSojSQZTMpLh", slug: "hpmor", title: "HPMOR", books: [book("book0000000000020", null, [PW._id, S2._id, S3._id], [PW, S2, S3])] };
     expect(adjacentSequence(one, S2._id, "next")).toStrictEqual({ id: S3._id, reliable: true });
     expect(adjacentSequence(one, S2._id, "prev")).toStrictEqual({ id: PW._id, reliable: true });
@@ -132,7 +132,7 @@ describe("collections (§11.5)", () => {
     expect(adjacentSequence(tied, S5._id, "next")).toStrictEqual({ reliable: true });
   });
 
-  it("Q101 the adjacent sequence crosses book boundaries; none at the ends", () => {
+  it("the adjacent sequence crosses book boundaries; none at the ends", () => {
     expect(adjacentSequence(RATIONALITY, "seqB0000000000002", "next")).toEqual({ id: "seqC0000000000004", reliable: true });
     expect(adjacentSequence(RATIONALITY, "seqC0000000000004", "prev")).toEqual({ id: "seqB0000000000002", reliable: true });
     expect(adjacentSequence(RATIONALITY, "5g5TkQTe9rmPS5vvM", "prev")).toEqual({ reliable: true });
@@ -193,7 +193,7 @@ describe("collections (§11.5)", () => {
     expect(adjacentSequence(untied, S3._id, "next")).toStrictEqual({ id: X._id, reliable: true });
   });
 
-  it("Q101 a result without a neighbour has no id key at all", () => {
+  it("a result without a neighbour has no id key at all", () => {
     expect(adjacentSequence(RATIONALITY, "5g5TkQTe9rmPS5vvM", "prev")).toStrictEqual({ reliable: true });
     expect(adjacentSequence(RATIONALITY, "seqC0000000000004", "next")).toStrictEqual({ reliable: true });
     expect(adjacentSequence(RATIONALITY, "unknownSequence001", "next")).toStrictEqual({ reliable: true });

@@ -48,14 +48,14 @@ function robLookups(): FixtureEntry[] {
   };
   return [
     searchEntry({ index: "users", query: "Rob Bensinger", page: 0, hitsPerPage: 10, facetFilters: [] },
-      { hits: [{ objectID: card._id, _id: card._id, displayName: card.displayName }], nbHits: 1 }, "§3.4"),
-    gqlEntry({ root: "GetUserBySlug", args: { slug: "rob-bensinger" } }, null, "§3.4"),
-    gqlEntry({ root: "GetUserBySlug", args: { slug: "robbbb" } }, card, "§3.4"),
-    gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: [card._id] }, limit: 1 }, { results: [card] }, "§3.4"),
+      { hits: [{ objectID: card._id, _id: card._id, displayName: card.displayName }], nbHits: 1 }, "examples"),
+    gqlEntry({ root: "GetUserBySlug", args: { slug: "rob-bensinger" } }, null, "examples"),
+    gqlEntry({ root: "GetUserBySlug", args: { slug: "robbbb" } }, card, "examples"),
+    gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: [card._id] }, limit: 1 }, { results: [card] }, "examples"),
   ];
 }
 
-describe("¶5b the example requests, end to end (example 4, one first_use call, is in first_use.test.ts)", () => {
+describe("the example requests, end to end (example 4, one first_use call, is in first_use.test.ts)", () => {
   it("example 1: find the post, then get_comments sort contested (2 + 2 requests)", async () => {
     const f = flow((() => { const forest = agiRuinForest(); return forestEntries({ post: AGI_FOREST.postId }, forest.comments, forest.answers); })());
     const a = await f.call("find", { items: [{ kind: "post", query: "AGI Ruin: A List of Lethalities" }] });
@@ -78,7 +78,7 @@ describe("¶5b the example requests, end to end (example 4, one first_use call, 
 
   it("example 2: find the post and the commenter in one call, then the reply map (3 + 1 requests)", async () => {
     const forest = robCommentsWithReplies();
-    const f = flow([...forest, bodiesEntry(rowsOf(forest), "§8.2"), ...robLookups()]);
+    const f = flow([...forest, bodiesEntry(rowsOf(forest), "examples"), ...robLookups()]);
     const a = await f.call("find", { items: [{ kind: "post", query: "AGI Ruin: A List of Lethalities" }, { kind: "user", query: "Rob Bensinger", commented_on: "item:1" }] });
     expect(a.text).toMatch(/Item 2 · user "Rob Bensinger" \(commenters of post_id uMQ3cqWDPHhjtiesc first\)\n  1\. ★ best match \(commented on this post 4 times\) — "Rob Bensinger" · user_slug robbbb/);
     expect(a.used).toBe(3);
@@ -148,8 +148,8 @@ describe("¶5b the example requests, end to end (example 4, one first_use call, 
   });
 });
 
-describe("several calls at once (D13, ¶7)", () => {
-  it("D13 ¶7 two calls at once share the one-in-flight queue: both answer, every request start at least 3,000 ms after the previous one", async () => {
+describe("several calls at once", () => {
+  it("two calls at once share the one-in-flight queue: both answer, every request start at least 3,000 ms after the previous one", async () => {
     const h = createHarness({ http: { spacingMs: 3000 }, extra: smallAgiRuinForest() });
     const [u, c] = await Promise.all([h.call("get_user", { user: "axel-hojmark", limit: 3 }), h.call("get_comments", { post: "uMQ3cqWDPHhjtiesc" })]);
     expect([u.isError, c.isError]).toEqual([false, false]);

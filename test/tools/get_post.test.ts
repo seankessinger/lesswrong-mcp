@@ -47,7 +47,7 @@ function blockOf(page: string, title: string): { lines: string[]; after: string 
 describe("get_post: an old /lw/ link", () => {
   it("an old id the forum finds no listed post for is not_found, and the hint says an unlisted post opens from its /posts/ URL", async () => {
     const h = createHarness({ families: ["posts", "comments", "users", "tags", "sequences"], extra: [
-      gqlEntry({ root: "posts", view: "legacyIdPost", terms: { legacyId: "zz1" }, limit: 1 }, { results: [] }, "§3.1"),
+      gqlEntry({ root: "posts", view: "legacyIdPost", terms: { legacyId: "zz1" }, limit: 1 }, { results: [] }, "get_post"),
     ] });
     expect((await h.call("get_post", { post: "https://www.lesswrong.com/lw/zz1/an_old_post/" })).text).toBe(
       'Error (not_found): No publicly visible post has the id "zz1". The forum finds a post by its old /lw/ id only while the post is listed; '
@@ -70,7 +70,7 @@ describe("get_post", () => {
     expect(getPostRequest2Ops({ postId: ctx.confirmPublic("post", "uMQ3cqWDPHhjtiesc"), reviews: false, debate: false, listing: false })).toEqual([]);
   });
 
-  it("Q82 the header from request 1 (POST_FULL) and the reviews from request 2", async () => {
+  it("the header from request 1 (POST_FULL) and the reviews from request 2", async () => {
     const { h, out } = await get({ post: "uMQ3cqWDPHhjtiesc", include_body: false });
     expect(h.forum.requests).toHaveLength(2);
     expect(h.forum.requests[0].body).toContain('p: post(selector: {_id: \\"uMQ3cqWDPHhjtiesc\\"}, allowNull: true) { result { ...POST_FULL } }');
@@ -90,8 +90,8 @@ describe("get_post", () => {
     expect(lines.at(-1)).toBe("End of results.");
     expectClean(h);
   });
-  it("¶8 ¶3.9 a failing part of request 2 is a Partial line; the header still renders and isError stays false", async () => {
-    const h = createHarness({ families: FAMS, extra: [{ source: "§8.10", match: { root: "comments", view: "reviews", terms: { postId: "uMQ3cqWDPHhjtiesc" } }, error: { message: "Something went wrong" } }] });
+  it("a failing part of request 2 is a Partial line; the header still renders and isError stays false", async () => {
+    const h = createHarness({ families: FAMS, extra: [{ source: "get_post", match: { root: "comments", view: "reviews", terms: { postId: "uMQ3cqWDPHhjtiesc" } }, error: { message: "Something went wrong" } }] });
     const out = await h.call("get_post", { post: "uMQ3cqWDPHhjtiesc", include_body: false });
     expect(out.isError).toBe(false);
     expect(out.text).toContain('Post "AGI Ruin: A List of Lethalities" — "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky)');
@@ -99,7 +99,7 @@ describe("get_post", () => {
     expect(out.text).not.toContain("agiReview00000001");
     expect(out.text.split("\n").at(-1)).toBe("End of results.");
   });
-  it("P2 P5 P7 P18 the best answer of a question post: shown with its ids; a deleted placeholder without an author; a rejected one omitted", async () => {
+  it("the best answer of a question post: shown with its ids; a deleted placeholder without an author; a rejected one omitted", async () => {
     const h = createHarness({ families: FAMS });
     expect((await h.call("get_post", { post: "questionPost00001", include_body: false })).text)
       .toContain('Best answer: comment_id bestAnswerCmnt001 (LW only) by "Answerer" (user_slug answerer) (karma 42)');
@@ -110,7 +110,7 @@ describe("get_post", () => {
     expect(rejected).not.toContain("Best answer");
     expect(rejected).not.toContain("PLANTED");
   });
-  it("P1 P14 related questions: visible parents and sub-questions with post_id and AF status, hidden ones omitted", async () => {
+  it("related questions: visible parents and sub-questions with post_id and AF status, hidden ones omitted", async () => {
     const out = (await get({ post: "questionPost00001", include_body: false })).out.text;
     expect(out).toContain('Related questions: parent "The parent question" (post_id parentQPost000001, LW only) · sub-question "The sub-question" (post_id subQPost000000001, AF)');
     expect(out).not.toContain("PLANTED");
@@ -119,12 +119,12 @@ describe("get_post", () => {
     expect((await get({ post: "pwLastPost0000001", include_body: false })).out.text).toContain("Texts before 13 Feb 2019 exist only as");
     expect((await get({ post: "uMQ3cqWDPHhjtiesc", include_body: false })).out.text).not.toContain("Texts before 13 Feb 2019");
   });
-  it("§7.7 a pre-2009 legacy post says it was originally on Overcoming Bias", async () => {
+  it("a pre-2009 legacy post says it was originally on Overcoming Bias", async () => {
     expect((await get({ post: "obPost00000000001", include_body: false })).out.text).toContain("originally on Overcoming Bias");
   });
-  it("Q111 P11 P12 P14 P15 hidden material in the header never shows", async () => {
+  it("hidden material in the header never shows", async () => {
     const t = (await get({ post: "uMQ3cqWDPHhjtiesc", include_body: false })).out.text;
-    // The glossary is a capped block, one term per line (¶4.3 Paging).
+    // The glossary is a capped block, one term per line (Paging).
     expect(t).toContain('Glossary:\n  "mesa-optimizer" — an optimizer found by an optimizer');
     expect(t).not.toContain("PLANTED-NEGATIVE-REACT");
     // A made-up post's admin-only tag, unapproved and deleted glossary terms and related question that is not public.
@@ -132,18 +132,18 @@ describe("get_post", () => {
     expect(s).toContain('Glossary:\n  "Corrigibility" — An agent that lets itself be corrected.');
     for (const m of ["PLANTED", "admin-only-tag", "Related questions"]) expect(s).not.toContain(m);
   });
-  it("Q53 Q109 P5 debate turns follow the body, without turn karma; a deleted turn shows no author", async () => {
+  it("debate turns follow the body, without turn karma; a deleted turn shows no author", async () => {
     const { h, out } = await get({ post: "qbcuk8WwFnTZcXTd6" });
     expect(h.forum.requests[1].body).toContain("debateResponses");
     expect(out.text).toContain('▶ turn 1 · "Thomas Kwa" (user_slug thomas-kwa) · 2023-09-06 14:00Z · comment_id kwaTurn0000000001 (LW only)');
     expect(out.text).toContain("▶ turn 2 · comment placeholder (reason: Requested account deletion) · ");
     expect(out.text).not.toContain("PLANTED-TURN-AUTHOR");
     expect(out.text.split("\n").filter((l) => l.startsWith("▶ turn")).some((l) => l.includes("karma"))).toBe(false);
-    // ¶3.7: the post is one item; its text and turns shown whole on page 1 print no `Position: text 1–100 %`.
+    // The post is one item; its text and turns shown whole on page 1 print no `Position: text 1–100 %`.
     expect(out.text).not.toContain("Position:");
     expect(out.text.trimEnd().endsWith("End of results.")).toBe(true);
   });
-  it("¶3.7 a text cut on page 1 keeps its Position line, and so does every continuation, the last one ending at 100 %", async () => {
+  it("a text cut on page 1 keeps its Position line, and so does every continuation, the last one ending at 100 %", async () => {
     const h = createHarness({ families: FAMS, extra: longPostEntries() });
     const pages = await allPages(h, { post: "longPost000000001" }, 2000);
     expect(pages.length).toBeGreaterThan(2);
@@ -151,12 +151,12 @@ describe("get_post", () => {
     for (const p of pages.slice(1)) expect(p).toMatch(/^Position: text \d+–\d+ %$/m);
     expect(pages.at(-1)).toMatch(/^Position: text \d+–100 %$/m);
   });
-  it("Q95 Q134 dialogue speakers come from the HTML, which request 1 reads", async () => {
+  it("dialogue speakers come from the HTML, which request 1 reads", async () => {
     const { h, out } = await get({ post: "dialoguePost00001" });
     expect(h.forum.requests).toHaveLength(1);
     expect(out.text).toContain("Alice");
   });
-  it("Q81 P15 only the page's text is shown, and no note is added", async () => {
+  it("only the page's text is shown, and no note is added", async () => {
     const t = (await get({ post: "plantedPost000001" })).out.text;
     expect(t).not.toContain("PLANTED-OFFPAGE");
     expect(t).toContain("And this too.");
@@ -167,12 +167,12 @@ describe("get_post", () => {
     expect(out.text).toContain('in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
     expect(checkNamesFull(out.text)).toEqual([]);
   });
-  it("Q101 Q50.14 neighbours from the chapter list, across the collection boundary (request 3)", async () => {
+  it("neighbours from the chapter list, across the collection boundary (request 3)", async () => {
     const { h, out } = await get({ post: "pwLastPost0000001", include_body: false });
     expect(h.forum.requests).toHaveLength(3);
     expect(out.text).toContain('Canonical sequence: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM) · previous: "Preface" (post_id pwFirstPost000001, LW only) · next: "Making Beliefs Pay Rent (in Anticipated Experiences)" (post_id fbFirstPost000001, LW only, in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
   });
-  it("#129 a collection whose one book has no number still names the next sequence's first post (as hpmor and highlights)", async () => {
+  it("a collection whose one book has no number still names the next sequence's first post (as hpmor and highlights)", async () => {
     const listing = loadFamilies(...FAMS).find((e) => "root" in e.match && e.match.root === "collections")!;
     const copy = JSON.parse(JSON.stringify(listing)) as FixtureEntry & { result: { results: { slug: string; books: { number: number | null; sequenceIds: string[] }[] }[] } };
     const rationality = copy.result.results.find((c) => c.slug === "rationality")!;
@@ -188,7 +188,7 @@ describe("get_post", () => {
     expect(h.forum.requests).toHaveLength(2);
     expect(out.text).toContain("the next sequence of bestoflesswrong can't be determined reliably (the forum defines no order among books that share a number or have none)");
   });
-  it("Q50.14 a stored pointer the chapter list does not confirm", async () => {
+  it("a stored pointer the chapter list does not confirm", async () => {
     expect((await get({ post: "notInSeqPost00001", include_body: false })).out.text).toContain(
       'The site\'s stored canonical-sequence pointer names "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM), but this post is not currently in that sequence.');
   });
@@ -236,7 +236,7 @@ describe("get_post", () => {
     const extra = gqlEntry({ root: "post", id: "afNoScorePost0001" }, { result: rawPostFull({
       _id: "afNoScorePost0001", title: "Made-up AF post", slug: "made-up-af-post", af: true, afBaseScore: null, postedAt: "2024-01-01T00:00:00.000Z",
       contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown: "Invented words." },
-    }) }, "§6.4");
+    }) }, "get_post");
     const { out } = await get({ post: "afNoScorePost0001" }, createHarness({ families: FAMS, extra: [extra] }));
     expect(out.text).toMatch(/karma [\d,]+ \([^)]*\) · AF \(~/);
     expect(out.text).not.toMatch(/AF karma \d/);
@@ -247,7 +247,7 @@ describe("get_post", () => {
     const post = (id: string, flags: Record<string, boolean>) => gqlEntry({ root: "post", id }, { result: rawPostFull({
       _id: id, title: "Invented flags", slug: "invented-flags", af: false, postedAt: "2024-01-01T00:00:00.000Z",
       contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown }, ...flags,
-    }) }, "§6.4");
+    }) }, "get_post");
     const ids = { plain: "slimFlagPlain0001", unlisted: "slimFlagUnlist001", event: "slimFlagEvent0001", question: "slimFlagQuest0001" };
     const h = createHarness({ families: FAMS, extra: [
       post(ids.plain, {}), post(ids.unlisted, { unlisted: true }), post(ids.event, { isEvent: true }), post(ids.question, { question: true }),
@@ -270,17 +270,17 @@ describe("get_post", () => {
     const extra = gqlEntry({ root: "post", id: "lwOnlyPostNote001" }, { result: rawPostFull({
       _id: "lwOnlyPostNote001", title: "Made-up LW post", slug: "made-up-lw-post", af: false, postedAt: "2024-01-01T00:00:00.000Z",
       contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown: "Invented words." },
-    }) }, "§6.4");
+    }) }, "get_post");
     const { out } = await get({ post: "lwOnlyPostNote001" }, createHarness({ families: FAMS, extra: [extra] }));
     expect(out.text).toContain("LW only");
     expect(out.text).not.toContain(CAVEAT["C-KARMA"]);
   });
-  it("a slim header prints no note for a figure it does not show (spec §3, §6)", async () => {
+  it("a slim header prints no note for a figure it does not show (spec §3)", async () => {
     const markdown = "# Invented part one\n\nPlain invented words.\n\n# Invented part two\n\nMore plain invented words.";
     const extra = (id: string, postedAt: string) => gqlEntry({ root: "post", id }, { result: rawPostFull({
       _id: id, title: "Slim notes", slug: "slim-notes", af: true, frontpageDate: null, postedAt,
       contents: { version: "1.0.0", editedAt: postedAt, markdown },
-    }) }, "§6.4");
+    }) }, "get_post");
     const h = createHarness({ families: FAMS, extra: [extra("slimNotesPost0001", "2024-01-01T00:00:00.000Z"), extra("slimNotesPost0002", "2010-01-01T00:00:00.000Z")] });
     const unwanted = [CAVEAT["C-COUNTER"], CAVEAT["C-KARMA"], CAVEAT["C-FRONTPAGE"]];
     for (const args of [{ section: 2 }, { match: "invented" }]) {
@@ -312,7 +312,7 @@ describe("get_post", () => {
   it("the section outline is cut at 150 tokens, not at the default 25 % of the budget", async () => {
     const markdown = Array.from({ length: 60 }, (_, i) => `# Invented chapter heading number ${i + 1}\n\nPlain invented words for chapter ${i + 1}.`).join("\n\n");
     const doc = rawPostFull({ _id: "capOutlinePost001", title: "Outline cap", slug: "outline-cap", contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown } });
-    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "capOutlinePost001" }, { result: doc }, "§6.4")] });
+    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "capOutlinePost001" }, { result: doc }, "get_post")] });
     const outline = (await h.call("get_post", { post: "capOutlinePost001", section: 3, max_tokens: 2000 })).text.split("\n").find((l) => l.startsWith("Outline ("))!;
     expect(outline.endsWith("…")).toBe(true);
     expect(estimateTokens(outline)).toBeLessThanOrEqual(150);
@@ -320,18 +320,18 @@ describe("get_post", () => {
     const full = (await h.call("get_post", { post: "capOutlinePost001", include_body: false, max_tokens: 2000 })).text.split("\n").find((l) => l.startsWith("Outline ("))!;
     expect(estimateTokens(full)).toBeGreaterThan(150);
   });
-  it("Q96 an empty body; a quick-takes container (no body) points to its quick takes", async () => {
+  it("an empty body; a quick-takes container (no body) points to its quick takes", async () => {
     expect((await get({ post: "emptyBodyPost0001" })).out.text).toContain("This post has no body text.");
     expect((await get({ post: "emptyLinkPost0001" })).out.text).toContain("This post has no body text. It links to https://example.com/x.");
     expect((await get({ post: "quickTakesBox0001" })).out.text).toContain('Its quick takes are comments: list_comments {user: "eliezer_yudkowsky", quick_takes_only: true}.');
   });
-  it("P3 an unlisted post opens by id, flagged", async () => {
+  it("an unlisted post opens by id, flagged", async () => {
     expect((await get({ post: "unlistedPost00001" })).out.text).toContain("reachable by link only");
   });
-  it("Q50.15 the slice cursor continues the text and notes an edit between pages", async () => {
+  it("the slice cursor continues the text and notes an edit between pages", async () => {
     const html = Array.from({ length: 600 }, (_, i) => `<p>Paragraph ${i} of a long post with some words in it.</p>`).join("");
     const doc = (version: string) => rawPostFull({ _id: "longPost000000001", title: "Long", slug: "long", contents: { version, editedAt: "2024-01-01T00:00:00.000Z", html } });
-    const h = createHarness({ families: FAMS, extra: [{ source: "§6.5", match: { root: "post", id: "longPost000000001" }, result: { result: doc("1.0.0") } }] });
+    const h = createHarness({ families: FAMS, extra: [{ source: "get_post", match: { root: "post", id: "longPost000000001" }, result: { result: doc("1.0.0") } }] });
     const p1 = await h.call("get_post", { post: "longPost000000001", max_tokens: 2000 });
     const cursor = /cursor "(c_[A-Za-z0-9_-]{22})" \(next: text from \d+ %\)\.$/.exec(p1.text)![1];
     h.clock.advance(300_001);
@@ -344,7 +344,7 @@ describe("get_post", () => {
     const h = createHarness({ families: FAMS }); h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("SequenceChapters"), delayMs: 41_000 });
     expect((await h.call("get_post", { post: "pwLastPost0000001" })).text).toMatch(/Stopped early \(time limit\); call get_post with cursor "c_[A-Za-z0-9_-]{22}" to continue\.$/);
   });
-  it("¶2.2 step 5 past 40 s request 3 is not sent at all: not even an answer an earlier call left in the cache is used", async () => {
+  it("past 40 s request 3 is not sent at all: not even an answer an earlier call left in the cache is used", async () => {
     const h = createHarness({ families: FAMS });
     await h.call("get_post", { post: "pwLastPost0000001" });
     expect(h.forum.requests).toHaveLength(3);
@@ -358,7 +358,7 @@ describe("get_post", () => {
   });
 
   // The continuation rules, the stop's cursor, request 3's Partial line and the body cache.
-  it("¶3.6 a stopped first page continues as the first page again, now with the boundary neighbour and the body", async () => {
+  it("a stopped first page continues as the first page again, now with the boundary neighbour and the body", async () => {
     const h = createHarness({ families: FAMS }); h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("SequenceChapters"), delayMs: 41_000 });
     const stopped = (await h.call("get_post", { post: "pwLastPost0000001" })).text;
     expect(stopped).not.toContain("--- begin text");
@@ -368,28 +368,28 @@ describe("get_post", () => {
     expect(next).toContain("--- begin text");
     expect(next.split("\n").at(-1)).toBe("End of results.");
   });
-  it("¶3.6 a continuation compares a repeated post by id: the same post continues, another is bad_input", async () => {
+  it("a continuation compares a repeated post by id: the same post continues, another is bad_input", async () => {
     const h = createHarness({ families: FAMS, extra: longPostEntries() });
     const cursor = /cursor "(c_[A-Za-z0-9_-]{22})"/.exec((await h.call("get_post", { post: "longPost000000001", max_tokens: 2000 })).text)![1];
     expect((await h.call("get_post", { cursor, post: "https://www.lesswrong.com/posts/longPost000000001/long", max_tokens: 2000 })).text).toMatch(/^Position: text 1\d–\d+ %$/m);
     expect((await h.call("get_post", { cursor, post: "uMQ3cqWDPHhjtiesc" })).text).toBe(
       'Error (bad_input): this cursor was issued for different parameters (post: cursor has "longPost000000001", call has "uMQ3cqWDPHhjtiesc"). Pass only the cursor to continue, or repeat the call without it to start over.');
   });
-  it("¶8 the boundary neighbour's request failing is a Partial line; the neighbour inside the sequence still shows", async () => {
-    const h = createHarness({ families: FAMS, extra: [{ source: "§11.2", match: { root: "chapters", view: "SequenceChapters", terms: { sequenceId: "fakeBeliefsSeq001" } }, error: { message: "Something went wrong" } }] });
+  it("the boundary neighbour's request failing is a Partial line; the neighbour inside the sequence still shows", async () => {
+    const h = createHarness({ families: FAMS, extra: [{ source: "get_post", match: { root: "chapters", view: "SequenceChapters", terms: { sequenceId: "fakeBeliefsSeq001" } }, error: { message: "Something went wrong" } }] });
     const out = await h.call("get_post", { post: "pwLastPost0000001", include_body: false });
     expect(out.isError).toBe(false);
     expect(out.text).toContain('Canonical sequence: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM) · previous: "Preface" (post_id pwFirstPost000001, LW only)\n');
     expect(out.text.match(/^Partial: .*$/gm)).toEqual(["Partial: neighbouring sequence unavailable (forum_error: Something went wrong)."]);
   });
-  it("¶2.3 the processed body is cached as <postId>@<version>", async () => {
+  it("the processed body is cached as <postId>@<version>", async () => {
     const h = createHarness({ families: FAMS });
     await h.call("get_post", { post: "dialoguePost00001" });
     expect(h.services.caches.get<ProcessedBody>("body", "dialoguePost00001@1.0.0")?.md).toContain("**Alice:**");
   });
 
-  // ¶4.3 Paging ("a slice cursor over the context blocks and the body") and the ¶3.6 slice row.
-  it("¶4.3 ¶3.6 a long glossary is a capped block: page 1 keeps the header lines, and the cursor shows every term once, in order, and the text through 100 %", async () => {
+  // Paging is a slice cursor over the context blocks and the body.
+  it("a long glossary is a capped block: page 1 keeps the header lines, and the cursor shows every term once, in order, and the text through 100 %", async () => {
     const terms = Array.from({ length: 60 }, (_, i) => `gterm-${pad(i + 1, 2)}`);
     const definition = "An explanation in plain words of what this term means in the post, given at some length. ".repeat(4).slice(0, 295).trim();
     const doc = rawPostFull({
@@ -400,7 +400,7 @@ describe("get_post", () => {
         markdown: Array.from({ length: 120 }, (_, i) => `Paragraph ${i} of the glossary post.`).join("\n\n"),
       },
     });
-    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "glossaryPost00001" }, { result: doc }, "§6.6, P15")] });
+    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "glossaryPost00001" }, { result: doc }, "get_post")] });
     const pages = await allPages(h, { post: "glossaryPost00001" }, 2000);
     expect(pages.length).toBeGreaterThan(2);
 
@@ -421,7 +421,7 @@ describe("get_post", () => {
     expect(pages.at(-1)!.split("\n").at(-1)).toBe("End of results.");
     expectClean(h);
   });
-  it("¶4.3 ¶3.6 50 reviews are a capped block the cursor continues (include_body false): each review once and in order, then the more-may-exist line", async () => {
+  it("50 reviews are a capped block the cursor continues (include_body false): each review once and in order, then the more-may-exist line", async () => {
     const id = "manyReviewPost001";
     const reviewIds = Array.from({ length: 50 }, (_, i) => `manyReviewCmnt${pad(i + 1, 3)}`);
     const rows = reviewIds.map((rid, i) => ({
@@ -431,8 +431,8 @@ describe("get_post", () => {
     const h = createHarness({
       families: FAMS,
       extra: [
-        gqlEntry({ root: "post", id }, { result: rawPostFull({ _id: id, title: "Reviewed", slug: "reviewed", reviewCount: 50 }) }, "§8.10"),
-        gqlEntry({ root: "comments", view: "reviews", terms: { postId: id }, limit: 50 }, { results: rows }, "§8.10"),
+        gqlEntry({ root: "post", id }, { result: rawPostFull({ _id: id, title: "Reviewed", slug: "reviewed", reviewCount: 50 }) }, "get_post"),
+        gqlEntry({ root: "comments", view: "reviews", terms: { postId: id }, limit: 50 }, { results: rows }, "get_post"),
       ],
     });
     const pages = await allPages(h, { post: id, include_body: false }, 2000);
@@ -453,9 +453,9 @@ describe("get_post", () => {
     expectClean(h);
   });
 
-  // P7 on a dialogue, the login-only flag, the collections listing read only when a neighbour needs it, and the continuation's
+  // on a dialogue, the login-only flag, the collections listing read only when a neighbour needs it, and the continuation's
   // re-check sent as page 1 sent it.
-  it("§6.4 a dialogue reads as its page, with its speakers: equations, tables, strikethrough and no stylesheet", async () => {
+  it("a dialogue reads as its page, with its speakers: equations, tables, strikethrough and no stylesheet", async () => {
     const style = '<style>@font-face {font-family: MJXZERO; src: url("https://cdn.example.org/MathJax_Zero.woff")}</style>';
     const math = `${style}<mjx-container class="MathJax" jax="CHTML" aria-label="E = mc^2" role="math"><mjx-math class=" MJX-TEX"><mjx-mi class="mjx-i"><mjx-c class="mjx-c1D438 TEX-I"></mjx-c></mjx-mi></mjx-math></mjx-container>`;
     const message = (name: string, body: string): string =>
@@ -464,7 +464,7 @@ describe("get_post", () => {
     const html = message("Alice", `<p>Energy is ${math}.</p>`) + message("Bob", "<table><tbody><tr><td>a</td></tr></tbody></table><p><s>Struck</s> text.</p>");
     const base = rawPostFull({ _id: "mathDialogue00001", title: "A Dialogue With Equations", slug: "a-dialogue-with-equations", collabEditorDialogue: true });
     const doc = { ...base, contents: { ...base.contents, markdown: "PLANTED-OFFPAGE text.", html } };
-    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "mathDialogue00001" }, { result: doc }, "§6.4")] });
+    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "mathDialogue00001" }, { result: doc }, "get_post")] });
     const out = await h.call("get_post", { post: "mathDialogue00001" });
     expect(out.isError).toBe(false);
     expect(out.text).toContain("**Alice:**\n\nEnergy is $E = mc^2$.\n\n**Bob:**\n\n| a |\n| --- |\n\n~~Struck~~ text.");
@@ -472,40 +472,40 @@ describe("get_post", () => {
     expectClean(h);
   });
 
-  it("P7 an anonymous dialogue shows no speakers", async () => {
+  it("an anonymous dialogue shows no speakers", async () => {
     const html = '<section class="dialogue-message ContentStyles-debateResponseBody" message-id="m1" user-id="u1" display-name="PLANTED-SPEAKER" submitted-date="2024-01-01T00:00:00.000Z" user-order="1"><section class="dialogue-message-header CommentUserName-author UsersNameDisplay-noColor"><b>PLANTED-SPEAKER</b></section><div><p>Hello there.</p></div></section>';
     const base = rawPostFull({ _id: "anonDialogue00001", title: "An Anonymous Dialogue", slug: "an-anonymous-dialogue", hideAuthor: true, collabEditorDialogue: true });
     const doc = { ...base, contents: { ...base.contents, markdown: "Hello there.", html } };
-    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "anonDialogue00001" }, { result: doc }, "§6.4, §6.6") ] });
+    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "anonDialogue00001" }, { result: doc }, "get_post") ] });
     const out = await h.call("get_post", { post: "anonDialogue00001" });
     expect(out.isError).toBe(false);
     expect(out.text).toContain('Post "An Anonymous Dialogue" — author not publicly visible');
     expect(out.text).toContain("Hello there.");
     expect(out.text).not.toContain("PLANTED-SPEAKER");
     // The same dialogue with its authors shown names the speaker (the existing rule, unchanged).
-    const named = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "anonDialogue00001" }, { result: { ...doc, hideAuthor: false } }, "§6.4")] });
+    const named = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "anonDialogue00001" }, { result: { ...doc, hideAuthor: false } }, "get_post")] });
     const shown = (await named.call("get_post", { post: "anonDialogue00001" })).text;
     expect(shown).toContain("**PLANTED-SPEAKER:**");
     expectClean(h);
   });
-  // #75: in a named dialogue a speaker's label is no heading (the site's table of contents never counts one), so section 1 is the
+  // In a named dialogue a speaker's label is no heading (the site's table of contents never counts one), so section 1 is the
   // first real heading, not the label above it (johq6Bti9frjuRGXc's shape).
   it("the review: a named dialogue's outline lists its headings and an author's own bold line ending in a colon, never a speaker; match finds that line", async () => {
     const message = (name: string, body: string) => `<section class="dialogue-message ContentStyles-debateResponseBody" message-id="m1" user-id="u1" display-name="${name}" submitted-date="2024-01-01T00:00:00.000Z" user-order="1"><section class="dialogue-message-header CommentUserName-author UsersNameDisplay-noColor"><b>${name}</b></section><div>${body}</div></section>`;
     const html = message("Alice", "<h1>One</h1><p>a</p><p><strong>Key point:</strong></p><p>b</p>") + message("Bob", "<h1>Two</h1><p>c</p><h1>Three</h1><p>d</p>") + message("Alice", "<h1>Four</h1><p>e</p>");
     const base = rawPostFull({ _id: "namedDialogue0002", title: "Another Named Dialogue", slug: "another-named-dialogue", collabEditorDialogue: true, hideAuthor: false });
-    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "namedDialogue0002" }, { result: { ...base, contents: { ...base.contents, html } } }, "§6.4")] });
+    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "namedDialogue0002" }, { result: { ...base, contents: { ...base.contents, html } } }, "get_post")] });
     const out = (await h.call("get_post", { post: "namedDialogue0002" })).text;
     const line = out.split("\n").find((l) => l.startsWith("Outline ("));
     expect(line).toBe("Outline (5): 1 One · 2   Key point: · 3 Two · 4 Three · 5 Four");
     expect((await h.call("get_post", { post: "namedDialogue0002", match: "Key point" })).text).toContain('1 of 10 paragraphs contain "Key point".');
     expectClean(h);
   });
-  it("#75 section 1 of a named dialogue starts at its first real heading, not a speaker's label", async () => {
+  it("section 1 of a named dialogue starts at its first real heading, not a speaker's label", async () => {
     const message = (name: string, body: string) => `<section class="dialogue-message ContentStyles-debateResponseBody" message-id="m1" user-id="u1" display-name="${name}" submitted-date="2024-01-01T00:00:00.000Z" user-order="1"><section class="dialogue-message-header CommentUserName-author UsersNameDisplay-noColor"><b>${name}</b></section><div>${body}</div></section>`;
     const html = message("Alice", "<h1>Intro</h1><p>Hello there, Bob.</p>") + message("Bob", "<p>Hi Alice.</p><h1>Second</h1><p>More.</p>");
     const base = rawPostFull({ _id: "namedDialogue0001", title: "A Named Dialogue", slug: "a-named-dialogue", collabEditorDialogue: true, hideAuthor: false });
-    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "namedDialogue0001" }, { result: { ...base, contents: { ...base.contents, html } } }, "§6.4")] });
+    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "namedDialogue0001" }, { result: { ...base, contents: { ...base.contents, html } } }, "get_post")] });
     // The recheck: each section opens with the speaker of the turn it starts in, as the page's message box shows it.
     expect((await h.call("get_post", { post: "namedDialogue0001", section: 1 })).text).toMatch(/\*\*Alice:\*\*\n\nIntro\n=+\n\nHello there, Bob\.\n\n\*\*Bob:\*\*\n\nHi Alice\./);
     expect((await h.call("get_post", { post: "namedDialogue0001", section: 2 })).text).toMatch(/\*\*Bob:\*\*\n\nSecond\n=+\n\nMore\./);
@@ -517,7 +517,7 @@ describe("get_post", () => {
     const message = (name: string, body: string) => `<section class="dialogue-message ContentStyles-debateResponseBody" message-id="m1" user-id="u1" display-name="${name}" submitted-date="2024-01-01T00:00:00.000Z" user-order="1"><section class="dialogue-message-header CommentUserName-author UsersNameDisplay-noColor"><b>${name}</b></section><div>${body}</div></section>`;
     const html = message("Alice", "<p>Hello\u2028there.</p>") + message("Bob", "<h1>Second</h1><p>More.</p>") + message("Alice", "<p>Bye.</p>") + "<h1>Coda</h1>";
     const base = rawPostFull({ _id: "namedDialogue0003", title: "A Third Named Dialogue", slug: "a-third-named-dialogue", collabEditorDialogue: true, hideAuthor: false });
-    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "namedDialogue0003" }, { result: { ...base, contents: { ...base.contents, html } } }, "§6.4")] });
+    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "namedDialogue0003" }, { result: { ...base, contents: { ...base.contents, html } } }, "get_post")] });
     expect((await h.call("get_post", { post: "namedDialogue0003", section: 1 })).text).toMatch(/\*\*Bob:\*\*\n\nSecond\n=+\n\nMore\.\n\n\*\*Alice:\*\*\n\nBye\./);
     const coda = (await h.call("get_post", { post: "namedDialogue0003", section: 2 })).text;
     expect(coda).toMatch(/\nCoda\n====/);
@@ -527,23 +527,23 @@ describe("get_post", () => {
   });
   it("a post flagged for logged-in readers only is login_only, not 'no body text'", async () => {
     const doc = rawPostFull({ _id: "loginOnlyPost0001", title: "Members Only", slug: "members-only", onlyVisibleToLoggedIn: true, contents: null });
-    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "loginOnlyPost0001" }, { result: doc }, "§6.1")] });
+    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "loginOnlyPost0001" }, { result: doc }, "get_post")] });
     const out = await h.call("get_post", { post: "loginOnlyPost0001" });
     expect(out.isError).toBe(true);
     expect(out.text).toBe("Error (login_only): This post is only visible to logged-in users; this server reads the forums logged out.");
     expect(h.forum.requests).toHaveLength(1);
   });
-  it("¶8 a failed collections listing is no Partial line when both neighbours are inside the sequence: the listing was never needed", async () => {
+  it("a failed collections listing is no Partial line when both neighbours are inside the sequence: the listing was never needed", async () => {
     const seq = "midSequence000001";
     const doc = rawPostFull({
       _id: "midSeqPost0000001", title: "The Middle Post", slug: "the-middle-post", canonicalSequenceId: seq, canonicalCollectionSlug: "rationality",
       canonicalSequence: { _id: seq, title: "A Middle Sequence", af: false, hidden: false, canonicalCollectionSlug: "rationality" },
     });
     const h = createHarness({ families: FAMS, extra: [
-      gqlEntry({ root: "post", id: "midSeqPost0000001" }, { result: doc }, "§11.4"),
+      gqlEntry({ root: "post", id: "midSeqPost0000001" }, { result: doc }, "get_post"),
       gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: seq } }, { results: [{ _id: "midChapter0000001", title: null, subtitle: null, number: 1,
-        posts: [chapterPost("midSeqPostBefore1", "Before", 1), chapterPost("midSeqPost0000001", "The Middle Post", 2), chapterPost("midSeqPostAfter01", "After", 3)] }] }, "§11.2"),
-      { source: "§11.5", match: { root: "collections", view: "default" }, error: { message: "Something went wrong" } },
+        posts: [chapterPost("midSeqPostBefore1", "Before", 1), chapterPost("midSeqPost0000001", "The Middle Post", 2), chapterPost("midSeqPostAfter01", "After", 3)] }] }, "get_post"),
+      { source: "get_post", match: { root: "collections", view: "default" }, error: { message: "Something went wrong" } },
     ] });
     const out = await h.call("get_post", { post: "midSeqPost0000001", include_body: false });
     expect(out.isError).toBe(false);
@@ -551,7 +551,7 @@ describe("get_post", () => {
     expect(out.text).not.toContain("Partial:");
     expect(h.forum.requests).toHaveLength(2);
   });
-  it("¶3.6 a continuation without post re-checks the post as page 1 gave it: a URL's one alias repeats page 1's request, which the raw cache answers", async () => {
+  it("a continuation without post re-checks the post as page 1 gave it: a URL's one alias repeats page 1's request, which the raw cache answers", async () => {
     const h = createHarness({ families: FAMS, extra: longPostEntries() });
     const p1 = await h.call("get_post", { post: "https://www.lesswrong.com/posts/longPost000000001/long", max_tokens: 2000 });
     const cursor = /cursor "(c_[A-Za-z0-9_-]{22})"/.exec(p1.text)![1];
@@ -563,7 +563,7 @@ describe("get_post", () => {
     expect(h.forum.requests).toHaveLength(n);
     expectClean(h);
   });
-  it("#109 a debate post outside the old list of six gets its turns: the post's own debate flag decides, as on the site", async () => {
+  it("a debate post outside the old list of six gets its turns: the post's own debate flag decides, as on the site", async () => {
     const id = "debateSeven000001";
     const turn = { ...rawCommentRef({ _id: "seventhTurn000001", postId: id, af: false, debateResponse: true, postedAt: "2023-09-06T14:00:00.000Z" }), contents: { markdown: "The seventh debate's first turn." } };
     const h = createHarness({ families: FAMS, extra: [
@@ -575,16 +575,16 @@ describe("get_post", () => {
     expect(out).toContain("The seventh debate's first turn.");
     expectClean(h);
   });
-  it("#109 a post whose own debate flag is off gets no turns, whatever its id", async () => {
+  it("a post whose own debate flag is off gets no turns, whatever its id", async () => {
     const id = "iNYdKoGsh4ffxbQ5t"; // one of the six once listed
     const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id }, { result: rawPostFull({ _id: id, title: "Not A Debate Now", slug: "not-a-debate-now", debate: false }) }, "test")] });
     await h.call("get_post", { post: id });
     expect(h.forum.requests.map((r) => r.body).join("\n")).not.toContain("debateResponses");
   });
 
-  // #164: the forum's API returns null contents when a post's current version is not public or missing (make_editable,
+  // The forum's API returns null contents when a post's current version is not public or missing (make_editable,
   // revisionCheckAccess); its public versions are still listed by get_history.
-  it("#164 a post whose current text the forum returns as none: not 'no body text', but where its public versions are", async () => {
+  it("a post whose current text the forum returns as none: not 'no body text', but where its public versions are", async () => {
     const id = "nullContents00001";
     const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id }, { result: rawPostFull({ _id: id, title: "No current text", slug: "no-current-text", contents: null }) }, "test")] });
     const line = `The text is not shown here: the forum's API gives logged-out readers no current version of this post. Its public versions, if any: get_history {post: "${id}"}.`;
@@ -595,13 +595,13 @@ describe("get_post", () => {
     }
     expectClean(h);
   });
-  it("#164 a linkpost with no current text says where it links", async () => {
+  it("a linkpost with no current text says where it links", async () => {
     const id = "nullContents00002";
     const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id }, { result: rawPostFull({ _id: id, title: "A link", slug: "a-link", contents: null, url: "https://example.com/y" }) }, "test")] });
     expect((await h.call("get_post", { post: id })).text).toContain(`no current version of this post. Its public versions, if any: get_history {post: "${id}"}. It links to https://example.com/y.`);
     expectClean(h);
   });
-  it("#164 a debate post with no current text shows the line, then its public turns; the line heads every page", async () => {
+  it("a debate post with no current text shows the line, then its public turns; the line heads every page", async () => {
     const id = "nullDebate0000001";
     const turnText = Array.from({ length: 400 }, (_, i) => `Turn paragraph ${i + 1} of a long debate turn with a few more words in it.`).join("\n\n");
     const turn = { ...rawCommentRef({ _id: "nullDebateTurn001", postId: id, af: false, debateResponse: true, postedAt: "2023-09-06T14:00:00.000Z" }), contents: { markdown: turnText } };
@@ -631,7 +631,7 @@ describe("get_post", () => {
     expect(h.forum.requests.map((r) => r.body).join("\n")).not.toContain("debateResponses");
     expectClean(h);
   });
-  // #71: an event's page shows its time, its place (in person) or its online link, and a contact (PostsPageEventData).
+  // An event's page shows its time, its place (in person) or its online link, and a contact (PostsPageEventData).
   const eventDoc = (o: Record<string, unknown>) => rawPostFull({ _id: "eventPost00000001", title: "A meetup", slug: "a-meetup", isEvent: true,
     startTime: null, endTime: null, onlineEvent: false, location: null, joinEventLink: null, contactInfo: null, ...o });
   const eventOut = async (o: Record<string, unknown>) => {
@@ -640,12 +640,12 @@ describe("get_post", () => {
     expectClean(h);
     return { h, out };
   };
-  it("#71 an in-person event shows its time, place and contact, as its page does", async () => {
+  it("an in-person event shows its time, place and contact, as its page does", async () => {
     const { h, out } = await eventOut({ startTime: "2024-05-01T18:00:00.000Z", endTime: "2024-05-01T21:00:00.000Z", location: "2nd St, Berkeley, CA", contactInfo: "host@example.com" });
     expect(out).toContain('Event: 2024-05-01 18:00Z to 2024-05-01 21:00Z · at "2nd St, Berkeley, CA" · contact "host@example.com"');
     expect(h.forum.requests[0]!.body).toMatch(/startTime endTime onlineEvent location joinEventLink contactInfo/);
   });
-  it("#71 an online event shows its link and never a location, which its page hides; no time reads as TBD", async () => {
+  it("an online event shows its link and never a location, which its page hides; no time reads as TBD", async () => {
     const linked = (await eventOut({ startTime: "2024-05-01T18:00:00.000Z", onlineEvent: true, joinEventLink: "https://zoom.us/j/1", location: "PLANTED-ONLINE-LOCATION" })).out;
     expect(linked.split("\n").find((l) => l.startsWith("Event:"))).toBe("Event: 2024-05-01 18:00Z · online at https://zoom.us/j/1");
     expect(linked).not.toContain("PLANTED");
@@ -653,7 +653,7 @@ describe("get_post", () => {
     expect(tbd).toContain("Event: time TBD · online");
     expect(tbd).not.toContain("PLANTED");
   });
-  it("#71 an event with an end time only shows that time, as its page does", async () => {
+  it("an event with an end time only shows that time, as its page does", async () => {
     expect((await eventOut({ endTime: "2024-05-01T21:00:00.000Z", location: "2nd St" })).out).toContain('Event: 2024-05-01 21:00Z · at "2nd St"');
   });
   it("an event time with a year outside what the forum's dates can hold prints as date unknown, not garbled", async () => {
@@ -661,11 +661,11 @@ describe("get_post", () => {
     expect(out).toContain('Event: date unknown to 2024-05-01 21:00Z · at "2nd St"');
     expect(out).not.toContain("+020240");
   });
-  it("#71 a post that is not an event shows no event line, whatever its event fields hold", async () => {
+  it("a post that is not an event shows no event line, whatever its event fields hold", async () => {
     expect((await eventOut({ isEvent: false, startTime: "2024-05-01T18:00:00.000Z", location: "Somewhere" })).out).not.toContain("Event:");
   });
-  // #48: the turns are read only for the whole post, so match and section say so on a debate post.
-  it("#48 match or section on a debate post says its turns are not searched or shown with them", async () => {
+  // The turns are read only for the whole post, so match and section say so on a debate post.
+  it("match or section on a debate post says its turns are not searched or shown with them", async () => {
     const id = "debateSeven000001";
     const turn = { ...rawCommentRef({ _id: "seventhTurn000001", postId: id, af: false, debateResponse: true, postedAt: "2023-09-06T14:00:00.000Z" }), contents: { markdown: "The banana split argument holds." } };
     const h = createHarness({ families: FAMS, extra: [
@@ -750,20 +750,20 @@ describe("get_post", () => {
     const debate = "iNYdKoGsh4ffxbQ5t";
     const turn = { ...rawCommentRef({ _id: "linkTurn000000001", postId: debate, af: false, debateResponse: true, postedAt: "2023-09-06T14:00:00.000Z" }), contents: { markdown: "See [this](/posts/abcdefghijklmnopq/x)." } };
     const h = createHarness({ families: FAMS, extra: [
-      gqlEntry({ root: "post", id: debate }, { result: rawPostFull({ _id: debate, title: "A Linked Debate", slug: "a-linked-debate", debate: true }) }, "§8.9"),
-      gqlEntry({ root: "comments", view: "debateResponses", terms: { postId: debate } }, { results: [turn] }, "§8.9"),
+      gqlEntry({ root: "post", id: debate }, { result: rawPostFull({ _id: debate, title: "A Linked Debate", slug: "a-linked-debate", debate: true }) }, "get_post"),
+      gqlEntry({ root: "comments", view: "debateResponses", terms: { postId: debate } }, { results: [turn] }, "get_post"),
     ] });
     const out = (await h.call("get_post", { post: debate })).text;
     expect(out).toContain("[this](https://www.lesswrong.com/posts/abcdefghijklmnopq/x)");
     expect(out).not.toContain("](/posts/");
   });
-  it("¶3.7 a debate turn and a match hit cut by the page resume under their own first line: `▶ turn n · …` and `section N · paragraph M`", async () => {
+  it("a debate turn and a match hit cut by the page resume under their own first line: `▶ turn n · …` and `section N · paragraph M`", async () => {
     const debate = "iNYdKoGsh4ffxbQ5t"; // one of the 6 debate posts (CONFIG.debatePostIds), with no fixture of its own
     const turnText = Array.from({ length: 400 }, (_, i) => `Turn paragraph ${i + 1} of a long debate turn with a few more words in it.`).join("\n\n");
     const turn = { ...rawCommentRef({ _id: "longTurn000000001", postId: debate, af: false, debateResponse: true, postedAt: "2023-09-06T14:00:00.000Z" }), contents: { markdown: turnText } };
     const h = createHarness({ families: FAMS, extra: [
-      gqlEntry({ root: "post", id: debate }, { result: rawPostFull({ _id: debate, title: "A Long Debate", slug: "a-long-debate", debate: true }) }, "§8.9"),
-      gqlEntry({ root: "comments", view: "debateResponses", terms: { postId: debate } }, { results: [turn] }, "§8.9"),
+      gqlEntry({ root: "post", id: debate }, { result: rawPostFull({ _id: debate, title: "A Long Debate", slug: "a-long-debate", debate: true }) }, "get_post"),
+      gqlEntry({ root: "comments", view: "debateResponses", terms: { postId: debate } }, { results: [turn] }, "get_post"),
     ] });
     const pages = await allPages(h, { post: debate }, 2000);
     const withTurnText = pages.filter((p) => /Turn paragraph \d+ of a long debate turn/.test(p));
@@ -774,7 +774,7 @@ describe("get_post", () => {
     // A match hit: one 3,000-word paragraph under a heading, cut at 2,000 tokens, resumes under its `section N · paragraph M` line.
     const hit = Array.from({ length: 300 }, (_, i) => `sentence ${i + 1} mentions the needle word again`).join(", ") + ".";
     const long = rawPostFull({ _id: "longHitPost000001", title: "Long Hit", slug: "long-hit", contents: { version: "1.0.0", editedAt: "2024-01-01T00:00:00.000Z", markdown: `# Intro\n\n${hit}` } });
-    const m = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "longHitPost000001" }, { result: long }, "§6.5")] });
+    const m = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "longHitPost000001" }, { result: long }, "get_post")] });
     const hitPages = await allPages(m, { post: "longHitPost000001", match: "needle" }, 2000);
     expect(hitPages.length).toBeGreaterThan(1);
     for (const p of hitPages) {
@@ -785,16 +785,16 @@ describe("get_post", () => {
   });
 
   // Two more canonical-sequence cases.
-  it("P4 D7 a hidden canonical sequence is named with its flag, on the Canonical sequence line and on the stored-pointer line", async () => {
+  it("a hidden canonical sequence is named with its flag, on the Canonical sequence line and on the stored-pointer line", async () => {
     const seq = "hiddenCanon000001";
     const doc = rawPostFull({
       _id: "hiddenCanonPost01", title: "In A Hidden Sequence", slug: "in-a-hidden-sequence", canonicalSequenceId: seq,
       canonicalSequence: { _id: seq, title: "A Hidden Canonical Sequence", af: false, hidden: true, canonicalCollectionSlug: null },
     });
     const h = createHarness({ families: FAMS, extra: [
-      gqlEntry({ root: "post", id: "hiddenCanonPost01" }, { result: doc }, "§11.1"),
+      gqlEntry({ root: "post", id: "hiddenCanonPost01" }, { result: doc }, "get_post"),
       gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: seq } }, { results: [{ _id: "hiddenCanonCh0001", title: null, subtitle: null, number: 1,
-        posts: [chapterPost("hiddenCanonPost01", "In A Hidden Sequence", 1)] }] }, "§11.2"),
+        posts: [chapterPost("hiddenCanonPost01", "In A Hidden Sequence", 1)] }] }, "get_post"),
     ] });
     const out = await h.call("get_post", { post: "hiddenCanonPost01", include_body: false });
     expect(out.isError).toBe(false);
@@ -805,7 +805,7 @@ describe("get_post", () => {
     const stale = (await get({ post: "OtherSeqPost00001", include_body: false })).out.text;
     expect(stale).toContain("names \"A hidden sequence\" (sequence_id HiddenSequence001, not in the site's sequence lists), but this post is not currently in that sequence.");
   });
-  it("Q101 the first post of a sequence reads the previous sequence's chapters (the pb alias of request 3) for its previous post", async () => {
+  it("the first post of a sequence reads the previous sequence's chapters (the pb alias of request 3) for its previous post", async () => {
     const fb = "fakeBeliefsSeq001";
     const title = "Making Beliefs Pay Rent (in Anticipated Experiences)";
     const doc = rawPostFull({
@@ -813,10 +813,10 @@ describe("get_post", () => {
       canonicalSequence: { _id: fb, title: "Fake Beliefs", af: false, hidden: false, canonicalCollectionSlug: "rationality" },
     });
     const h = createHarness({ families: FAMS, extra: [
-      gqlEntry({ root: "post", id: "fbFirstPost000001" }, { result: doc }, "§11.4"),
+      gqlEntry({ root: "post", id: "fbFirstPost000001" }, { result: doc }, "get_post"),
       // This test's view of the chapter: a second post after the first, so only the previous side needs another sequence.
       gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: fb } }, { results: [{ _id: "fbChapter00000001", title: null, subtitle: null, number: 1,
-        posts: [chapterPost("fbFirstPost000001", title, 1), chapterPost("fbSecondPost00001", "Belief in Belief", 2)] }] }, "§11.2"),
+        posts: [chapterPost("fbFirstPost000001", title, 1), chapterPost("fbSecondPost00001", "Belief in Belief", 2)] }] }, "get_post"),
     ] });
     const out = await h.call("get_post", { post: "fbFirstPost000001", include_body: false });
     expect(out.isError).toBe(false);
@@ -855,7 +855,7 @@ describe("get_post", () => {
     book.sequenceIds = ["5g5TkQTe9rmPS5vvM", "HidSequence000001", ...book.sequenceIds.slice(1)];
     book.sequences.push({ ...book.sequences[0], _id: "HidSequence000001", title: "Off the Lists", hidden: true });
     const chapters = gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: "HidSequence000001" } },
-      { results: [{ _id: "HidChapter0000001", title: null, subtitle: null, number: 1, posts: [chapterPost("HidPostFirst00001", "Hidden First", 1)] }] }, "§11.2");
+      { results: [{ _id: "HidChapter0000001", title: null, subtitle: null, number: 1, posts: [chapterPost("HidPostFirst00001", "Hidden First", 1)] }] }, "get_post");
     const { h, out } = await get({ post: "pwLastPost0000001", include_body: false }, createHarness({ families: FAMS, extra: [copy, chapters] }));
     expect(out.text).toContain('· next: "Hidden First" (post_id HidPostFirst00001, LW only, in the next sequence of rationality: "Off the Lists" (sequence_id HidSequence000001, not in the site\'s sequence lists)');
     expect(h.forum.requests[2].body).toContain('nb: chapters(selector: {SequenceChapters: {sequenceId: \\"HidSequence000001\\"}}');
@@ -868,7 +868,7 @@ describe("get_post", () => {
       _id: "fbFirstPost000001", title, slug: "making-beliefs-pay-rent-in-anticipated-experiences", canonicalSequenceId: fb, canonicalCollectionSlug: "rationality",
       canonicalSequence: { _id: fb, title: "Fake Beliefs", af: false, hidden: false, canonicalCollectionSlug: "rationality" },
     });
-    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "fbFirstPost000001" }, { result: doc }, "§11.4")] });
+    const h = createHarness({ families: FAMS, extra: [gqlEntry({ root: "post", id: "fbFirstPost000001" }, { result: doc }, "get_post")] });
     const out = await h.call("get_post", { post: "fbFirstPost000001", include_body: false });
     expect(out.text).toContain('Canonical sequence: "Fake Beliefs" (sequence_id fakeBeliefsSeq001) · previous: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only, in the previous sequence of rationality: "Predictably Wrong" (sequence_id 5g5TkQTe9rmPS5vvM)) · the next sequence of rationality is not publicly visible\n');
     expect(h.forum.requests).toHaveLength(3);

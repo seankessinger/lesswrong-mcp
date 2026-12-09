@@ -7,7 +7,7 @@ import { gqlEntry, rawPostCard } from "../support/builders";
 describe("get_feed whole-list next range", () => {
   it("dialogues with 13 rows and limit 10: page 1 says next items 11–13, not 11–20", async () => {
     const dl = Array.from({ length: 13 }, (_, i) => rawPostCard({ _id: `dlgProbe${String(i).padStart(9, "0")}`, collabEditorDialogue: true }));
-    const h = h0([gqlEntry({ root: "RecentlyActiveDialogues" }, { results: dl }, "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentlyActiveDialogues" }, { results: dl }, "get_feed.next_range")]);
     const p1 = await feed(h, { feed: "dialogues", limit: 10 });
     const footer = p1.split("\n").at(-1)!;
     const p2 = await feed(h, { cursor: printedCursor(p1)! });

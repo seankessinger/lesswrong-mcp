@@ -1,5 +1,5 @@
 // get_links direction both, the text edited shorter between pages, and a page 2 whose incoming items do not all fit
-// (S4b-2): the outgoing part carried past the page is not carried past the text's new end, so `next:` never names a
+//: the outgoing part carried past the page is not carried past the text's new end, so `next:` never names a
 // backwards outgoing range ("outgoing 22–3"); an offset past the end of a block that still exists is not resumed inside it;
 // and a carried outgoing part takes the text's current version, so the changed-text note is not repeated.
 import { describe, expect, it } from "vitest";

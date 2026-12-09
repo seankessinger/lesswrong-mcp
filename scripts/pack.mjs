@@ -1,4 +1,4 @@
-// Packing (¶10): stages manifest.json, icon.png, README.md and LICENSE next to the bundle built by scripts/build.mjs, validates the
+// Packing: stages manifest.json, icon.png, README.md and LICENSE next to the bundle built by scripts/build.mjs, validates the
 // manifest, packs build/bundle into build/<name>-<version>.mcpb and reads the result back to confirm that it is
 // unsigned. The bundle is never passed to the signing command of mcpb: Claude Desktop shows the extension as unsigned, and the
 // README says so. Run from the repository root.

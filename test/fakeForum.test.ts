@@ -17,16 +17,16 @@ const read = async (res: Response): Promise<any> => res.json();
 const one = (query: string, operationName = "t") => ({ query, operationName });
 const P = 'p: post(selector: {_id: "uMQ3cqWDPHhjtiesc"}, allowNull: true)';
 
-describe("fixtures (¶9.1, D14)", () => {
-  it("D14 every entry of all eleven fixture families names its § source", () => {
-    for (const e of loadFamilies(...ALL_FAMILIES)) expect(e.source, JSON.stringify(e.match)).toMatch(/^§\d/);
+describe("fixtures", () => {
+  it("every entry of all eleven fixture families names its family as its source", () => {
+    for (const family of ALL_FAMILIES) for (const e of loadFamilies(family)) expect(e.source, JSON.stringify(e.match)).toBe(family);
   });
 
-  it("C2 D14 every field of every GraphQL fixture document exists on its type in the forum schema", () => {
+  it("every field of every GraphQL fixture document exists on its type in the forum schema", () => {
     expect(checkFixtureFields(loadFamilies(...ALL_FAMILIES))).toEqual([]);
   });
 
-  it("L10 every usersWhoLiked entry in the hand fixtures has the live shape, {_id, displayName}, never userId", () => {
+  it("every usersWhoLiked entry in the hand fixtures has the live shape, {_id, displayName}, never userId", () => {
     const entries: unknown[] = [];
     const walk = (v: unknown): void => {
       if (Array.isArray(v)) { v.forEach(walk); return; }
@@ -38,7 +38,7 @@ describe("fixtures (¶9.1, D14)", () => {
     };
     for (const e of loadFamilies(...ALL_FAMILIES)) walk(e.result);
     // The live check of 2026-10-24 saw every liker of a page or a lens as {_id, displayName}, the _id being the user id (the
-    // {userId} shape is unit-tested in domain/reactions); an entry without either is the deliberate Q108 case (counted, never named).
+    // {userId} shape is unit-tested in domain/reactions); an entry without either is the deliberate anonymous case (counted, never named).
     const withId = entries.filter((e) => typeof (e as Record<string, unknown>)._id === "string");
     expect(withId.length).toBeGreaterThan(0);
     for (const entry of withId) expect(Object.keys(entry as object).sort(), JSON.stringify(entry)).toEqual(["_id", "displayName"]);
@@ -46,21 +46,21 @@ describe("fixtures (¶9.1, D14)", () => {
   });
 
   it("a malformed family file names itself: the error starts with the file's path", () => {
-    expect(() => parseFamily("tags", "[{ \"source\": \"§1\", }")).toThrow(/^test\/fixtures\/hand\/tags\.json: .+/);
+    expect(() => parseFamily("tags", "[{ \"source\": \"tags\", }")).toThrow(/^test\/fixtures\/hand\/tags\.json: .+/);
     expect(parseFamily("tags", "[]")).toEqual([]);
   });
 
   it("checkFixtureFields names a field the schema lacks, an unknown view and an unknown root", () => {
     expect(
       checkFixtureFields([
-        gqlEntry({ root: "post", id: "uMQ3cqWDPHhjtiesc" }, { result: { _id: "uMQ3cqWDPHhjtiesc", nonexistentField: 1 } }, "§6.3"),
-        gqlEntry({ root: "posts", view: "noSuchView" }, { results: [] }, "§6.2"),
-        gqlEntry({ root: "noSuchRoot" }, {}, "§4.2"),
+        gqlEntry({ root: "post", id: "uMQ3cqWDPHhjtiesc" }, { result: { _id: "uMQ3cqWDPHhjtiesc", nonexistentField: 1 } }, "fakeForum"),
+        gqlEntry({ root: "posts", view: "noSuchView" }, { results: [] }, "fakeForum"),
+        gqlEntry({ root: "noSuchRoot" }, {}, "fakeForum"),
       ]),
     ).toEqual([
-      "§6.3 post: Post.nonexistentField does not exist",
-      "§6.2 posts: view noSuchView does not exist",
-      "§4.2 noSuchRoot: root does not exist",
+      "fakeForum post: Post.nonexistentField does not exist",
+      "fakeForum posts: view noSuchView does not exist",
+      "fakeForum noSuchRoot: root does not exist",
     ]);
   });
 
@@ -76,23 +76,23 @@ describe("fixtures (¶9.1, D14)", () => {
     expect(rawPostFull()).not.toBe(rawPostFull());
     expect(
       checkFixtureFields([
-        gqlEntry({ root: "post", id: "uMQ3cqWDPHhjtiesc" }, { result: rawPostFull() }, "§6.3"),
-        gqlEntry({ root: "comments", view: "postCommentsOld" }, { results: [rawCommentList()] }, "§8.5"),
-        gqlEntry({ root: "user", id: "nmk3nLpQE89dMRzzN" }, { result: rawUserProfile() }, "§9.2"),
-        gqlEntry({ root: "tag", id: "56yXXrcxRjrQs6z9R" }, { result: rawTagFull() }, "§10.3"),
-        gqlEntry({ root: "sequence", id: "5g5TkQTe9rmPS5vvM" }, { result: rawSeqCard() }, "§11.1"),
-        gqlEntry({ root: "multiDocument", id: seedId(101) }, { result: rawMdocRef() }, "§10.2"),
-        gqlEntry({ root: "revisions", view: "revisionsOnDocument" }, { results: [rawRevRow()] }, "§7.4"),
-        gqlEntry({ root: "tags", view: "allTagsAlphabetical" }, { results: [rawTagList()] }, "§10.2"),
-        gqlEntry({ root: "comments", view: "allRecentComments" }, { results: [rawCommentLight()] }, "§9.4"),
-        gqlEntry({ root: "posts", view: "userPosts" }, { results: [rawPostLight()] }, "§9.3"),
-        gqlEntry({ root: "sequences", view: "default" }, { results: [rawSeqLight()] }, "§11.1"),
+        gqlEntry({ root: "post", id: "uMQ3cqWDPHhjtiesc" }, { result: rawPostFull() }, "fakeForum"),
+        gqlEntry({ root: "comments", view: "postCommentsOld" }, { results: [rawCommentList()] }, "fakeForum"),
+        gqlEntry({ root: "user", id: "nmk3nLpQE89dMRzzN" }, { result: rawUserProfile() }, "fakeForum"),
+        gqlEntry({ root: "tag", id: "56yXXrcxRjrQs6z9R" }, { result: rawTagFull() }, "fakeForum"),
+        gqlEntry({ root: "sequence", id: "5g5TkQTe9rmPS5vvM" }, { result: rawSeqCard() }, "fakeForum"),
+        gqlEntry({ root: "multiDocument", id: seedId(101) }, { result: rawMdocRef() }, "fakeForum"),
+        gqlEntry({ root: "revisions", view: "revisionsOnDocument" }, { results: [rawRevRow()] }, "fakeForum"),
+        gqlEntry({ root: "tags", view: "allTagsAlphabetical" }, { results: [rawTagList()] }, "fakeForum"),
+        gqlEntry({ root: "comments", view: "allRecentComments" }, { results: [rawCommentLight()] }, "fakeForum"),
+        gqlEntry({ root: "posts", view: "userPosts" }, { results: [rawPostLight()] }, "fakeForum"),
+        gqlEntry({ root: "sequences", view: "default" }, { results: [rawSeqLight()] }, "fakeForum"),
       ]),
     ).toEqual([]);
   });
 });
 
-describe("GraphQL answers (¶9.2)", () => {
+describe("GraphQL answers", () => {
   it("answers one operation, projecting the fixture document onto the selection set", async () => {
     const forum = createFakeForum({ fixtures: loadFamilies("transport"), now: () => 1234 });
     const res = await send(forum, one(`query t { ${P} { result { _id title af } } }`));
@@ -109,11 +109,11 @@ describe("GraphQL answers (¶9.2)", () => {
     const forum = createFakeForum({ fixtures: loadFamilies("transport") });
     const json = await read(await send(forum, one(`query t { ${P} { result { _id postedAt } } }`)));
     expect(json).toEqual({ data: { p: { result: { _id: "uMQ3cqWDPHhjtiesc", postedAt: null } } } });
-    expect(forum.warnings).toEqual(["Post.postedAt missing in fixture (§4.3)"]);
+    expect(forum.warnings).toEqual(["Post.postedAt missing in fixture (transport)"]);
   });
 
   it("fragments, nested aliases and repeated fields are projected and merged as the forum would", async () => {
-    const forum = createFakeForum({ fixtures: [gqlEntry({ root: "comment", id: "HRDoDnHv8bvoW7oPZ" }, { result: rawCommentList() }, "§8.5")] });
+    const forum = createFakeForum({ fixtures: [gqlEntry({ root: "comment", id: "HRDoDnHv8bvoW7oPZ" }, { result: rawCommentList() }, "fakeForum")] });
     const op = commentByIdOp("c", "HRDoDnHv8bvoW7oPZ", "...COMMENT_TREE contents { markdown } post { ...POST_REF } who: user { slug }");
     const json = await read(await send(forum, one(documentFor("t", [op]))));
     expect(json.data.c.result.contents).toEqual({ wordCount: 2, markdown: "A comment." });
@@ -122,7 +122,7 @@ describe("GraphQL answers (¶9.2)", () => {
     expect(json.data.c.result).not.toHaveProperty("tag");
   });
 
-  it("Q83 Q27 an operation that fails validation gets HTTP 400 and loses its aliases; the other operation of the batch keeps its data", async () => {
+  it("an operation that fails validation gets HTTP 400 and loses its aliases; the other operation of the batch keeps its data", async () => {
     const forum = createFakeForum({ fixtures: loadFamilies("transport"), lint: false });
     const res = await send(forum, [
       one(`query a { ${P} { result { _id } } }`, "a"),
@@ -138,14 +138,14 @@ describe("GraphQL answers (¶9.2)", () => {
     expect(unparsable.errors[0].message).toMatch(/^Syntax Error/);
   });
 
-  it("Q84 an error in a non-null root nulls the whole operation's data", async () => {
+  it("an error in a non-null root nulls the whole operation's data", async () => {
     const forum = createFakeForum({ fixtures: loadFamilies("transport") });
     const res = await send(forum, one('query g { g: TagsByCoreTagId(coreTagId: "AAAAAAAAAAAAAAAAA", limit: 500) { totalCount } }', "g"));
     expect(res.status).toBe(200);
     expect(await read(res)).toMatchObject({ data: null, errors: [{ message: "Tag not found", path: ["g"] }] });
   });
 
-  it("Q75 Q85 resolver errors are per alias, with path, locations and a stack trace", async () => {
+  it("resolver errors are per alias, with path, locations and a stack trace", async () => {
     const forum = createFakeForum({ fixtures: loadFamilies("transport") });
     const res = await send(
       forum,
@@ -168,12 +168,12 @@ describe("GraphQL answers (¶9.2)", () => {
       lint: false,
       fixtures: [
         {
-          source: "§4.8",
+          source: "fakeForum",
           match: { root: "post", id: "uMQ3cqWDPHhjtiesc" },
           result: { result: { ...rawPostRef(), contents: null } },
           error: { message: "Cannot return null for non-nullable field Revision.changeMetrics.", path: ["p", "result", "contents", "changeMetrics"] },
         },
-        { source: "§4.8", match: { root: "posts", view: "default" }, error: { message: "app.operation_not_allowed", path: ["l", "results", 0, "user"] } },
+        { source: "fakeForum", match: { root: "posts", view: "default" }, error: { message: "app.operation_not_allowed", path: ["l", "results", 0, "user"] } },
       ],
     });
     const json = await read(
@@ -197,12 +197,12 @@ describe("GraphQL answers (¶9.2)", () => {
     const forum = createFakeForum({
       lint: false,
       fixtures: [
-        gqlEntry({ root: "comments", view: "postCommentsOld", terms: { postId: "uMQ3cqWDPHhjtiesc" }, offset: 100 }, { results: [{ _id: "second" }] }, "§8.2"),
+        gqlEntry({ root: "comments", view: "postCommentsOld", terms: { postId: "uMQ3cqWDPHhjtiesc" }, offset: 100 }, { results: [{ _id: "second" }] }, "fakeForum"),
         // The same root, view and terms, told apart by the limit or by enableTotal alone: each is chosen only by a request that gives it.
-        gqlEntry({ root: "comments", view: "postCommentsOld", terms: { postId: "uMQ3cqWDPHhjtiesc" }, limit: 100 }, { results: [{ _id: "limited" }] }, "§8.2"),
-        gqlEntry({ root: "comments", view: "postCommentsOld", terms: { postId: "uMQ3cqWDPHhjtiesc" }, enableTotal: true }, { results: [{ _id: "totalled" }], totalCount: 1 }, "§8.2"),
-        gqlEntry({ root: "comments", view: "postCommentsOld", terms: { postId: "uMQ3cqWDPHhjtiesc" } }, { results: [{ _id: "first" }] }, "§8.2"),
-        gqlEntry({ root: "comments", view: "postCommentsOld" }, { results: [{ _id: "any" }] }, "§8.2"),
+        gqlEntry({ root: "comments", view: "postCommentsOld", terms: { postId: "uMQ3cqWDPHhjtiesc" }, limit: 100 }, { results: [{ _id: "limited" }] }, "fakeForum"),
+        gqlEntry({ root: "comments", view: "postCommentsOld", terms: { postId: "uMQ3cqWDPHhjtiesc" }, enableTotal: true }, { results: [{ _id: "totalled" }], totalCount: 1 }, "fakeForum"),
+        gqlEntry({ root: "comments", view: "postCommentsOld", terms: { postId: "uMQ3cqWDPHhjtiesc" } }, { results: [{ _id: "first" }] }, "fakeForum"),
+        gqlEntry({ root: "comments", view: "postCommentsOld" }, { results: [{ _id: "any" }] }, "fakeForum"),
       ],
     });
     const q = (postId: string, extra = "", limit = 5000) =>
@@ -217,10 +217,10 @@ describe("GraphQL answers (¶9.2)", () => {
   });
 });
 
-describe("search answers (¶9.2, §5.1)", () => {
+describe("search answers", () => {
   const q = (query: string, page: number) => ({ indexName: "posts", params: { query, hitsPerPage: 10, page, highlightPreTag: "**", highlightPostTag: "**" } });
 
-  it("Q27 search bodies are answered from search fixtures as text/plain JSON, one result per query", async () => {
+  it("search bodies are answered from search fixtures as text/plain JSON, one result per query", async () => {
     const forum = createFakeForum({ fixtures: loadFamilies("transport") });
     const res = await send(forum, { options: { emptyStringSearchResults: "empty" }, queries: [q('"inner alignment"', 0)] }, SEARCH);
     expect(res.status).toBe(200);
@@ -230,7 +230,7 @@ describe("search answers (¶9.2, §5.1)", () => {
     expect(forum.requests[0].endpoint).toBe("search");
   });
 
-  it("Q23 one failing query fails the whole body: HTTP 400 with its text message", async () => {
+  it("one failing query fails the whole body: HTTP 400 with its text message", async () => {
     const forum = createFakeForum({ fixtures: loadFamilies("transport"), lint: false });
     const res = await send(forum, { options: { emptyStringSearchResults: "empty" }, queries: [q('"inner alignment"', 0), q('"inner alignment"', 1000)] }, SEARCH);
     expect(res.status).toBe(400);

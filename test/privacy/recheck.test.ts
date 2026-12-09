@@ -85,16 +85,16 @@ const linkingHydrate = (hidden?: string): FixtureEntry[] => [gqlEntry({ root: "p
   results: ["LinkingPost000001", "LinkingPost000002", "LinkingPost000003"].map((id) => rawPostCard({
     _id: id, title: id === hidden ? `PLANTED-RC-${id}` : `Linking ${id.slice(-1)}`, slug: `linking-${id.slice(-1)}`, af: false, unlisted: id === hidden,
   })),
-}, "§12")];
+}, "recheck")];
 
 /** search's sequence hits: one hit, hydrated by id. */
 const sequenceHits = (): FixtureEntry[] => [
   searchEntry({ index: "sequences", query: "alignment basics", page: 0, hitsPerPage: 20, facetFilters: [] }, {
     hits: [{ objectID: "SeqLightB00000001", _id: "SeqLightB00000001", title: "Alignment Basics", plaintextDescription: "The alignment basics, in order." }],
     nbHits: 1,
-  }, "§5.3, §11.1"),
+  }, "recheck"),
   gqlEntry({ root: "sequences", view: "default", terms: { sequenceIds: ["SeqLightB00000001"] }, limit: 1 },
-    { results: [rawSeqCard({ _id: "SeqLightB00000001", title: "Alignment Basics", af: true, postsCount: 7 })] }, "§11.1"),
+    { results: [rawSeqCard({ _id: "SeqLightB00000001", title: "Alignment Basics", af: true, postsCount: 7 })] }, "recheck"),
 ];
 
 const POSTS: Case[] = [
@@ -184,8 +184,8 @@ const PAGES: Case[] = [
   { name: "find: a deleted page found by its slug is not a candidate",
     tool: "find", args: { items: [{ kind: "tag", query: "Admin Only Tag" }] }, families: FIND,
     extra: () => [
-      searchEntry({ index: "tags", query: "Admin Only Tag", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 0 }, "§3.4, #135"),
-      searchEntry({ index: "tags", query: "Admin Only Tag", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "§3.4"),
+      searchEntry({ index: "tags", query: "Admin Only Tag", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 0 }, "recheck"),
+      searchEntry({ index: "tags", query: "Admin Only Tag", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "recheck"),
     ],
     id: "adminOnlyTag00001", flags: { deleted: true } },
   { name: "find: a deleted lens's slug does not stand for its page",
@@ -254,7 +254,7 @@ async function run(c: Case): Promise<string[]> {
   return texts;
 }
 
-describe("the server's own re-checks of what the forum returns (D1)", () => {
+describe("the server's own re-checks of what the forum returns", () => {
   for (const c of CASES) it(c.name, async () => { await run(c); });
 });
 
@@ -268,7 +268,7 @@ function manyCandidates(kind: Kind, n: number): { entries: FixtureEntry[]; ids: 
   const ids = Array.from({ length: n }, (_, k) => `rcCand${kind.slice(0, 3)}${String(k + 1).padStart(8, "0")}`);
   const long = (k: number) => `Candidate ${k + 1} ` + "with a long and wordy name ".repeat(8);
   const query = "planted continuation";
-  const source = "§3.4";
+  const source = "recheck";
   const index = { post: "posts", user: "users", sequence: "sequences" }[kind];
   const hits = searchEntry({ index, query }, { hits: ids.map((id, k) => ({ objectID: id, _id: id, title: long(k), displayName: long(k) })), nbHits: n }, source);
   const docs = ids.map((id, k) => kind === "post" ? rawPostCard({ _id: id, title: long(k), slug: `candidate-${k + 1}` })

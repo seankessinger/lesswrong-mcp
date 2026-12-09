@@ -1,4 +1,4 @@
-// Bundle build (¶10): esbuild turns src/index.ts and every runtime dependency into the one ESM file the extension runs,
+// Bundle build: esbuild turns src/index.ts and every runtime dependency into the one ESM file the extension runs,
 // build/bundle/server/index.mjs. It is not minified, so stack traces in stderr stay readable, and the banner gives bundled
 // CommonJS code a `require` for Node built-ins. One file means no node_modules in the bundle. Run from the repository root.
 import { rmSync } from "node:fs";

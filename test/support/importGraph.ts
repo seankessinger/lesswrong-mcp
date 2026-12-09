@@ -1,4 +1,4 @@
-// The import-graph rule of ¶2.1 and ¶9, as a pure function over { repo-relative path -> source text }.
+// The import-graph rule, as a pure function over { repo-relative path -> source text }.
 // A larger layer number is a lower layer; an import may go to a larger number or stay in its own layer, never to a smaller one.
 // Each source is parsed with the TypeScript compiler, so a comment inside an import's braces never hides it and a string that
 // quotes an import is never taken for one.
@@ -24,7 +24,7 @@ function layerIfAny(path: string): Layer | undefined {
 
 export function layerOf(path: string): Layer {
   const layer = layerIfAny(path);
-  if (layer === undefined) throw new Error(`${path} is not in any layer of ¶2.1`);
+  if (layer === undefined) throw new Error(`${path} is not in any layer`);
   return layer;
 }
 
@@ -77,7 +77,7 @@ function packageOf(spec: string): string {
   return spec.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
 }
 
-// ¶7, S1: only `src/forum/http.ts` reaches the network, through the injected `fetch`; no module in src/ opens a socket, a
+// Only `src/forum/http.ts` reaches the network, through the injected `fetch`; no module in src/ opens a socket, a
 // process or a thread by any other route. The other builtins (crypto, fs, path, url) stay allowed.
 const DENIED_BUILTINS = new Set(["node:http", "node:https", "node:http2", "node:net", "node:tls", "node:dgram", "node:child_process", "node:worker_threads"]);
 
@@ -160,13 +160,13 @@ function cycleViolations(edges: ReadonlyMap<string, readonly string[]>): string[
   return [...found];
 }
 
-/** Every rule of ¶2.1 and ¶9 over `files` (repo-relative path -> source); one string per violation, [] when the graph is clean. */
+/** Every import rule over `files` (repo-relative path -> source); one string per violation, [] when the graph is clean. */
 export function checkImports(files: ReadonlyMap<string, string>): string[] {
   const violations: string[] = [];
   const edges = new Map<string, string[]>();
   for (const file of [...files.keys()].sort()) {
     const source = files.get(file)!;
-    if (layerIfAny(file) === undefined) violations.push(`${file}: not in any layer of ¶2.1`);
+    if (layerIfAny(file) === undefined) violations.push(`${file}: not in any layer`);
     if (file !== "src/forum/http.ts" && source.includes("fetchImpl(")) {
       violations.push(`${file}: calls fetchImpl( outside src/forum/http.ts`);
     }

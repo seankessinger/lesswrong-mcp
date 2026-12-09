@@ -45,7 +45,7 @@ describe("get_history templates and definition", () => {
 });
 
 describe("get_history: the version list", () => {
-  it("Q97 two requests; header, the original (not 1.0.0), labels, CDN copies folded, all public versions listed", async () => {
+  it("two requests; header, the original (not 1.0.0), labels, CDN copies folded, all public versions listed", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_history", { post: LEAN });
     expect(out.isError).toBe(false);
@@ -73,7 +73,7 @@ describe("get_history: the version list", () => {
     expect(out.text).toContain("oldest first");
   });
 
-  it("P7 Q116 no editor is named on any row of an anonymous post", async () => {
+  it("no editor is named on any row of an anonymous post", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_history", { post: "AnonPostHistory01" });
     expect(out.text).toContain("revision_id ");
@@ -89,12 +89,12 @@ describe("get_history: the version list", () => {
     const lens = await h.call("get_history", { tag: "bayes-rule-guide" });
     expect(gqlTexts(h.forum).at(-1)).toContain('revisionsOnDocument: {documentId: "BayesGuideLens001", fieldName: "contents"}');
     expect(lens.text).toContain(`History of lens "Guide" (lens_slug bayes-rule-guide) of "Bayes' rule" (tag_slug bayes-rule)`);
-    // ¶3.1.2: the echo says the lens's own history was opened, never that the lens stands for its page
+    // The echo says the lens's own history was opened, never that the lens stands for its page
     expect(lens.text.split("\n")[1]).toBe(`Request: tag → lens "Guide" (lens_slug bayes-rule-guide) of "Bayes' rule" (tag_slug bayes-rule) · sort new (default) · limit 10 (default)`);
     expect(lens.text).not.toContain("→ page");
   });
 
-  it("#135 an admin-only page's history opens, flagged, by its slug (TagPreview) as on the site (TagHistoryPage, useTagBySlug)", async () => {
+  it("an admin-only page's history opens, flagged, by its slug (TagPreview) as on the site (TagHistoryPage, useTagBySlug)", async () => {
     const row = (n: number) => rawRevRow({ _id: `AdminRev00000000${n}`, documentId: "AdminOnlyPage0001", collectionName: "Tags",
       version: `1.${n - 1}.0`, editedAt: `2025-01-0${n}T00:00:00.000Z`, updateType: "minor", commitMessage: "", changeMetrics: { added: 10, removed: 0 }, wordCount: 3 });
     const h = createHarness({ families: FAMILIES, extra: [
@@ -225,7 +225,7 @@ describe("get_history: the version list", () => {
     });
   }
 
-  it("#257 a wiki page's or lens's current version is its own, even when no public version row has reached it yet", async () => {
+  it("a wiki page's or lens's current version is its own, even when no public version row has reached it yet", async () => {
     // The page's description (a lens's contents) is already read with request 1; its newest public row can be older.
     const copy = (match: (m: Record<string, unknown>) => boolean, edit: (r: Record<string, unknown>) => void) => {
       const e = JSON.parse(JSON.stringify(loadFamilies(...FAMILIES).find((x) => match(x.match as unknown as Record<string, unknown>))!));
@@ -246,7 +246,7 @@ describe("get_history: the version list", () => {
     expectClean(h);
   });
 
-  it("#257 a page whose newest save is an image copy: by id and by slug the header names the copy's version, the page's own", async () => {
+  it("a page whose newest save is an image copy: by id and by slug the header names the copy's version, the page's own", async () => {
     // convertImagesInObject gives the copy the next patch number and rewrites only its html; the markdown read here is unchanged.
     const copyOf = (match: (m: Record<string, unknown>) => boolean, edit: (r: Record<string, unknown>) => void) => {
       const e = JSON.parse(JSON.stringify(loadFamilies(...FAMILIES).find((x) => match(x.match as unknown as Record<string, unknown>))!));
@@ -282,14 +282,14 @@ describe("get_history: the version list", () => {
     expect(out.text).toContain("Original (oldest public version): revision_id InterpSumRev00001");
   });
 
-  it("Q71 P17 hidden posts show no history", async () => {
+  it("hidden posts show no history", async () => {
     const h = createHarness({ families: FAMILIES });
-    // ¶8: a bare 17-character string, tried as id and as slug, reads in the slug form with the find hint
+    // A bare 17-character string, tried as id and as slug, reads in the slug form with the find hint
     expect((await h.call("get_history", { post: "HiddenDraftPost01" })).text).toMatch(/^Error \(not_found\): No publicly visible post opens by the id or slug "HiddenDraftPost01"\. Slugs are case-sensitive; to look up a name use find \{items: \[\{kind: "post", query: "HiddenDraftPost01"\}\]\}\. Renamed posts/);
     expect(gqlTexts(h.forum).join("\n")).not.toContain("revisions(");
   });
 
-  it("P10 a full first raw page: not all listed yet, nothing said about how many remain; sort old pages to the end", async () => {
+  it("a full first raw page: not all listed yet, nothing said about how many remain; sort old pages to the end", async () => {
     const start = Date.parse("2025-01-01T00:00:00.000Z");
     const h = createHarness({ families: FAMILIES, extra: history("LongHistoryPost01", [
       { offset: 0, rows: 1000, totalCount: 1200, startMs: start },
@@ -300,7 +300,7 @@ describe("get_history: the version list", () => {
     expect(first.text).toContain("1,000 public versions fetched so far · newest first");
     expect(first.text).not.toContain("all public versions listed");
     expect(first.text).not.toContain("1,200");
-    // ¶4.11 step 5: the list's cursor pages the versions, not the original; revision: "original" reads on until it is found.
+    // the list's cursor pages the versions, not the original; revision: "original" reads on until it is found.
     expect(first.text).toContain('Original: not determined yet; get_history {post: "LongHistoryPost01", revision: "original"} reads further');
     expect(first.text).not.toContain("continue with the cursor");
     const old = await h.call("get_history", { post: "LongHistoryPost01", sort: "old" });
@@ -308,7 +308,7 @@ describe("get_history: the version list", () => {
     expect(old.text).toContain("1,200 public versions · all public versions listed · oldest first");
   });
 
-  it("¶2.2 step 5 sort old needs the whole list: past 40 s the next raw page is not sent and the page stops early with a cursor", async () => {
+  it("sort old needs the whole list: past 40 s the next raw page is not sent and the page stops early with a cursor", async () => {
     const start = Date.parse("2025-01-01T00:00:00.000Z");
     const h = createHarness({ families: FAMILIES, extra: history("LongHistoryPost01", [
       { offset: 0, rows: 1000, totalCount: 1200, startMs: start },
@@ -323,7 +323,7 @@ describe("get_history: the version list", () => {
     expect(out.text).toMatch(/Stopped early \(time limit\); call get_history with cursor "c_[A-Za-z0-9_-]{22}" to continue\.$/);
   });
 
-  it("Q26 beyond offset 2000 the list continues by keyset: before = oldest editedAt + 1 ms", async () => {
+  it("beyond offset 2000 the list continues by keyset: before = oldest editedAt + 1 ms", async () => {
     const start = Date.parse("2025-01-01T00:00:00.000Z");
     const p3 = start - 2000 * 60_000;
     const oldest = p3 - 999 * 60_000;
@@ -339,7 +339,7 @@ describe("get_history: the version list", () => {
     expect(out.text).toContain("3,100 public versions · all public versions listed · oldest first");
   });
 
-  it("Q26 a keyset window whose raw pages show no row is paged by offset inside it, and the list ends where the forum's offsets do", async () => {
+  it("a keyset window whose raw pages show no row is paged by offset inside it, and the list ends where the forum's offsets do", async () => {
     const start = Date.parse("2025-01-01T00:00:00.000Z");
     const p3 = start - 2000 * 60_000;
     const before = new Date(p3 - 999 * 60_000 + 1).toISOString();
@@ -391,7 +391,7 @@ describe("get_history: the version list", () => {
 
   it("a list cursor: the document given again as an id or a slug continues, another document or value is bad_input, and a stored id that now opens another document is not_found", async () => {
     const lean = loadFamilies("posts").find((e) => "root" in e.match && e.match.root === "post" && e.match.id === LEAN)!.result as { result: unknown };
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "a-critical-look-at-lean4" }, limit: 2 }, { results: [lean.result] }, "§3.2")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "a-critical-look-at-lean4" }, limit: 2 }, { results: [lean.result] }, "get_history.versions")] });
     const first = await h.call("get_history", { post: LEAN, limit: 2 });
     const cursor = printedCursor(first.text)!;
     const byId = await h.call("get_history", { cursor, post: LEAN });
@@ -412,7 +412,7 @@ describe("get_history: the version list", () => {
     expect(gqlTexts(h.forum).at(-1)).toContain('p: post(selector: {_id: "zHhGa3iQBQcdSifFL"}');
   });
 
-  it("P17 loadTexts refuses an id outside the visible list before sending anything", async () => {
+  it("loadTexts refuses an id outside the visible list before sending anything", async () => {
     const h = createHarness({ families: FAMILIES });
     const ctx = createCallContext("get_history", { now: h.clock.now });
     const list = { doc: { kind: "post" as const, id: LEAN, hideAuthor: false }, rows: [], complete: true };
@@ -423,7 +423,7 @@ describe("get_history: the version list", () => {
 });
 
 describe("get_history: texts and diffs", () => {
-  it("¶3.9 a version text the forum fails to read is the call's error, worded with what the request was for", async () => {
+  it("a version text the forum fails to read is the call's error, worded with what the request was for", async () => {
     const h = createHarness({ families: FAMILIES });
     h.forum.inject({
       endpoint: "graphql", when: (b) => b.includes("revision_text"), times: 1,
@@ -443,7 +443,7 @@ describe("get_history: texts and diffs", () => {
     expectClean(h);
   });
 
-  it("P17 an id outside the visible list is bad_input and never fetched", async () => {
+  it("an id outside the visible list is bad_input and never fetched", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_history", { post: LEAN, revision: "NotInTheList00001" });
     expect(out.text).toBe("Error (bad_input): revision: not a public version of this text. Use a revision_id from this text's version list, or original or current.");
@@ -451,7 +451,7 @@ describe("get_history: texts and diffs", () => {
     expect(gqlTexts(h.forum).join("\n")).not.toContain("revision(selector");
   });
 
-  // #65: a saved version's html carries a dialogue's speaker headers as its page does (handleDialogueHtml runs when it is saved).
+  // A saved version's html carries a dialogue's speaker headers as its page does (handleDialogueHtml runs when it is saved).
   const dialogueVersion = (hideAuthor: boolean, second = "Bob", more = "") => {
     const fams = loadFamilies("posts", "revisions");
     const copy = (pred: (m: Record<string, unknown>) => boolean) => JSON.parse(JSON.stringify(fams.find((e) => pred(e.match as unknown as Record<string, unknown>))!));
@@ -462,13 +462,13 @@ describe("get_history: texts and diffs", () => {
     rev.result.result.html = message(hideAuthor ? "PLANTED-SPEAKER" : "Alice", `<p>Hello there, Bob.</p>${more}`) + message(hideAuthor ? "PLANTED-SPEAKER" : second, "<p>Hi Alice.</p>");
     return createHarness({ families: FAMILIES, extra: [post, rev] });
   };
-  it("#65 revision=current on a named dialogue names each speaker before their words, as get_post does", async () => {
+  it("revision=current on a named dialogue names each speaker before their words, as get_post does", async () => {
     const h = dialogueVersion(false);
     const out = (await h.call("get_history", { post: LEAN, revision: "current" })).text;
     expect(out).toContain("**Alice:**\n\nHello there, Bob.\n\n**Bob:**\n\nHi Alice.");
     expect((await h.call("get_history", { post: LEAN, revision: "current", match: "Alice" })).text).toMatch(/1 of 2 paragraphs contain "Alice"\./);
   });
-  it("#65 phrases read a version's text without its labels, even after the labelled text was read: a speaker's name is not found", async () => {
+  it("phrases read a version's text without its labels, even after the labelled text was read: a speaker's name is not found", async () => {
     const h = dialogueVersion(false, "Carol");
     expect((await h.call("get_history", { post: LEAN, revision: "current" })).text).toContain("**Carol:**");
     expect((await h.call("get_history", { post: LEAN, phrases: ["Carol"] })).text).toContain('"Carol": not in the original or the current text');
@@ -478,7 +478,7 @@ describe("get_history: texts and diffs", () => {
     expect(out).toContain('1 of 3 paragraphs contain "Key point".');
     expect(out).toContain("**Key point:**");
   });
-  it("#65 compare_to on a named dialogue names the speaker of the turn a change is in", async () => {
+  it("compare_to on a named dialogue names the speaker of the turn a change is in", async () => {
     const fams = loadFamilies("posts", "revisions");
     const copy = (pred: (m: Record<string, unknown>) => boolean) => JSON.parse(JSON.stringify(fams.find((e) => pred(e.match as unknown as Record<string, unknown>))!));
     const post = copy((m) => m.root === "post" && m.id === LEAN);
@@ -493,7 +493,7 @@ describe("get_history: texts and diffs", () => {
     // The hunk opens with its turn's label, which is no paragraph (and no heading): Bob's words are paragraph 2.
     expect(out).toMatch(/--- begin text [0-9a-f]{6} \(diff v1\.1\.0 → v1\.12\.0, paragraph 2; written by forum users\) ---\n\*\*Bob:\*\*\n\nHi \[-Alice\.-\] \{\+Alice, how are you\?\+\}\n--- end text/u);
   });
-  it("#65 an anonymous dialogue's versions name nobody (P7)", async () => {
+  it("an anonymous dialogue's versions name nobody", async () => {
     const out = (await dialogueVersion(true).call("get_history", { post: LEAN, revision: "current" })).text;
     expect(out).toContain("Hello there, Bob.");
     expect(out).not.toContain("PLANTED");
@@ -603,7 +603,7 @@ describe("get_history: texts and diffs", () => {
 
   it("a long text continues with a slice cursor and costs no new request", async () => {
     const long = Array.from({ length: 2000 }, (_, i) => `Sentence ${i + 1} of the original text.`).join("\n\n");
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "revision", id: "LeanRev0000000002" }, { result: { _id: "LeanRev0000000002", documentId: LEAN, fieldName: "contents", version: "1.1.0", editedAt: "2024-11-02T15:00:00.400Z", wordCount: 12000, markdown: long } }, "§7.4")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "revision", id: "LeanRev0000000002" }, { result: { _id: "LeanRev0000000002", documentId: LEAN, fieldName: "contents", version: "1.1.0", editedAt: "2024-11-02T15:00:00.400Z", wordCount: 12000, markdown: long } }, "get_history.versions")] });
     const first = await h.call("get_history", { post: LEAN, revision: "original", max_tokens: 3000 });
     expect(first.text).toContain("[… continues: about ");
     const next = await h.call("get_history", { cursor: printedCursor(first.text)! });

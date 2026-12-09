@@ -1,4 +1,4 @@
-// #135: an admin-only wiki page opens on the site from its URL (tagBySlug lets admin-only rows through; the access check refuses only
+// An admin-only wiki page opens on the site from its URL (tagBySlug lets admin-only rows through; the access check refuses only
 // deleted pages), with its discussion and history; the site leaves it off posts' tags and out of search and recent discussion. These
 // are the routes not covered by each tool's own tests: a slug guess in find, and the page's discussion in get_comments.
 import { describe, expect, it } from "vitest";
@@ -8,11 +8,11 @@ import { forestEntries, manyTagHitsFor, rawCommentTree, searchEntry } from "../s
 const FLAG = "admin-only (left off posts and out of search)";
 const ADMIN = "adminOnlyTag00001";
 
-describe("#135 an admin-only page on the routes that open it", () => {
+describe("an admin-only page on the routes that open it", () => {
   it("find: a name that search does not know is found by its slug, flagged (the site's search leaves it out, its URL opens it)", async () => {
     const h = createHarness({ families: ["posts", "users", "tags", "sequences", "search", "comments"], extra: [
-      searchEntry({ index: "tags", query: "Admin Only Tag", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 0 }, "§3.4, #135"),
-      searchEntry({ index: "tags", query: "Admin Only Tag", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "§3.4"),
+      searchEntry({ index: "tags", query: "Admin Only Tag", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 0 }, "adminOnlyPages"),
+      searchEntry({ index: "tags", query: "Admin Only Tag", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "adminOnlyPages"),
     ] });
     const out = (await h.call("find", { items: [{ kind: "tag", query: "Admin Only Tag" }] })).text;
     expect(out).toContain(`"Admin Only Tag" · tag_slug admin-only-tag · tag_id ${ADMIN}`);
@@ -34,8 +34,8 @@ describe("#135 an admin-only page on the routes that open it", () => {
   it("find: a continuation keeps an admin-only page that page 1 accepted by its id (re-read by the same rule, not dropped as drift)", async () => {
     const h = createHarness({ families: ["posts", "users", "tags", "sequences", "search", "comments"], extra: [
       ...manyTagHitsFor("alignment", 10),
-      searchEntry({ index: "tags", query: ADMIN, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 0 }, "§3.4, #135"),
-      searchEntry({ index: "tags", query: ADMIN, page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "§3.4"),
+      searchEntry({ index: "tags", query: ADMIN, page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [], nbHits: 0 }, "adminOnlyPages"),
+      searchEntry({ index: "tags", query: ADMIN, page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "adminOnlyPages"),
     ] });
     const first = (await h.call("find", { items: [{ kind: "tag", query: "alignment" }, { kind: "tag", query: ADMIN }], max_tokens: 2000 })).text;
     expect(first).not.toContain(`tag_id ${ADMIN}`);

@@ -1,8 +1,8 @@
-// The `Type.field` pairs no template may select (R8): test data, because only the schema says which type a selected field
+// The `Type.field` pairs no template may select: test data, because only the schema says which type a selected field
 // belongs to. test/support/schemaCheck.ts refuses them in every template and request the tests build, and
 // test/forum/forbidden.test.ts checks that each exists in the forum's schema. The text-only guard (src/forum/forbidden.ts)
 // refuses the subset that is denied on every type by name alone.
-/** `Type.field` pairs that are never selected: R8's fields, the fields of §4.9 and the never-used fields of ¶B. */
+/** `Type.field` pairs that are never selected: fields the server's privacy rules forbid, and fields it never uses. */
 export const DENIED_FIELDS: readonly string[] = Object.freeze([
   "Post.tableOfContents", "Post.tableOfContentsRevision", "Tag.tableOfContents", "MultiDocument.tableOfContents",
   "Tag.htmlWithContributorAnnotations", "MultiDocument.htmlWithContributorAnnotations", "Post.htmlBody", "Comment.htmlBody",

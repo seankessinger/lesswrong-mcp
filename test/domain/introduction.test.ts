@@ -38,8 +38,8 @@ const read = (d: ReturnType<typeof wordDiff>) => ({
 });
 const textOf = (d: ReturnType<typeof wordDiff>, i: number) => markedText(d.paragraphs[i]!.tokens);
 
-describe("wordDiff (¶4.11 step 7)", () => {
-  it("Q98 a local word diff: changed paragraphs only, each placed in the newer text, word counts", () => {
+describe("wordDiff", () => {
+  it("a local word diff: changed paragraphs only, each placed in the newer text, word counts", () => {
     const a = "Para one stays.\n\nThe inner optimizer is bad.\n\nMiddle stays.\n\nRemoved paragraph here.\n\nEnd stays.";
     const b = "Para one stays.\n\nThe mesa optimizer is bad.\n\nMiddle stays.\n\nEnd stays.\n\nA new closing paragraph.";
     expect(read(wordDiff(a, b))).toEqual({
@@ -116,7 +116,7 @@ describe("wordDiff (¶4.11 step 7)", () => {
   });
 });
 
-describe("findIntroduction (¶4.11 step 8, ¶4.12 step 8)", () => {
+describe("findIntroduction", () => {
   it("121 visible rows resolve exactly in 2 rounds of at most 10 texts", async () => {
     const rows = history("hs", 121);
     const t = texts(phraseAt(rows, (i) => i >= 57));
@@ -281,7 +281,7 @@ describe("findIntroduction (¶4.11 step 8, ¶4.12 step 8)", () => {
   });
 });
 
-// The rounds get_history (¶4.11 step 8) and first_use (¶4.12 step 8) run: tools/loaders' `introductionRounds`.
+// The rounds get_history (step 8) and first_use (step 8) run: tools/loaders' `introductionRounds`.
 describe("introductionRounds", () => {
   const now = () => Date.parse("2026-10-22T12:00:00.000Z");
   const ctxWith = (maxRequests?: number) => createCallContext("get_history", { now, ...(maxRequests !== undefined && { maxRequests }) });

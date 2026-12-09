@@ -1,4 +1,4 @@
-// The forum's schema (¶9.1, C2), loaded once. `assumeValid` is required: the schema's
+// The forum's schema, loaded once. `assumeValid` is required: the schema's
 // EmptyViewInput has no fields, which graphql-js schema validation (run by validate()
 // unless assumeValid is set) rejects.
 import { readFileSync } from "node:fs";

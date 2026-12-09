@@ -9,21 +9,21 @@ import type { StreamState } from "../../src/types";
 
 const all = () => true;
 
-describe("raw page size (¶3.6)", () => {
+describe("raw page size", () => {
   it("is min(100, max(2 × limit, 20))", () => {
     expect([1, 10, 11, 50, 60].map(rawPageSize)).toEqual([20, 20, 22, 100, 100]);
   });
 });
 
-describe("offset streams and the fullness test (¶3.6)", () => {
-  it("Q5 an empty raw page mid-list is stepped over, not taken as the end", async () => {
+describe("offset streams and the fullness test", () => {
+  it("an empty raw page mid-list is stepped over, not taken as the end", async () => {
     const log: OffsetCall[] = [];
     const c = await collect(offsetSource(rows(25, (i) => i < 20), true, log), undefined, 10, all, ctxOf());
     expect(ids(c.items)).toEqual(["r0020", "r0021", "r0022", "r0023", "r0024"]);
     expect([c.ended, c.endLine]).toEqual([true, undefined]);
     expect(log).toEqual([{ offset: 0, size: 20, first: true }, { offset: 20, size: 20, first: false }]);
   });
-  it("Q6 a short raw page of a bounded selector holds every remaining row", async () => {
+  it("a short raw page of a bounded selector holds every remaining row", async () => {
     const src = offsetSource(rows(15), true);
     const c1 = await collect(src, undefined, 10, all, ctxOf());
     expect(ids(c1.items)).toEqual(ids(rows(10)));
@@ -35,7 +35,7 @@ describe("offset streams and the fullness test (¶3.6)", () => {
     expect(c2.ended).toBe(true);
     expect(ctx2.requestsUsed).toBe(1);
   });
-  it("Q6 a full raw page continues at offset + raw page size, never + visible rows", async () => {
+  it("a full raw page continues at offset + raw page size, never + visible rows", async () => {
     const raw = rows(60, (i) => i % 2 === 1);
     let state: StreamState | undefined;
     const offsets: number[] = [];
@@ -51,7 +51,7 @@ describe("offset streams and the fullness test (¶3.6)", () => {
     expect(ended).toEqual([false, false, true]);
     expect(state).toBeUndefined();
   });
-  it("Q15 resumes a re-read raw page after the last id shown; offset streams are flagged for drift", async () => {
+  it("resumes a re-read raw page after the last id shown; offset streams are flagged for drift", async () => {
     const src = offsetSource(rows(100), true);
     const c1 = await collect(src, { kind: "offset", shown: 10, offset: 0, lastId: "r0009" }, 5, all, ctxOf());
     expect(ids(c1.items)).toEqual(["r0010", "r0011", "r0012", "r0013", "r0014"]);
@@ -60,7 +60,7 @@ describe("offset streams and the fullness test (¶3.6)", () => {
     expect(c1.drift).toBe(true);
     expect((await collect(keysetSource(rows(30), "new"), undefined, 5, all, ctxOf())).drift).toBe(false);
   });
-  it("Q4 never sends an offset above 2000 and ends with the C-DEPTH line", async () => {
+  it("never sends an offset above 2000 and ends with the C-DEPTH line", async () => {
     const raw = rows(3000);
     const log: OffsetCall[] = [];
     const c1 = await collect(offsetSource(raw, true, log), { kind: "offset", shown: 1990, offset: 1990 }, 10, all, ctxOf());
@@ -70,7 +70,7 @@ describe("offset streams and the fullness test (¶3.6)", () => {
     expect([c2.ended, c2.endLine]).toEqual([true, END_DEPTH]);
     expect(log.every((l) => l.offset <= 2000)).toBe(true);
   });
-  it("¶3.6 the C-DEPTH end line carries the source's hint when it has one, for offset and keyset streams alike", async () => {
+  it("the C-DEPTH end line carries the source's hint when it has one, for offset and keyset streams alike", async () => {
     const withHint = { ...offsetSource(rows(2010), false), endHint: "use x to shorten the list" };
     const c = await collect(withHint, { kind: "offset", shown: 2000, offset: 2000 }, 20, all, ctxOf());
     expect([c.ended, c.endLine]).toEqual([true, `${END_DEPTH}; use x to shorten the list`]);
@@ -85,7 +85,7 @@ describe("offset streams and the fullness test (¶3.6)", () => {
     const start: StreamState = { kind: "keyset", shown: 0, dir: "new", boundaryMs: null, idsAtBoundary: [], windowOffset: 0 };
     await expect(collect(keysetSource(rows(5), "old"), start, 10, all, ctxOf())).rejects.toMatchObject({ category: "internal" });
   });
-  it("Q6 a bounded first page that came back without a total is not taken as the end: the empty-page rule decides", async () => {
+  it("a bounded first page that came back without a total is not taken as the end: the empty-page rule decides", async () => {
     const src = offsetSource(rows(45, (i) => i < 15), true);
     const noTotal: OffsetSource<Row> = { ...src, fetch: async (o, s, f, x) => ({ ...(await src.fetch(o, s, f, x)), totalCount: null }) };
     const c = await collect(noTotal, undefined, 10, all, ctxOf());
@@ -94,16 +94,16 @@ describe("offset streams and the fullness test (¶3.6)", () => {
   });
 });
 
-describe("short pages, refills and caps (¶3.6, ¶7)", () => {
+describe("short pages, refills and caps", () => {
   const sparse = () => rows(100, (i) => i % 5 !== 0); // one visible row in five
-  it("Q5 refills short raw pages within the request cap", async () => {
+  it("refills short raw pages within the request cap", async () => {
     const log: OffsetCall[] = [];
     const c = await collect(offsetSource(sparse(), false, log), undefined, 10, all, ctxOf());
     expect(c.items).toHaveLength(10);
     expect(log.map((l) => l.offset)).toEqual([0, 20, 40]);
     expect(c.note).toBeUndefined();
   });
-  it("P10 stops at the request cap with the neutral short-page note and a cursor after every row checked; no count", async () => {
+  it("stops at the request cap with the neutral short-page note and a cursor after every row checked; no count", async () => {
     const c = await collect(offsetSource(sparse(), false), undefined, 10, all, ctxOf(2));
     expect(c.items).toHaveLength(8);
     expect([c.stopped, c.ended, c.note]).toEqual(["request cap", false, SHORT_PAGE_NOTE]);
@@ -141,17 +141,17 @@ describe("short pages, refills and caps (¶3.6, ¶7)", () => {
     expect([c.items.length, c.ended]).toEqual([5, true]);
     expect(log.map((l) => l.offset)).toEqual([0, 20, 40, 60]);
   });
-  it("Q5 keeps going when one of the extra raw pages has rows", async () => {
+  it("keeps going when one of the extra raw pages has rows", async () => {
     const c = await collect(offsetSource(rows(80, (i) => i >= 5 && i < 60), false), undefined, 10, all, ctxOf());
     expect(ids(c.items)).toEqual(["r0000", "r0001", "r0002", "r0003", "r0004", "r0060", "r0061", "r0062", "r0063", "r0064"]);
     expect(c.ended).toBe(false);
   });
 });
 
-describe("keyset streams for new and old (¶3.6)", () => {
+describe("keyset streams for new and old", () => {
   const T = T0 - 8 * 60_000;
   const tied = (): Row[] => Array.from({ length: 30 }, (_, i) => ({ id: "k" + String(i).padStart(2, "0"), t: i >= 8 && i <= 11 ? T : T0 - i * 60_000 }));
-  it("Q26 rows sharing the boundary timestamp are neither lost nor repeated (new: before = boundary + 1 ms)", async () => {
+  it("rows sharing the boundary timestamp are neither lost nor repeated (new: before = boundary + 1 ms)", async () => {
     const c1 = await collect(keysetSource(tied(), "new"), undefined, 10, all, ctxOf());
     expect(ids(c1.items)).toEqual(["k00", "k01", "k02", "k03", "k04", "k05", "k06", "k07", "k11", "k10"]);
     expect(stateAfter(c1, 10)).toEqual({ kind: "keyset", shown: 10, dir: "new", boundaryMs: T, idsAtBoundary: ["k11", "k10"], windowOffset: 0 });
@@ -242,7 +242,7 @@ describe("keyset streams for new and old (¶3.6)", () => {
     const c = await collect(source, start, 10, keep, ctxOf());
     expect(ids(c.items)).toEqual(["a", "x", "c", "e"]);
   });
-  it("Q26 for old the next window starts at the boundary (after is inclusive)", async () => {
+  it("for old the next window starts at the boundary (after is inclusive)", async () => {
     const c1 = await collect(keysetSource(tied(), "old"), undefined, 10, all, ctxOf());
     expect(ids(c1.items)).toEqual(["k29", "k28", "k27", "k26", "k25", "k24", "k23", "k22", "k21", "k20"]);
     const log: KeysetCall[] = [];
@@ -257,7 +257,7 @@ describe("keyset streams for new and old (¶3.6)", () => {
     expect(ids(c.items)).toEqual(["w1990", "w1995", "w2000", "w2005", "w2010", "w2015", "w2020", "w2025", "w2030", "w2035"]);
     expect(log.map((l) => [l.offset, l.window.before, l.first])).toEqual([[1990, undefined, true], [0, T0 - 2_009_000 + 1, true], [20, T0 - 2_009_000 + 1, false]]);
   });
-  it("Q26 old: before passing offset 2000 the walk re-anchors at the last row checked, and the new window starts at its time (after, inclusive) less that row", async () => {
+  it("old: before passing offset 2000 the walk re-anchors at the last row checked, and the new window starts at its time (after, inclusive) less that row", async () => {
     const log: KeysetCall[] = [];
     // raw[i] is older with i; in old order the row at offset o is raw[2099 − o], so the page at 1990 holds w0109 … w0090
     const start: StreamState = { kind: "keyset", shown: 0, dir: "old", boundaryMs: null, idsAtBoundary: [], windowOffset: 1990 };
@@ -266,7 +266,7 @@ describe("keyset streams for new and old (¶3.6)", () => {
     // the new window holds w0090 … w0000; its first raw page gives three more kept rows, its second the rest
     expect(log.map((l) => [l.offset, l.window.after, l.window.before, l.first])).toEqual([[1990, undefined, undefined, true], [0, T0 - 90_000, undefined, true], [20, T0 - 90_000, undefined, false]]);
   });
-  it("Q6 a bounded stream's re-anchored window is judged by its own first page's total, not the old window's", async () => {
+  it("a bounded stream's re-anchored window is judged by its own first page's total, not the old window's", async () => {
     const log: KeysetCall[] = [];
     // 2,030 rows: the window at 1990 reports 2,030, of which only every 10th row is kept; past 2000 the walk re-anchors at
     // w2009, whose window holds 21 rows (w2009 … w2029): full first page, total 21, so the second page ends the list.
@@ -276,7 +276,7 @@ describe("keyset streams for new and old (¶3.6)", () => {
     expect([c.ended, c.endLine]).toEqual([true, undefined]);
     expect(log.map((l) => [l.offset, l.window.before, l.first])).toEqual([[1990, undefined, true], [0, T0 - 2_009_000 + 1, true], [20, T0 - 2_009_000 + 1, false]]);
   });
-  it("Q26 ids shown at a window's boundary time stay skipped when the stream resumes at the window's next raw page", async () => {
+  it("ids shown at a window's boundary time stay skipped when the stream resumes at the window's next raw page", async () => {
     const T = T0 - 60_000;
     // 60 rows at one instant, in the forum's order x59, x58, …, x00; the first raw page (x59–x40) shows only x59 and x58.
     const same: Row[] = Array.from({ length: 60 }, (_, i) => ({ id: "x" + String(i).padStart(2, "0"), t: T, hidden: i >= 40 && i <= 57 }));
@@ -326,7 +326,7 @@ describe("stateAfter", () => {
   });
 });
 
-describe("the empty-page rule across calls (#20, #21)", () => {
+describe("the empty-page rule across calls", () => {
   it("a site-wide list read under a request cap ends after three empty raw pages in all, not three within one call", async () => {
     const raw = rows(80, (i) => i >= 5);
     const log: OffsetCall[] = [];

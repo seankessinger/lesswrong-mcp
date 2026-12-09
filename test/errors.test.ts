@@ -7,7 +7,7 @@ import {
 const full = (e: ToolError) => `Error (${e.category}): ${e.message}`;
 const T = Date.parse("2026-10-22T12:00:00.000Z");
 
-describe("¶3.9 error categories and wording", () => {
+describe("error categories and wording", () => {
   it("ToolError carries its category; CallStopped its reason", () => {
     const e = new ToolError("not_found", "x");
     expect(e).toBeInstanceOf(Error);
@@ -41,7 +41,7 @@ describe("¶3.9 error categories and wording", () => {
       "Error (not_public): The forum refuses to show \"Draft title\" to logged-out readers: it is a post that is not publicly visible. Its content can't be shown.",
     );
     expect(notPublic("this wiki page", "wiki page").category).toBe("not_public");
-    // #3: a deleted account's posts and comments still print, as "account not publicly visible"; only its profile is refused.
+    // A deleted account's posts and comments still print, as "account not publicly visible"; only its profile is refused.
     expect(full(notPublic('the user with the id "x"', "user"))).toBe(
       'Error (not_public): The forum refuses to show the user with the id "x" to logged-out readers: it is a user that is not publicly visible.',
     );
@@ -80,7 +80,7 @@ describe("¶3.9 error categories and wording", () => {
     );
   });
 
-  it("timeout, forum_error, internal, bad_cursor (C1)", () => {
+  it("timeout, forum_error, internal, bad_cursor", () => {
     expect(full(timeoutError("loading the discussion"))).toBe(
       "Error (timeout): The forum did not answer in time while loading the discussion (about 50 s per call). Large discussions can be slow; try again, or narrow the request.",
     );

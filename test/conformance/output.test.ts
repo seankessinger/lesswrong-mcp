@@ -22,7 +22,7 @@ const ok = [
   `More available: call get_reactions with cursor "${C}" (next: reactions from 40 %).`,
 ].join("\n");
 
-describe("shapeViolations (¶9.3)", () => {
+describe("shapeViolations", () => {
   it("accepts a well-formed reply; fenced and quoted forum text is ignored", () => {
     expect(shapeViolations("get_reactions", ok, false, { afCommentIds: new Set(["reactsCmnt0000001"]) })).toEqual([]);
   });
@@ -65,7 +65,7 @@ describe("shapeViolations (¶9.3)", () => {
     expect(shapeViolations("get_reactions", reply([position, "Counted: 1", ...okBody]), false, afIds)).toContain('layout: "Notes:" is not on line 3 or 4');
     expect(shapeViolations("get_reactions", reply([okBody[0], "Notes: again", ...okBody.slice(1)]), false, afIds)).toContain('layout: "Notes:" is not on line 3 or 4');
   });
-  it("footer: the four forms of ¶3.6 end a reply, and name this tool", () => {
+  it("footer: the four footer forms end a reply, and name this tool", () => {
     const body = okBody;
     const ends = (footer: string) => shapeViolations("get_reactions", reply(body, footer), false, afIds);
     for (const footer of [
@@ -109,7 +109,7 @@ describe("shapeViolations (¶9.3)", () => {
     expect(withLine('  3. "T" · post_id PostOne00000001 · "A" · 2022-06-19')).toEqual(["ref: post_id PostOne00000001 reference without AF or LW only"]);
     expect(withLine('  3. "T" · sequence_id SeqOne000000001 · 2022-06-19')).toEqual(["ref: sequence_id SeqOne000000001 reference without AF or LW only"]);
   });
-  it("ref (¶3.5, ¶3.8.1): a parent named in `reply to …` carries AF or LW only; the status-free deleted form and a quoted title are left alone", () => {
+  it("ref: a parent named in `reply to …` carries AF or LW only; the status-free deleted form and a quoted title are left alone", () => {
     const withLine = (line: string) => shapeViolations("get_reactions", reply([...okBody, line]), false, afIds);
     const missing = ["ref: comment_id parentCmnt000001 reference without AF or LW only"];
     // Well-formed parents: the id is followed by a status word, so the rule must not backtrack into a longer id (`rootPaul000000001`).
@@ -117,7 +117,7 @@ describe("shapeViolations (¶9.3)", () => {
     expect(withLine('  on "A post" (post_id P1, AF) · reply to "Paul" (user_id paulUserId000001, comment_id parentCmnt000001, LW only)')).toEqual([]);
     expect(withLine("  reply to a comment whose author is not publicly visible (comment_id parentCmnt000001, LW only)")).toEqual([]);
     expect(withLine("  reply to a comment whose author is not publicly visible (comment_id parentCmnt000001, AF)")).toEqual([]);
-    // A deleted parent has no author to attribute: ¶3.8.1 prints it with its id alone, and a status word is allowed too.
+    // A deleted parent has no author to attribute: its reference prints with its id alone, and a status word is allowed too.
     expect(withLine("  reply to a comment placeholder (comment_id parentCmnt000001)")).toEqual([]);
     expect(withLine("  reply to a comment placeholder (comment_id parentCmnt000001, AF)")).toEqual([]);
     // Forum text in quotes forges nothing.
@@ -133,7 +133,7 @@ describe("shapeViolations (¶9.3)", () => {
     // Only the `reply to` prefix is a parent: a debate-turn flag names no comment, and other lines keep their own rules.
     expect(withLine('  reply to a debate turn by "Paul"')).toEqual([]);
   });
-  it("af (¶9.3, ¶3.5): a thread header, outline line or signal line of an AF comment carries AF karma next to its karma", () => {
+  it("af: a thread header, outline line or signal line of an AF comment carries AF karma next to its karma", () => {
     const withLine = (line: string, ids = afIds) => shapeViolations("get_reactions", reply([...okBody, line]), false, ids);
     const missing = ['af: comment_id reactsCmnt0000001 is on AF but its header has no "AF karma"'];
     const header = (mid: string) => `## T1 · root by "Ann" (user_slug ann) · comment_id reactsCmnt0000001 · karma 299${mid} · 18 comments · 7 people · newest 2022-07-01`;
@@ -144,7 +144,7 @@ describe("shapeViolations (¶9.3)", () => {
       expect(withLine(form("")), form.name).toEqual(missing);
       expect(withLine(form(""), { afCommentIds: new Set(["someOtherCmnt0001"]) }), form.name).toEqual([]);
     }
-    // Hidden karma (P18) prints no number, so there is nothing to attach AF karma to.
+    // Hidden karma prints no number, so there is nothing to attach AF karma to.
     expect(withLine('## T1 · root by "Ann" (user_slug ann) · comment_id reactsCmnt0000001 · karma hidden on this post · 18 comments')).toEqual([]);
     // A negative karma counts as a number.
     expect(withLine(header("").replace("karma 299", "karma −4"))).toEqual(missing);
@@ -193,7 +193,7 @@ const HIDDEN_IDS = ["rejectedPost00001", "rejectedCmnt00001", "privDeletedCmnt01
 /** The results of a case's fixtures, for `afCommentIdsOf` (test/support/shape.ts). */
 const fixturesOf = (c: (typeof GOLDEN)[number]): unknown[] => [...(c.extra?.() ?? []), ...loadFamilies(...c.families)].map((e: FixtureEntry) => e.result);
 
-describe("output shape over the golden suite (¶9.3)", () => {
+describe("output shape over the golden suite", () => {
   for (const c of GOLDEN) {
     it(`shape ${c.name}`, async () => {
       const h = createHarness({ families: c.families, extra: c.extra?.() });
@@ -214,7 +214,7 @@ describe("output shape over the golden suite (¶9.3)", () => {
     });
   }
 
-  it("¶9.2 the budget is never exceeded: every tool, random max_tokens in 2000–40000", async () => {
+  it("the budget is never exceeded: every tool, random max_tokens in 2000–40000", async () => {
     await fc.assert(fc.asyncProperty(fc.integer({ min: 0, max: GOLDEN.length - 1 }), fc.integer({ min: 2000, max: 40000 }), async (i, max) => {
       const c = GOLDEN[i];
       const h = createHarness({ families: c.families, extra: c.extra?.() });

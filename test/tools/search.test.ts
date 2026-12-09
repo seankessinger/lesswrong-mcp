@@ -23,7 +23,7 @@ describe("search", () => {
     expect(searchHydrateOps("post", [])).toEqual([]);
   });
 
-  it("Q25 refused sorts per kind, with the reason", async () => {
+  it("refused sorts per kind, with the reason", async () => {
     expect((await call({ kind: "sequence", query: "rationality", sort: "top" })).out.text)
       .toBe("Error (bad_input): sort: kind sequence can't be sorted by top (the forum's sequences index has no karma order). Use relevance, new or old.");
     expect((await call({ kind: "tag", query: "rationality", sort: "new" })).out.text)
@@ -37,7 +37,7 @@ describe("search", () => {
     expect(await t({ kind: "tag", query: "x", af_only: true })).toBe("Error (bad_input): af_only: wiki pages have no AF status. Remove af_only for kind tag.");
     expect(await t({ kind: "user", query: "x", date_from: "2024" })).toBe("Error (bad_input): date_from: kind user has no posting date to filter. Dates filter kinds post and comment only.");
   });
-  it("Q39 search takes one tag", async () => {
+  it("search takes one tag", async () => {
     expect((await call({ query: "x", tag: ["ai", "rationality"] })).out.text).toMatch(/^Error \(bad_input\): tag: /);
   });
   it("query or phrases is required unless a filter is combined with sort new, old or top", async () => {
@@ -53,40 +53,40 @@ describe("search", () => {
       expect(h.forum.requests).toHaveLength(0);
     }
   });
-  it("¶8 a query that is not well-formed text is refused before anything is sent", async () => {
+  it("a query that is not well-formed text is refused before anything is sent", async () => {
     const { h, out } = await call({ query: "ab\u{D800}" });
     expect(out.text).toBe("Error (bad_input): query: contains a character that is not valid text (an unpaired surrogate). Remove it and try again.");
     expect(h.forum.requests).toHaveLength(0);
   });
-  it("Q29 a loose phrase with a date sort: every word required, hits read in date order and checked exactly", async () => {
+  it("a loose phrase with a date sort: every word required, hits read in date order and checked exactly", async () => {
     const query = "GPT 4.5 GPT 4.5 GPT 4.5 GPT 4.5";
     const { h, out } = await call({ phrases: ["GPT-4.5"], sort: "new" }, H([
       searchEntry({ index: "posts_newest_first", query }, { hits: [
         { objectID: "gpt45Loose0000001", _id: "gpt45Loose0000001", title: "Model Versions", postedAt: "2026-03-01T00:00:00.000Z", body: "GPT 4 and 5" },
         { objectID: "gpt45Exact0000001", _id: "gpt45Exact0000001", title: "GPT-4.5 Is Out", postedAt: "2025-03-01T00:00:00.000Z", body: "GPT-4.5 is out" },
-      ], nbHits: 2 }, "§5.2"),
+      ], nbHits: 2 }, "search"),
       gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["gpt45Loose0000001", "gpt45Exact0000001"] } },
-        { results: [rawPostCard({ _id: "gpt45Exact0000001", title: "GPT-4.5 Is Out" }), rawPostCard({ _id: "gpt45Loose0000001", title: "Model Versions" })] }, "§6.1"),
+        { results: [rawPostCard({ _id: "gpt45Exact0000001", title: "GPT-4.5 Is Out" }), rawPostCard({ _id: "gpt45Loose0000001", title: "Model Versions" })] }, "search"),
     ]));
     expect(bodies(h)[0].queries[0]).toMatchObject({ indexName: "posts_newest_first", params: { query } });
     expect(out.text).toContain("post_id gpt45Exact0000001");
     expect(out.text).not.toContain("post_id gpt45Loose0000001");
     expect(out.text).toContain("1 of the first 2 hits contain the exact phrase");
   });
-  it("Q29 loose mode: sent as plain words, every hit checked exactly, k of m reported", async () => {
+  it("loose mode: sent as plain words, every hit checked exactly, k of m reported", async () => {
     const { h, out } = await call({ phrases: ["GPT-4.5"] });
     expect(bodies(h)[0].queries[0].params.query).toBe("GPT 4.5");
     expect(out.text).toContain("post_id gpt45Exact0000001");
     expect(out.text).not.toContain("gpt45Loose0000001");
     expect(out.text).toContain("1 of the first 2 hits contain the exact phrase");
   });
-  it("Q135 a word with an apostrophe is searched as written, unquoted, and the other form is labelled", async () => {
+  it("a word with an apostrophe is searched as written, unquoted, and the other form is labelled", async () => {
     const { h, out } = await call({ phrases: ["Newcomb's problem"] });
     expect(bodies(h)[0].queries[0].params.query).toBe("Newcomb's problem");
     expect(out.text).toContain("searched as: Newcomb's problem");
     expect(out.text).toContain('matches without the possessive ("Newcomb problem")');
   });
-  it("Q135 a hit with only the other apostrophe form is not counted as holding the exact phrase", async () => {
+  it("a hit with only the other apostrophe form is not counted as holding the exact phrase", async () => {
     const { out } = await call({ phrases: ["Newcomb's problem"] });
     expect(out.text).toContain("1 of the first 2 hits contain the exact phrase");
   });
@@ -96,19 +96,19 @@ describe("search", () => {
     expect(h.forum.requests).toHaveLength(0);
   });
   it("a phrase of stop words beside something to search for is checked here, so it stays", async () => {
-    const entry = (query: string) => searchEntry({ index: "posts", query }, { hits: [], nbHits: 0 }, "§5.2");
+    const entry = (query: string) => searchEntry({ index: "posts", query }, { hits: [], nbHits: 0 }, "search");
     const beside = await call({ query: "weather", phrases: ["it's"] }, H([entry("weather it's")]));
     expect(bodies(beside.h)[0].queries[0].params.query).toBe("weather it's");
     const exact = await call({ phrases: ["mesa optimizer", "it's"] }, H([entry('"mesa optimizer" it\'s')]));
     expect(bodies(exact.h)[0].queries[0].params.query).toBe('"mesa optimizer" it\'s');
   });
-  it("Q29 on a later page the count covers the hits read then, not the first ones", async () => {
+  it("on a later page the count covers the hits read then, not the first ones", async () => {
     const hit = (id: string, body: string) => ({ objectID: id, _id: id, title: "A post", postedAt: "2025-03-01T00:00:00.000Z", body });
     const card = (id: string) => rawPostCard({ _id: id, title: "A post", postedAt: "2025-03-01T00:00:00.000Z" });
     const h = H([
-      searchEntry({ index: "posts", query: "Node.js" }, { hits: [hit("nodeExact00000001", "On Node.js here."), hit("nodeOther00000001", "On node here."), hit("nodeExact00000002", "Node.js again.")], nbHits: 3 }, "§5.2"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["nodeExact00000001", "nodeExact00000002"] } }, { results: [card("nodeExact00000001"), card("nodeExact00000002")] }, "§6.1"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["nodeExact00000002"] } }, { results: [card("nodeExact00000002")] }, "§6.1"),
+      searchEntry({ index: "posts", query: "Node.js" }, { hits: [hit("nodeExact00000001", "On Node.js here."), hit("nodeOther00000001", "On node here."), hit("nodeExact00000002", "Node.js again.")], nbHits: 3 }, "search"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["nodeExact00000001", "nodeExact00000002"] } }, { results: [card("nodeExact00000001"), card("nodeExact00000002")] }, "search"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["nodeExact00000002"] } }, { results: [card("nodeExact00000002")] }, "search"),
     ]);
     const first = await h.call("search", { phrases: ["Node.js"], limit: 1 });
     expect(first.text).toContain("hits contain the exact phrase");
@@ -120,9 +120,9 @@ describe("search", () => {
   it("loose mode's k of n counts every hit walked, a hidden one too, as the forum's own count does; the hidden one is not shown", async () => {
     const hit = (id: string, body: string) => ({ objectID: id, _id: id, title: "A post", postedAt: "2025-03-01T00:00:00.000Z", body });
     const h = H([
-      searchEntry({ index: "posts", query: "Node.js" }, { hits: [hit("nodeExact00000001", "On Node.js here."), hit("nodeHidden0000001", "Node.js too."), hit("nodeOther00000001", "On node here.")], nbHits: 3 }, "§5.2"),
+      searchEntry({ index: "posts", query: "Node.js" }, { hits: [hit("nodeExact00000001", "On Node.js here."), hit("nodeHidden0000001", "Node.js too."), hit("nodeOther00000001", "On node here.")], nbHits: 3 }, "search"),
       gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["nodeExact00000001", "nodeHidden0000001"] } },
-        { results: [rawPostCard({ _id: "nodeExact00000001", title: "A post" }), rawPostCard({ _id: "nodeHidden0000001", title: "PLANTED-RC-hidden", rejected: true })] }, "§6.1"),
+        { results: [rawPostCard({ _id: "nodeExact00000001", title: "A post" }), rawPostCard({ _id: "nodeHidden0000001", title: "PLANTED-RC-hidden", rejected: true })] }, "search"),
     ]);
     const out = await h.call("search", { phrases: ["Node.js"] });
     expect(out.text).toContain("2 of the first 3 hits contain the exact phrase");
@@ -135,16 +135,16 @@ describe("search", () => {
     const body = "İ".repeat(60) + " " + "x".repeat(40) + " needle tail";
     const hit = { objectID: "dottedCapital0001", _id: "dottedCapital0001", title: "A post", postedAt: "2025-03-01T00:00:00.000Z", body };
     const { out } = await call({ query: "needle" }, H([
-      searchEntry({ index: "posts", query: "needle" }, { hits: [hit], nbHits: 1 }, "§5.2"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["dottedCapital0001"] } }, { results: [rawPostCard({ _id: "dottedCapital0001", title: "A post" })] }, "§6.1"),
+      searchEntry({ index: "posts", query: "needle" }, { hits: [hit], nbHits: 1 }, "search"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["dottedCapital0001"] } }, { results: [rawPostCard({ _id: "dottedCapital0001", title: "A post" })] }, "search"),
     ]));
     expect(out.text).toContain(`snippet: "${"x".repeat(39)} needle tail"`);
   });
   it("a post's title and text are read as two blocks: a phrase does not run from one into the other", async () => {
     const hit = { objectID: "titleBodyPost0001", _id: "titleBodyPost0001", title: "The Case for AI", postedAt: "2025-03-01T00:00:00.000Z", body: "Safety research is underfunded." };
     const { out } = await call({ phrases: ["AI safety"] }, H([
-      searchEntry({ index: "posts", query: '"AI safety"' }, { hits: [hit], nbHits: 1 }, "§5.2"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["titleBodyPost0001"] } }, { results: [rawPostCard({ _id: "titleBodyPost0001", title: "The Case for AI" })] }, "§6.1"),
+      searchEntry({ index: "posts", query: '"AI safety"' }, { hits: [hit], nbHits: 1 }, "search"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["titleBodyPost0001"] } }, { results: [rawPostCard({ _id: "titleBodyPost0001", title: "The Case for AI" })] }, "search"),
     ]));
     expect(out.text).toContain("1 hit matched the search but not the phrase in its own text and was dropped");
     expect(out.text).not.toContain("titleBodyPost0001");
@@ -152,19 +152,19 @@ describe("search", () => {
   it("C-KARMA: an AF post hit with no AF score prints `karma N · ~M comments · AF`, and the karma note comes with it", async () => {
     const hit = { objectID: "afNoScorePost0001", _id: "afNoScorePost0001", title: "A made-up AF post", postedAt: "2025-03-01T00:00:00.000Z", body: "zebra" };
     const { out } = await call({ query: "zebra" }, H([
-      searchEntry({ index: "posts", query: "zebra" }, { hits: [hit], nbHits: 1 }, "§5.2"),
+      searchEntry({ index: "posts", query: "zebra" }, { hits: [hit], nbHits: 1 }, "search"),
       gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["afNoScorePost0001"] } },
-        { results: [rawPostCard({ _id: "afNoScorePost0001", title: "A made-up AF post", af: true, afBaseScore: null, baseScore: 100 })] }, "§6.1"),
+        { results: [rawPostCard({ _id: "afNoScorePost0001", title: "A made-up AF post", af: true, afBaseScore: null, baseScore: 100 })] }, "search"),
     ]));
     expect(out.text).toMatch(/karma 100 \([^)]*\) · ~[\d,]+ comments · AF\b/);
     expect(out.text).not.toMatch(/AF karma \d/);
     expect(out.text).toContain(CAVEAT["C-KARMA"]);
   });
-  it("Q29 a phrase with punctuation that splits words is quoted, so it keeps exact matching", async () => {
-    const { h } = await call({ phrases: ["R&D"] }, H([searchEntry({ index: "posts", query: '"R D"' }, { hits: [], nbHits: 0 }, "§5.2")]));
+  it("a phrase with punctuation that splits words is quoted, so it keeps exact matching", async () => {
+    const { h } = await call({ phrases: ["R&D"] }, H([searchEntry({ index: "posts", query: '"R D"' }, { hits: [], nbHits: 0 }, "search")]));
     expect(bodies(h)[0].queries[0].params.query).toBe('"R D"');
   });
-  it("Q41 Q45 Q46 the loose count is shown; karma comes from the hydrate, not the hit; hit bodies are discarded", async () => {
+  it("the loose count is shown; karma comes from the hydrate, not the hit; hit bodies are discarded", async () => {
     const { h, out } = await call({ phrases: ["inner alignment"], limit: 1 });
     expect(out.text).toContain("about 569 matches (the forum's loose count)");
     expect(out.text).toContain("karma 1,055");
@@ -180,57 +180,57 @@ describe("search", () => {
     expect(out).toContain("1 hit matched the search but not the phrase in its own text and was dropped");
     expect(out).toMatch(/Stopped early \(time limit\); call search with cursor "c_[A-Za-z0-9_-]{22}" to continue\.$/);
   });
-  it("Q43 Q50.42 P16 P1 a comment hit on a hidden post is dropped, with its post's title", async () => {
+  it("a comment hit on a hidden post is dropped, with its post's title", async () => {
     const out = (await call({ kind: "comment", query: "orthogonality" })).out.text;
     expect(out).not.toContain("onHiddenPostCmnt1");
     expect(out).not.toContain("On orthogonality");
     expect(out).not.toContain("PLANTED-HIDDEN-TITLE");
     expect(out).not.toContain("draftPost00000001");
   });
-  it("Q122 P2 P3 a comment's joined post passes the visibility rules", async () => {
+  it("a comment's joined post passes the visibility rules", async () => {
     const out = (await call({ kind: "comment", query: "joined" })).out.text;
     expect(out).not.toContain("rejectedPost00001");
     expect(out).toContain("reachable by link only");
   });
-  it("Q126 P16 with a tag filter, only comment hits on public posts show and no count is shown", async () => {
+  it("with a tag filter, only comment hits on public posts show and no count is shown", async () => {
     const out = (await call({ kind: "comment", query: "orthogonality", tag: "ai" })).out.text;
     expect(out).toContain("comment_id HRDoDnHv8bvoW7oPZ");
     expect(out).not.toContain("onHiddenPostCmnt1");
     expect(out).not.toContain("the forum's loose count");
   });
-  it("¶4.2 step 8 P16 with a tag filter, a wiki-discussion comment is not shown either: it is not on a publicly visible post", async () => {
+  it("with a tag filter, a wiki-discussion comment is not shown either: it is not on a publicly visible post", async () => {
     const extra = [searchEntry({ index: "comments", query: "wiki talk", page: 0, hitsPerPage: 20, facetFilters: [["tags:sYm3HiWcfZvrGu3ui"]] }, {
       hits: [
         { objectID: "wikiDiscussCmnt01", _id: "wikiDiscussCmnt01", body: "A comment on wiki talk.", _snippetResult: { body: { value: "A comment on **wiki** **talk**." } } },
         { objectID: "HRDoDnHv8bvoW7oPZ", _id: "HRDoDnHv8bvoW7oPZ", body: "Where I agree and disagree; wiki talk aside.", _snippetResult: { body: { value: "**wiki** **talk** aside." } } },
       ],
       nbHits: 2,
-    }, "§5.4, §5.7, §8.11")];
+    }, "search")];
     const { h, out } = await call({ kind: "comment", query: "wiki talk", tag: "ai" }, H(extra));
     expect(out.text).toContain("comment_id HRDoDnHv8bvoW7oPZ");
     expect(out.text).not.toContain("wikiDiscussCmnt01");
     expect(out.text).not.toContain("the forum's loose count");
     expectClean(h);
   });
-  it("Q47 hits the hydrate refuses or the rules hide are dropped", async () => {
+  it("hits the hydrate refuses or the rules hide are dropped", async () => {
     const out = (await call({ kind: "comment", query: "refused" })).out.text;
     expect(out).not.toContain("unrevAfterCmnt001");
     expect(out).toContain("comment_id unrevBeforeCmnt01");
   });
-  it("Q121 debate turns among comment hits are flagged", async () => {
+  it("debate turns among comment hits are flagged", async () => {
     const out = (await call({ kind: "comment", query: "debate" })).out.text;
     expect(out).toContain("comment_id debateTurnCmnt001");
     expect(out).toContain("debate turn");
-    // #116: its karma, as the site's search page shows it, but not its vote count, which no page shows.
+    // Its karma, as the site's search page shows it, but not its vote count, which no page shows.
     expect(out).toContain("· karma 6 · LW only · debate turn · comment_id debateTurnCmnt001");
   });
-  it("Q48 Q124 P7 anonymous-author hits never name the author", async () => {
+  it("anonymous-author hits never name the author", async () => {
     const a = (await call({ query: "corrigibility" })).out.text;
     expect(a).toContain("post_id anonPost000000001");
     expect(a).toContain("author not publicly visible");
     expect(a).not.toMatch(/PLANTED|anon-author|anonAuthorUser001/);
     // The made-up owner of the fixtures' anonymous items, given as the user filter.
-    const owner = gqlEntry({ root: "GetUserBySlug", args: { slug: ANON_AUTHOR.slug } }, rawUserCard({ ...ANON_AUTHOR, groups: [] }), "§9.1");
+    const owner = gqlEntry({ root: "GetUserBySlug", args: { slug: ANON_AUTHOR.slug } }, rawUserCard({ ...ANON_AUTHOR, groups: [] }), "search");
     expect((await call({ query: "corrigibility", user: ANON_AUTHOR.slug }, H([owner]))).out.text).not.toContain("anonPost000000001");
   });
   describe("an anonymous hit is shown as the forum returns it, never with its author; a hidden one is counted like any other hit", () => {
@@ -240,8 +240,8 @@ describe("search", () => {
     const anonCard = (id: string) => rawPostCard({ _id: id, title: "Anonymous Essay", hideAuthor: true, userId: ANON_AUTHOR._id, user: ANON_AUTHOR });
     const AUTHOR_RE = /anonAuthorUser001|anon-author|PLANTED-P7-1|Zebulon/;
     const run = (args: Record<string, unknown>, query: string, hits: SearchHit[], cards: ReturnType<typeof rawPostCard>[]) => call(args, H([
-      searchEntry({ index: "posts", query }, { hits, nbHits: hits.length }, "§5.2"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: cards.map((c) => c._id) } }, { results: cards }, "§6.1"),
+      searchEntry({ index: "posts", query }, { hits, nbHits: hits.length }, "search"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: cards.map((c) => c._id) } }, { results: cards }, "search"),
     ]));
     it("an anonymous hit whose own text holds a query word is shown, without its author, even if the rest matched elsewhere", async () => {
       const { out } = await run({ query: "Quartermain corrigibility" }, "Quartermain corrigibility", [anonHit("anonOracle0000001", "On corrigibility.")], [anonCard("anonOracle0000001")]);
@@ -258,9 +258,9 @@ describe("search", () => {
     it("an anonymous comment is shown without its author", async () => {
       const hit = { objectID: "anonComment000001", _id: "anonComment000001", authorDisplayName: "Zebulon Quartermain", postedAt: "2025-03-01T00:00:00.000Z", body: "On corrigibility." };
       const { out } = await call({ kind: "comment", query: "corrigibility" }, H([
-        searchEntry({ index: "comments", query: "corrigibility" }, { hits: [hit], nbHits: 1 }, "§5.2"),
+        searchEntry({ index: "comments", query: "corrigibility" }, { hits: [hit], nbHits: 1 }, "search"),
         gqlEntry({ root: "comment", id: "anonComment000001" },
-          { result: rawCommentList({ _id: "anonComment000001", hideAuthor: true, userId: ANON_AUTHOR._id, user: ANON_AUTHOR }) }, "§6.1"),
+          { result: rawCommentList({ _id: "anonComment000001", hideAuthor: true, userId: ANON_AUTHOR._id, user: ANON_AUTHOR }) }, "search"),
       ]));
       expect(out.text).toContain("comment_id anonComment000001");
       expect(out.text).toContain("author not publicly visible");
@@ -269,9 +269,9 @@ describe("search", () => {
     it("a placeholder is shown with no author and no text", async () => {
       const hit = { objectID: "placeOracle000001", _id: "placeOracle000001", authorDisplayName: "Zebulon Quartermain", postedAt: "2025-03-01T00:00:00.000Z", body: "PLANTED-deleted-text on corrigibility." };
       const { out } = await call({ kind: "comment", query: "corrigibility" }, H([
-        searchEntry({ index: "comments", query: "corrigibility" }, { hits: [hit], nbHits: 1 }, "§5.2"),
+        searchEntry({ index: "comments", query: "corrigibility" }, { hits: [hit], nbHits: 1 }, "search"),
         gqlEntry({ root: "comment", id: "placeOracle000001" },
-          { result: rawCommentList({ _id: "placeOracle000001", deleted: true, deletedPublic: true, deletedReason: "spam", userId: ANON_AUTHOR._id, user: ANON_AUTHOR }) }, "§6.1"),
+          { result: rawCommentList({ _id: "placeOracle000001", deleted: true, deletedPublic: true, deletedReason: "spam", userId: ANON_AUTHOR._id, user: ANON_AUTHOR }) }, "search"),
       ]));
       expect(out.text).toContain("placeOracle000001");
       expect(out.text).not.toMatch(AUTHOR_RE);
@@ -297,7 +297,7 @@ describe("search", () => {
       expect(out.text).not.toContain("dropped");
     });
   });
-  it("Q80 Q125 P13 user hits are judged on the fields this server reads", async () => {
+  it("user hits are judged on the fields this server reads", async () => {
     const out = (await call({ kind: "user", query: "Berkeley" })).out.text;
     expect(out).toContain("user_id berkeleyBioUser01");
     expect(out).not.toContain("locationOnlyUser1");
@@ -314,8 +314,8 @@ describe("search", () => {
           { objectID: paul._id, _id: paul._id, displayName: paul.displayName, _snippetResult: { displayName: { value: "**paulfchristiano**" } } },
         ],
         nbHits: 2,
-      }, "§5.3"),
-      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: [near._id, paul._id] }, limit: 2 }, { results: [near, paul] }, "§5.3, §9.1"),
+      }, "search"),
+      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: [near._id, paul._id] }, limit: 2 }, { results: [near, paul] }, "search"),
     ];
     const { h, out } = await call({ kind: "user", query: "Paul Christiano" }, H(extra));
     expect(out.text).toContain("user_id paulJoinedHandle1");
@@ -323,12 +323,12 @@ describe("search", () => {
     expect(out.text).toContain("1 person the forum matched was dropped");
     expectClean(h);
   });
-  it("¶4.2 step 2 in loose mode exclude is applied here to people too: a person whose fields hold the excluded word is dropped", async () => {
+  it("in loose mode exclude is applied here to people too: a person whose fields hold the excluded word is dropped", async () => {
     const ids = ["godelLogicUser001", "godelNumberUser01"];
     const user = (id: string, slug: string, bio: string) => ({ ...rawUserCard({ _id: id, slug, displayName: slug, karma: 40, groups: null, biography: { plaintextDescription: bio } }), howOthersCanHelpMe: null, howICanHelpOthers: null });
     const extra = [
-      searchEntry({ index: "users", query: "Gödel", page: 0, hitsPerPage: 10 }, { hits: ids.map((id) => ({ objectID: id, _id: id })), nbHits: 2 }, "§5.2, §5.3"),
-      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: ids }, limit: 2 }, { results: [user(ids[0]!, "godel-logic", "I write on Gödel and logic."), user(ids[1]!, "godel-numbers", "Gödel numbering, mostly.")] }, "§9.1"),
+      searchEntry({ index: "users", query: "Gödel", page: 0, hitsPerPage: 10 }, { hits: ids.map((id) => ({ objectID: id, _id: id })), nbHits: 2 }, "search"),
+      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: ids }, limit: 2 }, { results: [user(ids[0]!, "godel-logic", "I write on Gödel and logic."), user(ids[1]!, "godel-numbers", "Gödel numbering, mostly.")] }, "search"),
     ];
     const { h, out } = await call({ kind: "user", phrases: ["Gödel"], exclude: ["logic"] }, H(extra));
     expect(bodies(h)[0].queries[0].params.query).toBe("Gödel");   // loose mode: no -logic is sent (it would delete the phrase's letters)
@@ -340,8 +340,8 @@ describe("search", () => {
     const ids = ["scottAlexUser0001", "scottAndUser00001"];
     const user = (id: string, slug: string, bio: string) => ({ ...rawUserCard({ _id: id, slug, displayName: slug, karma: 40, groups: null, biography: { plaintextDescription: bio } }), howOthersCanHelpMe: null, howICanHelpOthers: null });
     const extra = [
-      searchEntry({ index: "users", query: "Scott", page: 0, hitsPerPage: 10 }, { hits: ids.map((id) => ({ objectID: id, _id: id })), nbHits: 2 }, "§5.3"),
-      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: ids }, limit: 2 }, { results: [user(ids[0]!, "scott-alex", "Scott writes essays."), user(ids[1]!, "scott-and", "Scott Anderson here.")] }, "§9.1"),
+      searchEntry({ index: "users", query: "Scott", page: 0, hitsPerPage: 10 }, { hits: ids.map((id) => ({ objectID: id, _id: id })), nbHits: 2 }, "search"),
+      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: ids }, limit: 2 }, { results: [user(ids[0]!, "scott-alex", "Scott writes essays."), user(ids[1]!, "scott-and", "Scott Anderson here.")] }, "search"),
     ];
     const { h, out } = await call({ kind: "user", query: "Scott", exclude: ["Anderson"] }, H(extra));
     expect(bodies(h)[0].queries[0].params.query).toBe("Scott");
@@ -353,8 +353,8 @@ describe("search", () => {
   it("when an exclude applied here removes every hit, the empty line names it among the filters", async () => {
     const id = "scottAndUser00001";
     const extra = [
-      searchEntry({ index: "users", query: "Scott", page: 0, hitsPerPage: 10 }, { hits: [{ objectID: id, _id: id }], nbHits: 1 }, "§5.3"),
-      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: [id] }, limit: 1 }, { results: [{ ...rawUserCard({ _id: id, slug: "scott-and", displayName: "scott-and", karma: 40, groups: null, biography: { plaintextDescription: "Scott Anderson here." } }), howOthersCanHelpMe: null, howICanHelpOthers: null }] }, "§9.1"),
+      searchEntry({ index: "users", query: "Scott", page: 0, hitsPerPage: 10 }, { hits: [{ objectID: id, _id: id }], nbHits: 1 }, "search"),
+      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: [id] }, limit: 1 }, { results: [{ ...rawUserCard({ _id: id, slug: "scott-and", displayName: "scott-and", karma: 40, groups: null, biography: { plaintextDescription: "Scott Anderson here." } }), howOthersCanHelpMe: null, howICanHelpOthers: null }] }, "search"),
     ];
     const { h, out } = await call({ kind: "user", query: "Scott", exclude: ["Anderson"] }, H(extra));
     expect(out.text).toContain("No publicly visible user hits match: Scott, excluding Anderson (applied here)");
@@ -369,9 +369,9 @@ describe("search", () => {
       searchEntry({ index: "sequences", query: "Fun Theory", page: 0, hitsPerPage: 20 }, { hits: [
         { objectID: "SeqFunTheory00001", _id: "SeqFunTheory00001", title: "The Fun Theory Sequence", plaintextDescription: "On what makes a life worth living." },
         { objectID: "SeqFunOther000001", _id: "SeqFunOther000001", title: "Theory of fun things", plaintextDescription: "Games." },
-      ], nbHits: 2 }, "§5.3"),
+      ], nbHits: 2 }, "search"),
       gqlEntry({ root: "sequences", view: "default", terms: { sequenceIds: ["SeqFunTheory00001"] }, limit: 1 },
-        { results: [rawSeqCard({ _id: "SeqFunTheory00001", title: "The Fun Theory Sequence", af: false, postsCount: 34 })] }, "§11.1"),
+        { results: [rawSeqCard({ _id: "SeqFunTheory00001", title: "The Fun Theory Sequence", af: false, postsCount: 34 })] }, "search"),
     ];
     const { h, out } = await call({ kind: "sequence", phrases: ["Fun Theory"] }, H(extra));
     expect(bodies(h)[0].queries[0].params.query).toBe("Fun Theory");
@@ -379,14 +379,14 @@ describe("search", () => {
     expect(out.text).not.toContain("SeqFunOther000001");
     expectClean(h);
   });
-  it("¶4.2 step 6 people who fail a phrase check are dropped and counted as phrase drops", async () => {
+  it("people who fail a phrase check are dropped and counted as phrase drops", async () => {
     const extra = [searchEntry({ index: "users", query: '"Berkeley"', page: 0, hitsPerPage: 10 }, {
       hits: [
         { objectID: "locationOnlyUser1", _id: "locationOnlyUser1", displayName: "Location Only", mapLocationAddress: "Berkeley, CA", _snippetResult: { mapLocationAddress: { value: "**Berkeley**, CA" } } },
         { objectID: "berkeleyBioUser01", _id: "berkeleyBioUser01", displayName: "Bay Area Reader", bio: "<p>I live near Berkeley</p>", _snippetResult: { bio: { value: "I live near **Berkeley**" } } },
       ],
       nbHits: 2,
-    }, "§5.3, §5.7")];
+    }, "search")];
     const { h, out } = await call({ kind: "user", phrases: ["Berkeley"] }, H(extra));
     expect(bodies(h)[0].queries[0].params.query).toBe('"Berkeley"');
     expect(out.text).toContain("user_id berkeleyBioUser01");
@@ -394,16 +394,16 @@ describe("search", () => {
     expect(out.text).toContain("1 hit matched the search but not the phrase in its own text and was dropped");
     expectClean(h);
   });
-  it("¶3.7 a one-hit page of a longer list prints its position; a one-hit total prints none", async () => {
+  it("a one-hit page of a longer list prints its position; a one-hit total prints none", async () => {
     const { out: one } = await call({ phrases: ["inner alignment"], limit: 1 });
     expect(one.text).toContain("\nPosition: hits 1–1\n");
     const extra = [searchEntry({ index: "posts_karma", query: "lethalities", page: 0, hitsPerPage: 10 },
-      { hits: [{ objectID: "uMQ3cqWDPHhjtiesc", _id: "uMQ3cqWDPHhjtiesc", title: "AGI Ruin: A List of Lethalities", body: "lethalities", _snippetResult: { body: { value: "lethalities" } } }], nbHits: 1 }, "§5.8")];
+      { hits: [{ objectID: "uMQ3cqWDPHhjtiesc", _id: "uMQ3cqWDPHhjtiesc", title: "AGI Ruin: A List of Lethalities", body: "lethalities", _snippetResult: { body: { value: "lethalities" } } }], nbHits: 1 }, "search")];
     const { out: whole } = await call({ query: "lethalities", sort: "top" }, H(extra));
     expect(whole.text).toContain("post_id uMQ3cqWDPHhjtiesc");
     expect(whole.text).not.toContain("Position:");
   });
-  it("¶4.2 a filter listing whose query is punctuation only echoes what was removed and no bare searched-as line", async () => {
+  it("a filter listing whose query is punctuation only echoes what was removed and no bare searched-as line", async () => {
     const { h, out } = await call({ user: "eliezer_yudkowsky", sort: "new", query: "'" });
     expect(out.isError).toBe(false);
     expect(bodies(h)[0].queries[0].params.query).toBe("");
@@ -412,12 +412,12 @@ describe("search", () => {
     expect(request).not.toContain("searched as");
     expect(out.text.split("\n")[0]).toBe("search — post hits (filters only)");
   });
-  it("P18 sort top on comments drops hits under hidden karma, with the caveat", async () => {
+  it("sort top on comments drops hits under hidden karma, with the caveat", async () => {
     const out = (await call({ kind: "comment", query: "hidden karma", sort: "top" })).out.text;
     expect(out).not.toContain("hiddenKarmaCmnt01");
     expect(out).toContain(CAVEAT["C-HIDDEN-KARMA-ORDER"]);
   });
-  it("P1 a post filter that is not publicly visible fails before any search", async () => {
+  it("a post filter that is not publicly visible fails before any search", async () => {
     const { h, out } = await call({ kind: "comment", query: "x", post: "draftPost00000001" });
     expect(out.text).toMatch(/^Error \(not_public\): The forum refuses to show the post with the id "draftPost00000001"/);
     expect(h.forum.requests.some((r) => r.endpoint === "search")).toBe(false);
@@ -427,7 +427,7 @@ describe("search", () => {
     expect(out).toContain(CAVEAT["C-COAUTHOR-SEARCH"]);
     expect(out).not.toContain("the forum's loose count");
   });
-  it("¶4.2 the empty template restates the filters by name, not in the echo's arrow form, and its first hint starts a sentence", async () => {
+  it("the empty template restates the filters by name, not in the echo's arrow form, and its first hint starts a sentence", async () => {
     const byUser = (await call({ query: "zzqqzz", user: "eliezer_yudkowsky" })).out.text;
     expect(byUser).toContain('\nNo post hits match: zzqqzz, by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky). The user filter misses coauthored posts.\n');
     expect(byUser).not.toMatch(/^No post hits match:.*→/m);
@@ -437,14 +437,14 @@ describe("search", () => {
     const onPost = (await call({ kind: "comment", query: "zzqqzz", tag: "ai", post: "uMQ3cqWDPHhjtiesc" })).out.text;
     expect(onPost).toContain('\nNo comment hits match: zzqqzz, tagged "AI" (tag_slug ai), on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF).\n');
   });
-  it("¶3.7 the dates are echoed as settings naming the period in UTC, as in list_posts, list_comments and get_feed", async () => {
+  it("the dates are echoed as settings naming the period in UTC, as in list_posts, list_comments and get_feed", async () => {
     const { h, out } = await call({ query: "lethalities", date_from: "2024-03", date_to: "2024-03" });
     expect(out.isError).toBe(false);
     expect(out.text).toContain(" · date_from 2024-03-01T00:00:00.000Z · date_to 2024-03-31T23:59:59.999Z · sort relevance (default) · ");
     expect(bodies(h)[0].queries[0].params.numericFilters).toEqual(["publicDateMs>=1709251200000", "postedAt<1711929600000"]);
   });
-  it("¶7 limit 50: pages added to the same POST stay within the 4 MB estimate; ≤ 5 requests", async () => {
-    const extra = [0, 1, 2, 3, 4].map((page) => searchEntry({ index: "posts", query: "fifty", page, hitsPerPage: 10 }, { hits: [], nbHits: 0, nbPages: 0 }, "§5.1"));
+  it("limit 50: pages added to the same POST stay within the 4 MB estimate; ≤ 5 requests", async () => {
+    const extra = [0, 1, 2, 3, 4].map((page) => searchEntry({ index: "posts", query: "fifty", page, hitsPerPage: 10 }, { hits: [], nbHits: 0, nbPages: 0 }, "search"));
     const h = H(extra);
     await h.call("search", { query: "fifty", limit: 50 });
     const qs = bodies(h)[0].queries;
@@ -452,9 +452,9 @@ describe("search", () => {
     expect(estimateBytes(qs)).toBeLessThanOrEqual(4_194_304);
     expect(h.forum.requests.length).toBeLessThanOrEqual(5);
   });
-  it("Q46 sort top notes that the order uses the index's karma while the karma shown is live", async () => {
+  it("sort top notes that the order uses the index's karma while the karma shown is live", async () => {
     const extra = [searchEntry({ index: "posts_karma", query: "lethalities", page: 0, hitsPerPage: 10 },
-      { hits: [{ objectID: "uMQ3cqWDPHhjtiesc", _id: "uMQ3cqWDPHhjtiesc", title: "AGI Ruin: A List of Lethalities", body: "lethalities", _snippetResult: { body: { value: "lethalities" } } }], nbHits: 1 }, "§5.8")];
+      { hits: [{ objectID: "uMQ3cqWDPHhjtiesc", _id: "uMQ3cqWDPHhjtiesc", title: "AGI Ruin: A List of Lethalities", body: "lethalities", _snippetResult: { body: { value: "lethalities" } } }], nbHits: 1 }, "search")];
     const out = (await call({ query: "lethalities", sort: "top" }, H(extra))).out.text;
     expect(out).toContain("post_id uMQ3cqWDPHhjtiesc");
     expect(out).toContain("sort top ranks by karma as of the search index's last update; the karma shown is live, so the order can look slightly off.");
@@ -471,7 +471,7 @@ describe("search", () => {
     expect(h.forum.requests.map((r) => r.endpoint)).toEqual(["search", "graphql", "search", "graphql"]);
     expectClean(h);
   });
-  it("¶3.6 a continuation resumes after the last hit shown; the cursor keeps every parameter but cursor and max_tokens, and a repeated one must match", async () => {
+  it("a continuation resumes after the last hit shown; the cursor keeps every parameter but cursor and max_tokens, and a repeated one must match", async () => {
     const h = H();
     const first = (await h.call("search", { phrases: ["inner alignment"], limit: 1 })).text;
     const cursor = /cursor "(c_[A-Za-z0-9_-]{22})"/.exec(first)![1]!;
@@ -486,7 +486,7 @@ describe("search", () => {
     );
     expectClean(h);
   });
-  it("Q22 Q23 the forum's depth error ends the results with the search-depth line, not an error", async () => {
+  it("the forum's depth error ends the results with the search-depth line, not an error", async () => {
     const h = H();
     h.forum.inject({
       endpoint: "search", when: (b) => b.includes('"page":1'), status: 400,
@@ -501,7 +501,7 @@ describe("search", () => {
       hits: [{ objectID: "56yXXrcxRjrQs6z9R", _id: "56yXXrcxRjrQs6z9R", name: "Interpretability (ML & AI)", description: "Superposition lets a model store more features.",
         _snippetResult: { description: { value: "**Superposition** lets a model store more features." } } }],
       nbHits: 1,
-    }, "§5.3, §10.2")];
+    }, "search")];
     const { h, out } = await call({ kind: "tag", query: "superposition" }, H(extra));
     expect(h.forum.requests.map((r) => r.endpoint)).toEqual(["search", "graphql"]);
     expect(JSON.parse(h.forum.requests[1]!.body).query).toContain('t1: tag(selector: {_id: "56yXXrcxRjrQs6z9R"}) { result { ...TAG_REF postCount parentTag { ...TAG_REF } } }');
@@ -511,7 +511,7 @@ describe("search", () => {
     expect(out.text.endsWith("End of results.")).toBe(true);
     expectClean(h);
   });
-  it("#135 an admin-only page is left out of tag hits, as the site's search index leaves it out", async () => {
+  it("an admin-only page is left out of tag hits, as the site's search index leaves it out", async () => {
     // The Tags index filters adminOnly: false (ElasticConfig); a hit hydrated as admin-only is dropped like a hidden one.
     const extra = [searchEntry({ index: "tags", query: "superposition", page: 0, hitsPerPage: 10, facetFilters: [] }, {
       hits: [
@@ -519,7 +519,7 @@ describe("search", () => {
         { objectID: "56yXXrcxRjrQs6z9R", _id: "56yXXrcxRjrQs6z9R", name: "Interpretability (ML & AI)", description: "Superposition lets a model store more features." },
       ],
       nbHits: 2,
-    }, "§5.3, §10.2, #135")];
+    }, "search")];
     const { h, out } = await call({ kind: "tag", query: "superposition" }, H(extra));
     expect(out.text).toContain('"Interpretability (ML & AI)" · tag_slug interpretability-ml-and-ai · tag_id 56yXXrcxRjrQs6z9R');
     for (const s of ["adminOnlyTag00001", "Admin Only Tag", "admin-only"]) expect(out.text).not.toContain(s);
@@ -531,9 +531,9 @@ describe("search", () => {
         hits: [{ objectID: "SeqLightB00000001", _id: "SeqLightB00000001", title: "Alignment Basics", plaintextDescription: "The alignment basics, in order.",
           _snippetResult: { plaintextDescription: { value: "The **alignment** **basics**, in order." } } }],
         nbHits: 1,
-      }, "§5.3, §11.1"),
+      }, "search"),
       gqlEntry({ root: "sequences", view: "default", terms: { sequenceIds: ["SeqLightB00000001"] }, limit: 1 },
-        { results: [rawSeqCard({ _id: "SeqLightB00000001", title: "Alignment Basics", af: true, postsCount: 7 })] }, "§11.1"),
+        { results: [rawSeqCard({ _id: "SeqLightB00000001", title: "Alignment Basics", af: true, postsCount: 7 })] }, "search"),
     ];
     const { h, out } = await call({ kind: "sequence", query: "alignment basics" }, H(extra));
     expect(JSON.parse(h.forum.requests[1]!.body).query).toContain('s: sequences(selector: {default: {sequenceIds: ["SeqLightB00000001"]}}, limit: 1) { results { ...SEQ_CARD } }');
@@ -542,15 +542,15 @@ describe("search", () => {
     expect(out.text).toContain('  snippet: "The **alignment** **basics**, in order."');
     expectClean(h);
   });
-  it("¶3.5 af_only is re-checked on the hydrated record: a non-AF post among the hits and a non-member person are dropped", async () => {
+  it("af_only is re-checked on the hydrated record: a non-AF post among the hits and a non-member person are dropped", async () => {
     const posts = ["uMQ3cqWDPHhjtiesc", "lwOnlyPost0000001"];
     const people = ["afMemberUser00001", "quinnLowUser00001"];
     const user = (id: string, slug: string, groups: string[] | null) => ({ ...rawUserCard({ _id: id, slug, displayName: slug, karma: 40, groups, biography: { plaintextDescription: "I think about lethalities." } }), howOthersCanHelpMe: null, howICanHelpOthers: null });
     const extra = [
-      searchEntry({ index: "posts", query: "lethalities", page: 0, hitsPerPage: 10, facetFilters: [["af:true"]] }, { hits: posts.map((id) => ({ objectID: id, _id: id, body: "lethalities" })), nbHits: 2 }, "§5.4"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: posts }, limit: 2 }, { results: [rawPostCard(), rawPostCard({ _id: "lwOnlyPost0000001", title: "PLANTED-LW-ONLY", slug: "lw-only", af: false })] }, "§6.1"),
-      searchEntry({ index: "users", query: "lethalities", page: 0, hitsPerPage: 10, facetFilters: [["af:true"]] }, { hits: people.map((id) => ({ objectID: id, _id: id })), nbHits: 2 }, "§5.4"),
-      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: people }, limit: 2 }, { results: [user(people[0]!, "af-member", ["alignmentForum"]), user(people[1]!, "quinn-low", null)] }, "§9.1"),
+      searchEntry({ index: "posts", query: "lethalities", page: 0, hitsPerPage: 10, facetFilters: [["af:true"]] }, { hits: posts.map((id) => ({ objectID: id, _id: id, body: "lethalities" })), nbHits: 2 }, "search"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: posts }, limit: 2 }, { results: [rawPostCard(), rawPostCard({ _id: "lwOnlyPost0000001", title: "PLANTED-LW-ONLY", slug: "lw-only", af: false })] }, "search"),
+      searchEntry({ index: "users", query: "lethalities", page: 0, hitsPerPage: 10, facetFilters: [["af:true"]] }, { hits: people.map((id) => ({ objectID: id, _id: id })), nbHits: 2 }, "search"),
+      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: people }, limit: 2 }, { results: [user(people[0]!, "af-member", ["alignmentForum"]), user(people[1]!, "quinn-low", null)] }, "search"),
     ];
     const h = H(extra);
     const p = (await h.call("search", { query: "lethalities", af_only: true })).text;
@@ -562,14 +562,14 @@ describe("search", () => {
     expect(u).not.toContain("quinnLowUser00001");
     expectClean(h);
   });
-  it("¶2.2 step 5 a search answered after the 40 s mark leaves no time for the mandatory hydrate: the timeout error", async () => {
+  it("a search answered after the 40 s mark leaves no time for the mandatory hydrate: the timeout error", async () => {
     const h = H(); h.forum.inject({ endpoint: "search", delayMs: 41_000, times: 1 });
     const out = await h.call("search", { phrases: ["inner alignment"] });
     expect(out.isError).toBe(true);
     expect(out.text).toBe("Error (timeout): search ran out of time before its next forum request could go out (no new request starts after 40 s of a call): earlier answers were slow, or it waited behind other calls (the server sends one request at a time, at least 3 s apart). Try again, make fewer calls at once, or narrow the request.");
     expect(h.forum.requests).toHaveLength(1);
   });
-  it("Q128 the author and tag facets go out lint-clean", async () => {
+  it("the author and tag facets go out lint-clean", async () => {
     for (const args of [{ user: "eliezer_yudkowsky", sort: "new" }, { kind: "comment", query: "orthogonality", tag: "ai" }]) expectClean((await call(args)).h);
   });
 });

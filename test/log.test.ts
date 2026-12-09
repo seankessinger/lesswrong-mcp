@@ -6,7 +6,7 @@ function capture(debug: boolean) {
   return { lines, log: createLog({ write: (l) => lines.push(l), debug }) };
 }
 
-describe("log (¶7 logging)", () => {
+describe("log (logging)", () => {
   it("one line per request: label, status, ms, bytes, hit or miss", () => {
     const { lines, log } = capture(false);
     log.request({ label: "get_post_main", status: 200, ms: 812, bytes: 48213, cached: false });
@@ -17,7 +17,7 @@ describe("log (¶7 logging)", () => {
     ]);
   });
 
-  it("P14 debug lines carry a message and counts only, and only with LESSWRONG_MCP_DEBUG", () => {
+  it("debug lines carry a message and counts only, and only with LESSWRONG_MCP_DEBUG", () => {
     const off = capture(false);
     off.log.debug("dropped rows", { visibility: 3 });
     expect(off.lines).toEqual([]);

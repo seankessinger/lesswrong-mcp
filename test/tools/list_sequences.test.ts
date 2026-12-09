@@ -22,7 +22,7 @@ const SET = [
 const ids = (rows: readonly { _id: string }[]) => rows.map((r) => r._id.slice(8, 9)).join("");
 const hydrate = (keys: string) => gqlEntry({ root: "sequences", view: "default", terms: { sequenceIds: [...keys].map((k) => `SeqLight${k}00000001`) } },
   { results: [...keys].sort((a, b) => SET.find((s) => s._id[8] === b)!.createdAt.localeCompare(SET.find((s) => s._id[8] === a)!.createdAt))
-    .map((k) => rawSeqCard({ _id: `SeqLight${k}00000001`, title: `Sequence ${k}`, postsCount: 7, user: ownerOf(k) })) }, "§11.1");
+    .map((k) => rawSeqCard({ _id: `SeqLight${k}00000001`, title: `Sequence ${k}`, postsCount: 7, user: ownerOf(k) })) }, "list_sequences");
 /** The owner a light row names, as its card names them. */
 function ownerOf(k: string) {
   return SET.find((s) => s._id[8] === k)!.userId === OTHER
@@ -43,7 +43,7 @@ describe("list_sequences templates and ordering", () => {
     }
   });
 
-  it("P4 site_order for all public sequences is newest first; hidden ones never appear", () => {
+  it("site_order for all public sequences is newest first; hidden ones never appear", () => {
     expect(ids(orderSequences(SET, { curated: false, af: false }, "site_order"))).toBe("CABDE");
   });
 
@@ -51,7 +51,7 @@ describe("list_sequences templates and ordering", () => {
     expect(ids(orderSequences(SET, { userId: EY, curated: false, af: false }, "site_order"))).toBe("BEA");
   });
 
-  it("Q70 curated means curatedOrder set; rank higher first, ties newer first; with a person, their profile order", () => {
+  it("curated means curatedOrder set; rank higher first, ties newer first; with a person, their profile order", () => {
     expect(ids(orderSequences(SET, { curated: true, af: false }, "site_order"))).toBe("CAE");
     expect(ids(orderSequences(SET, { userId: EY, curated: true, af: false }, "site_order"))).toBe("EA");
   });
@@ -85,7 +85,7 @@ describe("list_sequences templates and ordering", () => {
 });
 
 describe("list_sequences: the light set", () => {
-  it("Q70 a short raw page is not the end; the set is then cached", async () => {
+  it("a short raw page is not the end; the set is then cached", async () => {
     const h = createHarness({
       families: ["sequences"], extra: [sequenceSetEntry(seqLightRows("SeqShortA", 990), 0, 1764), sequenceSetEntry(seqLightRows("SeqShortB", 600), 1000, 600)],
     });
@@ -129,7 +129,7 @@ describe("list_sequences: the light set", () => {
 });
 
 describe("list_sequences: the tool", () => {
-  it("P4 P10 all public sequences: the set plus one hydrate, ~N posts, the cover-image note; hidden ones and the raw total never shown", async () => {
+  it("all public sequences: the set plus one hydrate, ~N posts, the cover-image note; hidden ones and the raw total never shown", async () => {
     const h = createHarness({ families: ["sequences", "users"], extra: [sequenceSetEntry(SET, 0, 764), hydrate("CABDE")] });
     const out = await h.call("list_sequences", {});
     expect(h.forum.requests).toHaveLength(2);
@@ -144,7 +144,7 @@ describe("list_sequences: the tool", () => {
     expectClean(h);
   });
 
-  it("R10 a person's sequences: resolve, set, hydrate; printed in the local order, not the hydrate's", async () => {
+  it("a person's sequences: resolve, set, hydrate; printed in the local order, not the hydrate's", async () => {
     const h = createHarness({ families: ["sequences", "users"], extra: [sequenceSetEntry(SET, 0, 6), hydrate("BEA")] });
     const out = await h.call("list_sequences", { user: "eliezer_yudkowsky" });
     expect(h.forum.requests).toHaveLength(3);
@@ -156,7 +156,7 @@ describe("list_sequences: the tool", () => {
     expect(out.text).not.toContain("SeqLightD00000001");
   });
 
-  it("¶3.5 af_only keeps the AF sequences in order and says how many it removed", async () => {
+  it("af_only keeps the AF sequences in order and says how many it removed", async () => {
     const h = createHarness({ families: ["sequences", "users"], extra: [sequenceSetEntry(SET, 0, 6), hydrate("BE")] });
     const out = await h.call("list_sequences", { af_only: true });
     expect(out.text).toContain("af_only removed 3 sequences not on the Alignment Forum");
@@ -164,7 +164,7 @@ describe("list_sequences: the tool", () => {
     expect(out.text).not.toContain("SeqLightA00000001");
   });
 
-  it("¶2.2 step 5 a slow first raw page leaves no time for the rest of the set: the timeout error, and nothing is cached", async () => {
+  it("a slow first raw page leaves no time for the rest of the set: the timeout error, and nothing is cached", async () => {
     const h = createHarness({ families: ["sequences"], extra: [sequenceSetEntry(seqLightRows("SeqSlowA", 1000), 0, 1764)] });
     h.forum.inject({ endpoint: "graphql", delayMs: 41_000, times: 1 });
     expect((await h.call("list_sequences", {})).text).toBe(
@@ -218,7 +218,7 @@ describe("list_sequences: pages and continuations", () => {
     // The hydrate a continuation sends depends on where the budget cut the page before it: one entry for each possible start.
     const hydrates = all.map((_, from) => gqlEntry(
       { root: "sequences", view: "default", terms: { sequenceIds: all.slice(from) } },
-      { results: all.slice(from).map((id) => rawSeqCard({ _id: id, title: id, contents: { plaintextDescription: description } })) }, "§11.1",
+      { results: all.slice(from).map((id) => rawSeqCard({ _id: id, title: id, contents: { plaintextDescription: description } })) }, "list_sequences",
     ));
     const h = createHarness({ families: ["sequences"], extra: [sequenceSetEntry(rows, 0, 40), ...hydrates] });
     const pages = [await h.call("list_sequences", { limit: 40, max_tokens: 2000 })];
@@ -231,11 +231,11 @@ describe("list_sequences: pages and continuations", () => {
     expect(h.forum.requests).toHaveLength(1 + pages.length);
   });
 
-  it("P4 a card the forum hides, or does not return, is skipped; the cursor still continues after the page", async () => {
+  it("a card the forum hides, or does not return, is skipped; the cursor still continues after the page", async () => {
     const card = (k: string, o: object = {}) => rawSeqCard({ _id: `SeqLight${k}00000001`, title: `Sequence ${k}`, ...o });
     const dropped = gqlEntry(
       { root: "sequences", view: "default", terms: { sequenceIds: ["C", "A", "B"].map((k) => `SeqLight${k}00000001`) } },
-      { results: [card("C", { hidden: true }), card("A")] }, "§11.1",
+      { results: [card("C", { hidden: true }), card("A")] }, "list_sequences",
     );
     const h = createHarness({ families: ["sequences", "users"], extra: [sequenceSetEntry(SET, 0, 6), dropped] });
     const out = await h.call("list_sequences", { limit: 3 });
@@ -246,7 +246,7 @@ describe("list_sequences: pages and continuations", () => {
     expect(out.text).toContain("(next: items 4–5)");
   });
 
-  it("¶3.6 a changed parameter with the cursor is bad_input; the same call pasted back whole continues; another person is refused", async () => {
+  it("a changed parameter with the cursor is bad_input; the same call pasted back whole continues; another person is refused", async () => {
     const h = createHarness({ families: ["sequences", "users"], extra: [sequenceSetEntry(SET, 0, 6), hydrate("BE"), hydrate("A")] });
     const first = await h.call("list_sequences", { user: "eliezer_yudkowsky", limit: 2 });
     expect(first.text).toContain("(next: items 3–3)");
@@ -265,7 +265,7 @@ describe("list_sequences: pages and continuations", () => {
     expect(whole.text.trimEnd().endsWith("End of results.")).toBe(true);
   });
 
-  it("D1 a person's list continued with the cursor alone after the resolution cache lapsed: the person is resolved again by id, the next page follows, no drift note", async () => {
+  it("a person's list continued with the cursor alone after the resolution cache lapsed: the person is resolved again by id, the next page follows, no drift note", async () => {
     const h = createHarness({ families: ["sequences", "users"], extra: [sequenceSetEntry(SET, 0, 6), hydrate("BE"), hydrate("A")] });
     const first = await h.call("list_sequences", { user: "eliezer_yudkowsky", limit: 2 });
     expect(h.forum.requests).toHaveLength(3);
@@ -284,7 +284,7 @@ describe("list_sequences: pages and continuations", () => {
     expectClean(h);
   });
 
-  it("D1 after the cached set expired within the cursor's hour the set is read again, the page resumes after the last sequence shown, with the drift note", async () => {
+  it("after the cached set expired within the cursor's hour the set is read again, the page resumes after the last sequence shown, with the drift note", async () => {
     const h = createHarness({ families: ["sequences", "users"], extra: [sequenceSetEntry(SET, 0, 6), hydrate("CA"), hydrate("BD")] });
     const first = await h.call("list_sequences", { limit: 2 });
     expect(first.text).toContain("sequence_id SeqLightC00000001");

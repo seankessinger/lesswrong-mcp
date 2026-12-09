@@ -1,4 +1,4 @@
-// Offline smoke test of the bundle (¶9.4, ¶10): starts the packed build/bundle/server/index.mjs with Node over stdio, with
+// Offline smoke test of the bundle: starts the packed build/bundle/server/index.mjs with Node over stdio, with
 // LESSWRONG_MCP_FETCH_TRIPWIRE=1 so that no forum request is possible, and checks what the extension's host would see: the
 // instructions that carry the conventions every tool shares, the same 16 tool names as the manifest, each description ending
 // with the forum-text warning and at most 4,096 characters long, the wording of one `bad_input` reply, nothing but JSON-RPC on

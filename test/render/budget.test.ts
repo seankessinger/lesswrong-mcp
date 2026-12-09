@@ -4,7 +4,7 @@ import fc from "fast-check";
 import { Budget, UNITS_PER_TOKEN, estimateTokens, lineUnits, sliceText, tokenUnits } from "../../src/render/budget";
 import { para } from "../support/text";
 
-describe("estimateTokens (¶3.7)", () => {
+describe("estimateTokens", () => {
   it("counts runs of 12+ id or URL characters at chars/2", () => {
     expect(estimateTokens("uMQ3cqWDPHhjtiesc")).toBe(9); // 17 / 2
     expect(estimateTokens("https://www.lesswrong.com/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities")).toBe(40);
@@ -34,7 +34,7 @@ describe("estimateTokens (¶3.7)", () => {
   });
 });
 
-describe("Budget (¶3.7)", () => {
+describe("Budget", () => {
   it("fills pages to at most 95 % of max_tokens", () => {
     expect(new Budget(15000).limit).toBe(14250);
     expect(new Budget(2000).limit).toBe(1900);
@@ -64,7 +64,7 @@ describe("Budget (¶3.7)", () => {
   });
 });
 
-describe("sliceText: fitting rule 3 cut points (¶3.7)", () => {
+describe("sliceText: fitting rule 3 cut points", () => {
   it("cuts at the last blank line that fits", () => {
     const s = [para(100), para(100), para(100)].join("\n\n");
     expect(sliceText(s, 200)).toEqual({ text: para(100) + "\n\n" + para(100), next: 602, inCode: false, moreWords: 100 });
@@ -167,7 +167,7 @@ describe("sliceText: the whole rest, when it fits, comes back unchanged", () => 
   });
 });
 
-describe("sliceText: a call that resumes inside a code fence or a $$ block (¶3.7 rule 3, ¶9.2)", () => {
+describe("sliceText: a call that resumes inside a code fence or a $$ block (rule 3)", () => {
   const rows = (line: string) => (line + "\n").repeat(20) + "\n"; // 20 lines and a blank line, all inside the block
   const paras = Array.from({ length: 10 }, () => para(100)).join("\n\n"); // 10 paragraphs of 100 words
 
@@ -285,7 +285,7 @@ describe("sliceText: a call that resumes inside a code fence or a $$ block (¶3.
   });
 });
 
-describe("sliceText: slicing never inside a Markdown link (¶9.2), and an unmatched bracket bars nothing", () => {
+describe("sliceText: slicing never inside a Markdown link, and an unmatched bracket bars nothing", () => {
   it("a sentence end inside link text is not a cut point", () => {
     const s = "Intro [Dr. Smith's long essay](https://x.org/y) " + para(300);
     expect(sliceText(s, 20)).toEqual({ text: "Intro [Dr. Smith's long essay](https://x.org/y) ab ab", next: 54, inCode: false, moreWords: 298 });

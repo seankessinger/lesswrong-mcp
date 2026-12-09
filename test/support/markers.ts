@@ -1,4 +1,4 @@
-// The planted privacy markers of ¶9.3: `PLANTED-<rule>-<n>` values placed in hidden fields of the fixture families and of the
+// The planted privacy markers: `PLANTED-<rule>-<n>` values placed in hidden fields of the fixture families and of the
 // privacy calls' extra entries (test/privacy/noLeak.test.ts). No reply, continuation or log line may contain any of them.
 // `MARKERS` lists the 48 that the privacy calls must reach (the "every marker planted and reached" checks); `findMarkers`
 // sweeps for every `PLANTED…` value, so it also catches the ad-hoc plants of other tests (`PLANTED-OFFPAGE`,

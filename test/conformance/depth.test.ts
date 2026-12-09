@@ -1,4 +1,4 @@
-// ¶3.6: the C-DEPTH end line is the bare forum-limit sentence plus a hint that is true for the tool that prints it. For every
+// The C-DEPTH end line is the bare forum-limit sentence plus a hint that is true for the tool that prints it. For every
 // tool and source that can print the line, every parameter the hint names is in that tool's input schema and is accepted with
 // the tool's current arguments. The per-tool tests pin the printed footers; this file pins the hints' truth and that every
 // pager source is accounted for.
@@ -32,14 +32,14 @@ const SAMPLE: Record<string, unknown[]> = { date_from: ["2024-03-01"], date_to: 
 
 const listing = listTools(TOOLS);
 const schemaOf = (t: ToolName) => (listing.find((l) => l.name === t)!.inputSchema as { properties: Record<string, unknown> }).properties;
-/** The parameter names a hint speaks of: its words that are parameters of ¶3.2. */
+/** The parameter names a hint speaks of: its words that are tool parameters. */
 const named = (hint: string): string[] => [...new Set((hint.match(/[a-z_]+/g) ?? []).filter((w) => Object.hasOwn(VOCAB, w)))];
 
 const TOOLS_DIR = join(__dirname, "../../src/tools");
 const toolSources = () => readdirSync(TOOLS_DIR).filter((f) => f.endsWith(".ts")).map((f) => ({ name: f.replace(/\.ts$/, ""), text: readFileSync(join(TOOLS_DIR, f), "utf8") }));
 
-describe("the C-DEPTH end line's hint names only parameters the printing tool accepts (¶3.6)", () => {
-  it("every hint speaks of parameters of ¶3.2, and the samples cover them", () => {
+describe("the C-DEPTH end line's hint names only parameters the printing tool accepts", () => {
+  it("every hint speaks of tool parameters, and the samples cover them", () => {
     for (const hint of Object.values(DEPTH_HINT)) {
       const params = named(hint);
       expect(params.length, hint).toBeGreaterThan(0);

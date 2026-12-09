@@ -7,13 +7,13 @@ function onePost(id: string, postedAt: string, form: string, body: string, rows:
   const posted = Date.parse(postedAt);
   const row = (r: (typeof rows)[number]) => ({ _id: r.id, version: `1.${rows.indexOf(r)}.0`, editedAt: new Date(posted + r.ms).toISOString(), updateType: r.updateType === undefined ? "minor" as const : r.updateType });
   return createHarness({ families: [], extra: [
-    searchEntry({ index: "posts_oldest_first", query: `"${form}"` }, { hits: [{ objectID: id, _id: id, title: "A post", postedAt, body }], nbHits: 1 }, "§7.7"),
-    searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "§5.9"),
-    gqlEntry({ root: "posts", view: "default" }, { results: [rawPostCard({ _id: id, title: "A post", postedAt, af: false, tags: [] })] }, "§6.1"),
-    gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id, before: new Date(posted + 5001).toISOString() } }, { results: [row(rows[0]!)], totalCount: 1 }, "§7.3"),
+    searchEntry({ index: "posts_oldest_first", query: `"${form}"` }, { hits: [{ objectID: id, _id: id, title: "A post", postedAt, body }], nbHits: 1 }, "first_use.snapshot_readline"),
+    searchEntry({ index: "comments_oldest_first" }, { hits: [], nbHits: 0 }, "first_use.snapshot_readline"),
+    gqlEntry({ root: "posts", view: "default" }, { results: [rawPostCard({ _id: id, title: "A post", postedAt, af: false, tags: [] })] }, "first_use.snapshot_readline"),
+    gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id, before: new Date(posted + 5001).toISOString() } }, { results: [row(rows[0]!)], totalCount: 1 }, "first_use.snapshot_readline"),
     gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: id, after: new Date(posted + 5000).toISOString() } },
-      { results: rows.slice(1).reverse().map((r) => rawRevRow({ ...row(r), documentId: id, collectionName: "Posts" })), totalCount: rows.length - 1 }, "§7.3"),
-    ...rows.map((r) => gqlEntry({ root: "revision", id: r.id }, { result: { ...row(r), documentId: id, fieldName: "contents", wordCount: 3, markdown: r.text } }, "§7.4")),
+      { results: rows.slice(1).reverse().map((r) => rawRevRow({ ...row(r), documentId: id, collectionName: "Posts" })), totalCount: rows.length - 1 }, "first_use.snapshot_readline"),
+    ...rows.map((r) => gqlEntry({ root: "revision", id: r.id }, { result: { ...row(r), documentId: id, fieldName: "contents", wordCount: 3, markdown: r.text } }, "first_use.snapshot_readline")),
   ] });
 }
 

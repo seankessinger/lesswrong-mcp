@@ -8,10 +8,10 @@ import { A_COMMENTER, OTHER_USER, gqlEntry, rawPostCard, rawCommentList, rawSeqC
 import { loadFamilies } from "../support/fixtures";
 
 // the same helpers as test/tools/get_feed.test.ts: test/support/feeds.ts
-const spot = (o: Record<string, unknown>) => gqlEntry({ root: "currentSpotlight" }, { documentType: "Post", customTitle: "Best of LessWrong 2024", customSubtitle: null, lastPromotedAt: "2026-10-21T18:00:00.000Z", post: null, sequence: null, tag: null, ...o }, "§14.3");
+const spot = (o: Record<string, unknown>) => gqlEntry({ root: "currentSpotlight" }, { documentType: "Post", customTitle: "Best of LessWrong 2024", customSubtitle: null, lastPromotedAt: "2026-10-21T18:00:00.000Z", post: null, sequence: null, tag: null, ...o }, "get_feed.lists");
 
 describe("get_feed: the list feeds and the spotlight", () => {
-  it("Q65 Q50.43 popular_comments: one request of 100, cached 2 minutes, C-STALE-CACHE (5 + 2), comments in list form, one on a hidden post left out", async () => {
+  it("popular_comments: one request of 100, cached 2 minutes, C-STALE-CACHE (5 + 2), comments in list form, one on a hidden post left out", async () => {
     const h = h0();
     const out = await feed(h, { feed: "popular_comments" });
     expect(out).toContain(staleCacheCaveat(5));
@@ -31,12 +31,12 @@ describe("get_feed: the list feeds and the spotlight", () => {
 
   it("af_only that keeps none of a whole-list feed's rows uses the filter's wording, not the empty-window one", async () => {
     const dl = Array.from({ length: 3 }, (_, i) => rawPostCard({ _id: `dlgNoAf${String(i).padStart(10, "0")}`, collabEditorDialogue: true, af: false }));
-    const out = await feed(h0([gqlEntry({ root: "RecentlyActiveDialogues" }, { results: dl }, "§14.3")]), { feed: "dialogues", af_only: true });
+    const out = await feed(h0([gqlEntry({ root: "RecentlyActiveDialogues" }, { results: dl }, "get_feed.lists")]), { feed: "dialogues", af_only: true });
     expect(out).toContain("No items match: af_only.");
     expect(out).not.toContain("nothing in its window");
     // A full list (the most the server reads) with no AF row: the filter's line comes before the end line.
     const full = Array.from({ length: 100 }, (_, i) => rawPostCard({ _id: `dlgFullNoAf${String(i).padStart(6, "0")}`, collabEditorDialogue: true, af: false }));
-    const outFull = await feed(h0([gqlEntry({ root: "RecentlyActiveDialogues" }, { results: full }, "§14.3")]), { feed: "dialogues", af_only: true });
+    const outFull = await feed(h0([gqlEntry({ root: "RecentlyActiveDialogues" }, { results: full }, "get_feed.lists")]), { feed: "dialogues", af_only: true });
     expect(outFull).toContain("No items match: af_only.");
     expect(outFull.split("\n").at(-1)).toBe("End of reachable results: the forum returned the most this server requests (100); more may exist.");
     // best_of: a date range that holds no winner is the window's wording, with af_only or without.
@@ -45,24 +45,24 @@ describe("get_feed: the list feeds and the spotlight", () => {
     expect(late).not.toContain("No items match: af_only.");
   });
 
-  it("Q129 Q65 a list feed that returned exactly its internal limit ends 'more may exist'; an empty one uses the feed-window template", async () => {
+  it("a list feed that returned exactly its internal limit ends 'more may exist'; an empty one uses the feed-window template", async () => {
     const rows = Array.from({ length: 100 }, (_, i) => rawCommentList({ _id: `popSynth${String(i).padStart(9, "0")}`, af: false, baseScore: 200 - i, postedAt: "2026-10-21T00:00:00.000Z" }));
-    const h = h0([gqlEntry({ root: "PopularComments" }, { results: rows }, "§14.3")]);
+    const h = h0([gqlEntry({ root: "PopularComments" }, { results: rows }, "get_feed.lists")]);
     const p1 = await feed(h, { feed: "popular_comments", limit: 50 });
     const p2 = await feed(h, { cursor: printedCursor(p1)! });
     expect(p2.split("\n").at(-1)).toBe("End of reachable results: the forum returned the most this server requests (100); more may exist.");
     const dl = Array.from({ length: 100 }, (_, i) => rawPostCard({ _id: `dlgSynth${String(i).padStart(9, "0")}`, collabEditorDialogue: true }));
-    const d = h0([gqlEntry({ root: "RecentlyActiveDialogues" }, { results: dl }, "§14.3")]);
+    const d = h0([gqlEntry({ root: "RecentlyActiveDialogues" }, { results: dl }, "get_feed.lists")]);
     const d1 = await feed(d, { feed: "dialogues", limit: 50 });
     expect((await feed(d, { cursor: printedCursor(d1)! })).split("\n").at(-1)).toBe("End of reachable results: the forum returned the most this server requests (100); more may exist.");
-    const e = await feed(h0([gqlEntry({ root: "PopularComments" }, { results: [] }, "§14.3")]), { feed: "popular_comments" });
+    const e = await feed(h0([gqlEntry({ root: "PopularComments" }, { results: [] }, "get_feed.lists")]), { feed: "popular_comments" });
     expect(e).toContain("popular_comments: nothing in its window (comments of 15+ karma on frontpage posts in the last 7 days).");
-    // #200: the dialogues feed has no date window; its window is the 100 newest the server reads.
-    const none = await feed(h0([gqlEntry({ root: "RecentlyActiveDialogues" }, { results: [] }, "§14.3")]), { feed: "dialogues" });
+    // The dialogues feed has no date window; its window is the 100 newest the server reads.
+    const none = await feed(h0([gqlEntry({ root: "RecentlyActiveDialogues" }, { results: [] }, "get_feed.lists")]), { feed: "dialogues" });
     expect(none).toContain("dialogues: nothing in its window (the 100 newest dialogues).");
   });
 
-  it("Q64 D11 L5 this_week: af false, limit 300; hidden and event posts dropped; the forum's order", async () => {
+  it("this_week: af false, limit 300; hidden and event posts dropped; the forum's order", async () => {
     const h = h0();
     const out = await feed(h, { feed: "this_week" });
     expect(ids(out)).toEqual(["SwYBLQvo8MddDcCwz", "R5g8YT25G9DXJJ48n"]);
@@ -71,7 +71,7 @@ describe("get_feed: the list feeds and the spotlight", () => {
     expect(out.endsWith("End of results.")).toBe(true);
   });
 
-  it("Q64 Q50.43 dialogues: hidden posts dropped; C-STALE-CACHE (10 + 2)", async () => {
+  it("dialogues: hidden posts dropped; C-STALE-CACHE (10 + 2)", async () => {
     const out = await feed(h0(), { feed: "dialogues" });
     expect(ids(out)).toEqual(["dialoguePost00001"]);
     expect(out).toContain(staleCacheCaveat(10));
@@ -79,7 +79,7 @@ describe("get_feed: the list feeds and the spotlight", () => {
     expect(out).not.toContain("PLANTED");
   });
 
-  it("Q114 Q50.41 P14 best_of: sorted locally by year and rank, new and old, date filters on the posting date; only public winners", async () => {
+  it("best_of: sorted locally by year and rank, new and old, date filters on the posting date; only public winners", async () => {
     const h = h0();
     const neu = await feed(h, { feed: "best_of" });
     expect(ids(neu)).toEqual(["uMQ3cqWDPHhjtiesc", "bestOf2022Post002", "bestOf2019Post001", "bestOf2018Post001"]);
@@ -91,11 +91,11 @@ describe("get_feed: the list feeds and the spotlight", () => {
     expect(h.forum.requests).toHaveLength(1);
     h.clock.advance(3_599_000); await feed(h, { feed: "best_of" });
     expect(h.forum.requests).toHaveLength(1);
-    expect(await feed(h0([gqlEntry({ root: "reviewWinners", view: "default" }, { results: [] }, "§14.6")]), { feed: "best_of", date_from: "2025", date_to: "2025" }))
+    expect(await feed(h0([gqlEntry({ root: "reviewWinners", view: "default" }, { results: [] }, "get_feed.lists")]), { feed: "best_of", date_from: "2025", date_to: "2025" }))
       .toContain("best_of: nothing in its window (Annual Review winners from 2018 on, posted 2025-01-01 to 2025-12-31 UTC).");
   });
 
-  it("P1 P2 P3 P4 Q50.43 spotlight: the item with its custom title; masked, flagged and non-AF cases", async () => {
+  it("spotlight: the item with its custom title; masked, flagged and non-AF cases", async () => {
     const out = await feed(h0(), { feed: "spotlight" });
     expect(out).toContain('Spotlight "Best of LessWrong 2024" · "A spotlight subtitle" · promoted 2026-10-21');
     expect(out).toContain("post_id uMQ3cqWDPHhjtiesc");
@@ -106,7 +106,7 @@ describe("get_feed: the list feeds and the spotlight", () => {
     expect(await feed(h0([spot({ post: rawPostCard({ _id: "unlistedPost00001", title: "An Unlisted Post", slug: "unlisted-post", unlisted: true }) })]), { feed: "spotlight" })).toContain("reachable by link only");
     expect(await feed(h0([spot({ documentType: "Sequence", sequence: rawSeqCard({ _id: "hiddenSeq00000001", title: "A Hidden Sequence", hidden: true, user: OTHER_USER }) })]), { feed: "spotlight" })).toContain("not in the site's sequence lists");
     expect(await feed(h0([spot({ post: rawPostCard({ _id: "R5g8YT25G9DXJJ48n", af: false }) })]), { feed: "spotlight", af_only: true })).toContain("The current spotlight is not on the Alignment Forum.");
-    expect(await feed(h0([gqlEntry({ root: "currentSpotlight" }, null, "§14.3")]), { feed: "spotlight" })).toContain("spotlight: nothing in its window (the home page's current featured item).");
+    expect(await feed(h0([gqlEntry({ root: "currentSpotlight" }, null, "get_feed.lists")]), { feed: "spotlight" })).toContain("spotlight: nothing in its window (the home page's current featured item).");
   });
 
   it("spotlight: a promotion date with a year outside what the forum's dates can hold prints as date unknown", async () => {
@@ -115,7 +115,7 @@ describe("get_feed: the list feeds and the spotlight", () => {
     expect(out).not.toContain("+020240");
   });
 
-  it("¶7 every feed stays within 2 requests", async () => {
+  it("every feed stays within 2 requests", async () => {
     for (const f of ["frontpage", "recent_discussion", "popular_comments", "quick_takes", "this_week", "wiki_activity", "dialogues", "best_of", "spotlight"]) {
       const h = h0(); const out = await feed(h, { feed: f });
       // No feed is left unimplemented: each answers a page, never an error.
@@ -125,7 +125,7 @@ describe("get_feed: the list feeds and the spotlight", () => {
     }
   });
 
-  it("¶3.5 af_only keeps the AF items of this_week, dialogues and best_of, in the forum's order", async () => {
+  it("af_only keeps the AF items of this_week, dialogues and best_of, in the forum's order", async () => {
     expect(ids(await feed(h0(), { feed: "this_week", af_only: true }))).toEqual(["SwYBLQvo8MddDcCwz"]);
     expect(ids(await feed(h0(), { feed: "dialogues", af_only: true }))).toEqual(["dialoguePost00001"]);
     const best = await feed(h0(), { feed: "best_of", af_only: true });
@@ -135,7 +135,7 @@ describe("get_feed: the list feeds and the spotlight", () => {
     expect(best).not.toContain("continue with the cursor");
   });
 
-  it("¶3.6 best_of pages keep the dates and the order of the first call; an open range names its side in the empty window", async () => {
+  it("best_of pages keep the dates and the order of the first call; an open range names its side in the empty window", async () => {
     const h = h0();
     const p1 = await feed(h, { feed: "best_of", date_from: "2019", limit: 2 });
     expect(ids(p1)).toEqual(["uMQ3cqWDPHhjtiesc", "bestOf2022Post002"]);
@@ -154,7 +154,7 @@ describe("get_feed: the list feeds and the spotlight", () => {
     expect(await feed(h, { feed: "best_of", date_to: "2017" })).toContain("(Annual Review winners from 2018 on, posted up to 2017-12-31 UTC).");
   });
 
-  it("P10 popular_comments after its cache expired within the cursor's hour: read again, resumed after the last comment shown, a hidden addition changes nothing", async () => {
+  it("popular_comments after its cache expired within the cursor's hour: read again, resumed after the last comment shown, a hidden addition changes nothing", async () => {
     const h = h0();
     const base = (loadFamilies("feeds").find((e) => "root" in e.match && e.match.root === "PopularComments")!.result as { results: unknown[] }).results;
     const first = await feed(h, { feed: "popular_comments", limit: 1 });
@@ -181,7 +181,7 @@ describe("get_feed: the list feeds and the spotlight", () => {
       _id: `popLong${String(i).padStart(10, "0")}`, af: false, baseScore: 200 - i, postedAt: "2026-10-21T00:00:00.000Z",
       contents: { markdown: Array.from({ length: 300 }, (_, w) => `w${i}x${w}`).join(" "), wordCount: 300 },
     }));
-    const h = h0([gqlEntry({ root: "PopularComments" }, { results: rows }, "§14.3")]);
+    const h = h0([gqlEntry({ root: "PopularComments" }, { results: rows }, "get_feed.lists")]);
     let out = await feed(h, { feed: "popular_comments", max_tokens: 2000 });
     const pages = [out];
     for (let n = 0; n < 20 && printedCursor(out) !== undefined; n++) {
@@ -196,7 +196,7 @@ describe("get_feed: the list feeds and the spotlight", () => {
     expectClean(h);
   });
 
-  it("P2 P3 P14 the rows dropped are only counted in the log, never named", async () => {
+  it("the rows dropped are only counted in the log, never named", async () => {
     const h = h0();
     await feed(h, { feed: "this_week" });
     await feed(h, { feed: "dialogues" });
@@ -207,7 +207,7 @@ describe("get_feed: the list feeds and the spotlight", () => {
     expect(h.logLines.join("\n")).not.toMatch(/PLANTED|rejectedPost|unlistedPost|eventPost|Berkeley/);
   });
 
-  it("P1 P2 P12 spotlight: a wiki page keeps af_only and says so; a missing title is left out; a hidden or unknown document is masked", async () => {
+  it("spotlight: a wiki page keeps af_only and says so; a missing title is left out; a hidden or unknown document is masked", async () => {
     const tag = rawTagCard({ _id: "innerAlignTag0001", name: "Inner Alignment", slug: "inner-alignment" });
     const wiki = await feed(h0([spot({ documentType: "Tag", customTitle: null, tag })]), { feed: "spotlight", af_only: true });
     expect(wiki).toContain("Request: feed spotlight · af_only true · af_only does not apply to wiki pages · ");
@@ -231,13 +231,13 @@ describe("get_feed: the list feeds and the spotlight", () => {
     }
   });
 
-  it("#135 a spotlight on an admin-only page shows it, flagged: the spotlight loads its page with the access check only", async () => {
+  it("a spotlight on an admin-only page shows it, flagged: the spotlight loads its page with the access check only", async () => {
     const tag = rawTagCard({ _id: "adminOnlyTag00001", name: "Admin Only Tag", slug: "admin-only-tag", adminOnly: true });
     const out = await feed(h0([spot({ documentType: "Tag", tag })]), { feed: "spotlight" });
     expect(out).toContain('"Admin Only Tag" · tag_slug admin-only-tag · tag_id adminOnlyTag00001 · page type: tag · admin-only (left off posts and out of search)');
   });
 
-  it("¶3.6 ¶3.7 rule 3 a spotlight record larger than the page is sliced: the cursor is a slice cursor and nothing is lost or repeated across the cuts", async () => {
+  it("rule 3 a spotlight record larger than the page is sliced: the cursor is a slice cursor and nothing is lost or repeated across the cuts", async () => {
     const coauthors = Array.from({ length: 300 }, (_, i) => rawUserRef({ _id: `coauthor${String(i).padStart(9, "0")}`, slug: `co-author-${i}`, displayName: `Coauthor${i}` }));
     const h = h0([spot({ post: rawPostCard({ coauthors }) })]);
     let out = await feed(h, { feed: "spotlight", max_tokens: 2000 });
@@ -259,7 +259,7 @@ describe("get_feed: the list feeds and the spotlight", () => {
     expect(h.forum.requests).toHaveLength(1);
   });
 
-  it("¶3.6 a sliced spotlight that changed before the next page starts again at the beginning of the new item and says so; an unchanged one carries on", async () => {
+  it("a sliced spotlight that changed before the next page starts again at the beginning of the new item and says so; an unchanged one carries on", async () => {
     const people = (prefix: string) => Array.from({ length: 300 }, (_, i) => rawUserRef({ _id: `${prefix.toLowerCase()}${String(i).padStart(9, "0")}`, slug: `${prefix.toLowerCase()}-${i}`, displayName: `${prefix}${i}` }));
     const h = h0([spot({ post: rawPostCard({ coauthors: people("Coauthor") }) })]);
     const first = await feed(h, { feed: "spotlight", max_tokens: 2000 });

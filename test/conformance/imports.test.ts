@@ -10,7 +10,7 @@ function srcFiles(): Map<string, string> {
   return files;
 }
 
-describe("¶2.1 import graph", () => {
+describe("import graph", () => {
   it("assigns every module its layer", () => {
     expect(layerOf("src/index.ts")).toBe(1);
     expect(layerOf("src/server.ts")).toBe(1);
@@ -65,7 +65,7 @@ describe("¶2.1 import graph", () => {
         "src/text/x.ts: imports unknown package lodash",
         "src/text/x.ts: upward import of src/ids/resolve.ts (layer 5 → 3)",
         "src/services.ts: uses globalThis.fetch outside src/index.ts",
-        "src/misc/odd.ts: not in any layer of ¶2.1",
+        "src/misc/odd.ts: not in any layer",
         "src/server.ts: unresolved import ./nope",
       ].sort(),
     );
@@ -91,7 +91,7 @@ describe("¶2.1 import graph", () => {
     ]);
   });
 
-  it("¶7 S1 denies the network, process and thread builtins in every src/ file; the other node: builtins stay allowed", () => {
+  it("denies the network, process and thread builtins in every src/ file; the other node: builtins stay allowed", () => {
     const files = new Map<string, string>([
       ["src/forum/http.ts", 'import { request } from "node:https";\nimport { createHash } from "node:crypto";\n'],
       ["src/tools/find.ts", 'import { execFile } from "node:child_process";\nimport { Worker } from "node:worker_threads";\n'],

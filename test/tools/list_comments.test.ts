@@ -14,7 +14,7 @@ const FAMILIES = ["users", "posts", "comments", "lists", "joins"] as const;
 const HIDDEN_KARMA = "Comments on posts that hide karma are not in karma-ordered or karma-filtered lists.";
 
 describe("list_comments templates", () => {
-  it("Q73 allRecentComments carries every term as a literal, never a view term or a limit inside the view", () => {
+  it("allRecentComments carries every term as a literal, never a view term or a limit inside the view", () => {
     const o = allRecentCommentsOp("n", { userId: EY, sortBy: "new", ...MARCH, minimumKarma: 5 }, { limit: 40 }, "list");
     expect(o.text).toBe('n: comments(selector: {allRecentComments: {userId: "nmk3nLpQE89dMRzzN", sortBy: "new", after: "2024-03-01T00:00:00.000Z", before: "2024-04-01T00:00:00.000Z", minimumKarma: 5}}, limit: 40) { results { ...COMMENT_LIST } }');
     expect(o.template).toBe("list_comments_allRecent");
@@ -32,7 +32,7 @@ describe("list_comments templates", () => {
       .toBe('af: comments(selector: {allRecentComments: {sortBy: "new"}}, limit: 500) { results { ...COMMENT_LIGHT } }');
   });
 
-  it("Q74 quick takes use topShortform with no sortBy; enableTotal only with a userId", () => {
+  it("quick takes use topShortform with no sortBy; enableTotal only with a userId", () => {
     const q = topShortformOp("q", { userId: EY, ...MARCH }, { limit: 2000, enableTotal: true });
     expect(q.text).toBe('q: comments(selector: {topShortform: {userId: "nmk3nLpQE89dMRzzN", after: "2024-03-01T00:00:00.000Z", before: "2024-04-01T00:00:00.000Z"}}, limit: 2000, enableTotal: true) { results { ...COMMENT_LIGHT } totalCount }');
     expect(q.template).toBe("list_comments_quick_takes");
@@ -68,7 +68,7 @@ describe("list_comments: a person's comments (example 5's hand-off target)", () 
     return { h, out };
   }
 
-  it("Q73 one resolve and one allRecentComments page sorted new; never profileComments", async () => {
+  it("one resolve and one allRecentComments page sorted new; never profileComments", async () => {
     const { h, out } = await commenterPage();
     expect(out.isError).toBe(false);
     expect(h.forum.requests).toHaveLength(2);
@@ -81,7 +81,7 @@ describe("list_comments: a person's comments (example 5's hand-off target)", () 
     expectClean(h);
   });
 
-  it("P1 places by tagId first: post, wiki page, quick take; a comment on a hidden post or page is left out", async () => {
+  it("places by tagId first: post, wiki page, quick take; a comment on a hidden post or page is left out", async () => {
     const { out } = await commenterPage();
     expect(out.text).toContain('on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)');
     expect(out.text).toContain('on wiki page "AI" (tag_slug ai)');
@@ -93,7 +93,7 @@ describe("list_comments: a person's comments (example 5's hand-off target)", () 
     expect(out.text).not.toContain("HiddenDraftPost01");
   });
 
-  it("P5 P6 parent forms: named, deleted placeholder, anonymous, and hidden parents without an id", async () => {
+  it("parent forms: named, deleted placeholder, anonymous, and hidden parents without an id", async () => {
     const { out } = await commenterPage();
     expect(out.text).toContain('reply to "paulfchristiano" (user_slug paulfchristiano, comment_id HRDoDnHv8bvoW7oPZ, AF)');
     expect(out.text).toContain("reply to a comment placeholder (comment_id PlaceholderPar001)");
@@ -102,19 +102,19 @@ describe("list_comments: a person's comments (example 5's hand-off target)", () 
     expect(out.text).not.toContain("PrivDeletedPar001");
   });
 
-  it("P18 hidden karma prints karma hidden on this post", async () => {
+  it("hidden karma prints karma hidden on this post", async () => {
     const { out } = await commenterPage();
     expect(out.text).toContain("comment_id LcHiddenKarma0001");
     expect(out.text).toContain("karma hidden on this post");
   });
 
-  it("P7 a person's own anonymous comment is left out of their list", async () => {
+  it("a person's own anonymous comment is left out of their list", async () => {
     // A made-up person, so that the comment is their own and only the anonymity rule leaves it out.
     const own = (_id: string, o: Partial<ReturnType<typeof rawCommentList>> = {}) =>
       rawCommentList({ _id, userId: SAMPLE_PERSON._id, user: SAMPLE_PERSON, postedAt: "2026-10-01T00:00:00.000Z", ...o });
     const h = createHarness({ families: FAMILIES, extra: [samplePersonEntry(), gqlEntry(
       { root: "comments", view: "allRecentComments", terms: { userId: SAMPLE_PERSON._id, sortBy: "new" } },
-      { results: [own("sampleOwnCmnt0001"), own("sampleAnonCmnt001", { hideAuthor: true, postedAt: "2026-09-30T00:00:00.000Z" })], totalCount: 2 }, "§9.4",
+      { results: [own("sampleOwnCmnt0001"), own("sampleAnonCmnt001", { hideAuthor: true, postedAt: "2026-09-30T00:00:00.000Z" })], totalCount: 2 }, "list_comments",
     )] });
     const out = await h.call("list_comments", { user: SAMPLE_PERSON.slug });
     expect(out.text).toContain("comment_id sampleOwnCmnt0001");
@@ -122,7 +122,7 @@ describe("list_comments: a person's comments (example 5's hand-off target)", () 
     expectClean(h);
   });
 
-  it("#110 a quick take's place is \"quick take\"; a reply in its thread, which shares the shortform mark, is \"in a quick take\"", async () => {
+  it("a quick take's place is \"quick take\"; a reply in its thread, which shares the shortform mark, is \"in a quick take\"", async () => {
     const box = { ...rawPostRef({ _id: "quickTakesBox0001", title: "Sample Person's Shortform", shortform: true, af: false }), debate: false };
     const own = (_id: string, o: Partial<ReturnType<typeof rawCommentList>> = {}) =>
       rawCommentList({ _id, userId: SAMPLE_PERSON._id, user: SAMPLE_PERSON, postedAt: "2026-10-01T00:00:00.000Z", af: false, shortform: true, postId: box._id, post: box, ...o });
@@ -130,7 +130,7 @@ describe("list_comments: a person's comments (example 5's hand-off target)", () 
       { root: "comments", view: "allRecentComments", terms: { userId: SAMPLE_PERSON._id, sortBy: "new" } },
       { results: [own("sampleQtReply0001", { parentCommentId: "sampleQuickTake01", topLevelCommentId: "sampleQuickTake01", postedAt: "2026-10-02T00:00:00.000Z",
         parentComment: rawCommentRef({ _id: "sampleQuickTake01", userId: SAMPLE_PERSON._id, user: SAMPLE_PERSON, af: false, postId: box._id }) }),
-      own("sampleQuickTake01")], totalCount: 2 }, "§9.4",
+      own("sampleQuickTake01")], totalCount: 2 }, "list_comments",
     )] });
     const out = (await h.call("list_comments", { user: SAMPLE_PERSON.slug })).text;
     const placeOf = (id: string) => { const lines = out.split("\n"); return lines[lines.findIndex((l) => l.startsWith("▶") && l.includes(`comment_id ${id}`)) + 1] ?? ""; };
@@ -139,7 +139,7 @@ describe("list_comments: a person's comments (example 5's hand-off target)", () 
     expectClean(h);
   });
 
-  it("Q26 keyset continuation: before boundary + 1 ms, the boundary id skipped, then End of results", async () => {
+  it("keyset continuation: before boundary + 1 ms, the boundary id skipped, then End of results", async () => {
     const { h, out } = await commenterPage();
     expect(out.text).toContain("Position: items 1–10");
     expect(out.text).not.toContain("LcReplyToUnrevw01");
@@ -153,7 +153,7 @@ describe("list_comments: a person's comments (example 5's hand-off target)", () 
     expectClean(h);
   });
 
-  it("¶3.6 a cursor used a minute later with the same date period repeated continues (the clamp of date_to moved)", async () => {
+  it("a cursor used a minute later with the same date period repeated continues (the clamp of date_to moved)", async () => {
     const h = createHarness({ families: FAMILIES });
     const args = { user: SAMPLE_COMMENTER.slug, date_from: "2026", date_to: "2026" };
     const cursor = printedCursor((await h.call("list_comments", args)).text)!;
@@ -171,7 +171,7 @@ describe("list_comments: a person's comments (example 5's hand-off target)", () 
 });
 
 describe("list_comments: site-wide windows", () => {
-  it("¶3.4 site-wide top and quick takes need both dates at most 31 days apart; nothing is sent", async () => {
+  it("site-wide top and quick takes need both dates at most 31 days apart; nothing is sent", async () => {
     const h = createHarness({ families: FAMILIES });
     for (const args of [
       { sort: "top" }, { quick_takes_only: true },
@@ -185,12 +185,12 @@ describe("list_comments: site-wide windows", () => {
     expect(h.forum.requests).toHaveLength(0);
   });
 
-  it("L3 site-wide top pages by offset in the forum's order (no local re-sort) with C-DRIFT", async () => {
+  it("site-wide top pages by offset in the forum's order (no local re-sort) with C-DRIFT", async () => {
     const rows = Array.from({ length: 20 }, (_, i) => rawCommentList({
       _id: `TopMarch${String(i).padStart(9, "0")}`, postedAt: `2024-03-${String(10 + (i % 9)).padStart(2, "0")}T00:00:00.000Z`,
       baseScore: i === 3 ? 500 : 100 - i, post: rawPostRef({ _id: "uMQ3cqWDPHhjtiesc" }), postId: "uMQ3cqWDPHhjtiesc",
     }));
-    const page = gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "top", ...MARCH }, limit: 20 }, { results: rows }, "§9.4");
+    const page = gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "top", ...MARCH }, limit: 20 }, { results: rows }, "list_comments");
     const h = createHarness({ families: FAMILIES, extra: [page] });
     const out = await h.call("list_comments", { sort: "top", date_from: "2024-03-01", date_to: "2024-03-31" });
     expect(gqlTexts(h.forum)[0]).toContain('allRecentComments: {sortBy: "top", after: "2024-03-01T00:00:00.000Z", before: "2024-04-01T00:00:00.000Z"}}, limit: 20)');
@@ -203,7 +203,7 @@ describe("list_comments: site-wide windows", () => {
 });
 
 describe("list_comments: light sets", () => {
-  it("Q74 quick takes by a person: a topShortform light set, ranked locally, only the page hydrated", async () => {
+  it("quick takes by a person: a topShortform light set, ranked locally, only the page hydrated", async () => {
     const light = [
       rawCommentLight({ _id: "QuickTakeLow00001", postedAt: "2026-01-03T00:00:00.000Z", baseScore: 4, userId: EY }),
       rawCommentLight({ _id: "QuickTakeHigh0001", postedAt: "2026-01-01T00:00:00.000Z", baseScore: 40, userId: EY }),
@@ -212,9 +212,9 @@ describe("list_comments: light sets", () => {
     const container = rawPostRef({ _id: "quickTakesBox0001", title: "Eliezer Yudkowsky's Shortform", shortform: true });
     const full = (id: string, score: number) => rawCommentList({ _id: id, userId: EY, baseScore: score, shortform: true, postId: container._id, post: container, parentCommentId: null, topLevelCommentId: null });
     const h = createHarness({ families: FAMILIES, extra: [
-      gqlEntry({ root: "comments", view: "topShortform", terms: { userId: EY }, limit: 2000 }, { results: light, totalCount: 3 }, "§8.11"),
+      gqlEntry({ root: "comments", view: "topShortform", terms: { userId: EY }, limit: 2000 }, { results: light, totalCount: 3 }, "list_comments"),
       gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["QuickTakeHigh0001", "QuickTakeLow00001"] } },
-        { results: [full("QuickTakeLow00001", 4), full("QuickTakeHigh0001", 40)] }, "§8.1"),
+        { results: [full("QuickTakeLow00001", 4), full("QuickTakeHigh0001", 40)] }, "list_comments"),
     ] });
     const out = await h.call("list_comments", { user: "eliezer_yudkowsky", quick_takes_only: true, sort: "top" });
     const texts = gqlTexts(h.forum);
@@ -231,8 +231,8 @@ describe("list_comments: light sets", () => {
   it("too_broad: more than 2,000 quick takes, or 2,000 comments of a person by top", async () => {
     const many = Array.from({ length: 2000 }, (_, i) => rawCommentLight({ _id: `Light${String(i).padStart(12, "0")}`, userId: EY }));
     const h = createHarness({ families: FAMILIES, extra: [
-      gqlEntry({ root: "comments", view: "topShortform", terms: { userId: EY }, limit: 2000 }, { results: many, totalCount: 2400 }, "§8.1"),
-      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: many, totalCount: 7757 }, "§9.7"),
+      gqlEntry({ root: "comments", view: "topShortform", terms: { userId: EY }, limit: 2000 }, { results: many, totalCount: 2400 }, "list_comments"),
+      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: many, totalCount: 7757 }, "list_comments"),
     ] });
     const quick = await h.call("list_comments", { user: "eliezer_yudkowsky", quick_takes_only: true });
     expect(quick.text).toBe("Error (too_broad): 2,000 or more quick takes match, counted before af_only and min_karma. Narrow with date_from/date_to.");
@@ -241,15 +241,15 @@ describe("list_comments: light sets", () => {
     expect(top.text).not.toContain("7,757");
   });
 
-  it("P18 Q73 a person's top: hidden-karma rows left out, min_karma re-checked locally", async () => {
+  it("a person's top: hidden-karma rows left out, min_karma re-checked locally", async () => {
     const light = [
       rawCommentLight({ _id: "PersonTopA0000001", baseScore: 50, userId: EY, postedAt: "2025-01-01T00:00:00.000Z" }),
       rawCommentLight({ _id: "PersonTopB0000001", baseScore: 2, userId: EY, postedAt: "2025-01-02T00:00:00.000Z" }),
       rawCommentLight({ _id: "PersonTopHidden01", baseScore: null, hideKarma: true, userId: EY, postedAt: "2025-01-03T00:00:00.000Z" }),
     ];
     const h = createHarness({ families: FAMILIES, extra: [
-      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: light, totalCount: 3 }, "§9.4"),
-      gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["PersonTopA0000001"] } }, { results: [rawCommentList({ _id: "PersonTopA0000001", userId: EY, baseScore: 50 })] }, "§8.1"),
+      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: light, totalCount: 3 }, "list_comments"),
+      gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["PersonTopA0000001"] } }, { results: [rawCommentList({ _id: "PersonTopA0000001", userId: EY, baseScore: 50 })] }, "list_comments"),
     ] });
     const out = await h.call("list_comments", { user: "eliezer_yudkowsky", sort: "top", min_karma: 10 });
     expect(out.text).toContain("comment_id PersonTopA0000001");
@@ -271,11 +271,11 @@ describe("list_comments: a light set's page leaves no gap where a hidden comment
   const doc = (id: string, baseScore: number, hidden = false) =>
     rawCommentList({ _id: id, userId: EY, baseScore, ...(hidden && { post: { ...rawPostRef(), rejected: true } }) });
   const extra = () => [
-    gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: light, totalCount: 4 }, "§9.4"),
+    gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: light, totalCount: 4 }, "list_comments"),
     gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapTopA0000000001", "GapOnHiddenPost01"] } },
-      { results: [doc("GapTopA0000000001", 90), doc("GapOnHiddenPost01", 80, true)] }, "§8.1"),
-    gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapTopB0000000001"] } }, { results: [doc("GapTopB0000000001", 70)] }, "§8.1"),
-    gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapTopC0000000001"] } }, { results: [doc("GapTopC0000000001", 60)] }, "§8.1"),
+      { results: [doc("GapTopA0000000001", 90), doc("GapOnHiddenPost01", 80, true)] }, "list_comments"),
+    gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapTopB0000000001"] } }, { results: [doc("GapTopB0000000001", 70)] }, "list_comments"),
+    gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapTopC0000000001"] } }, { results: [doc("GapTopC0000000001", 60)] }, "list_comments"),
   ];
   const H = () => createHarness({ families: FAMILIES, extra: extra() });
   it("the page is refilled from the next rows, and the continuation resumes after the last row read", async () => {
@@ -316,10 +316,10 @@ describe("list_comments: af_only and the caps", () => {
     // The af_only scan: raw offsets 0, 500, 1000 inside the one window; specific entries first, the offset-less page 0 last.
     const extra = [2, 1, 0].map((i) => gqlEntry(
       { root: "comments", view: "allRecentComments", terms: { sortBy: "new" }, limit: 500, ...(i > 0 ? { offset: i * 500 } : {}) },
-      { results: pages[i] }, "§16"));
+      { results: pages[i] }, "list_comments"));
     const kept = [pages[0][1], pages[1][2], pages[2][3]].map((r) => r._id);
     extra.unshift(gqlEntry({ root: "comments", view: "default", terms: { commentIds: kept } },
-      { results: kept.map((id) => rawCommentList({ _id: id, af: true, afBaseScore: 3 })) }, "§8.1"));
+      { results: kept.map((id) => rawCommentList({ _id: id, af: true, afBaseScore: 3 })) }, "list_comments"));
     const h = createHarness({ families: FAMILIES, extra });
     const out = await h.call("list_comments", { af_only: true });
     expect(h.forum.requests).toHaveLength(4);
@@ -341,13 +341,13 @@ describe("list_comments: af_only and the caps", () => {
       ...(id === kept[0] && { rejected: true }) });
     const h = createHarness({ families: FAMILIES, extra: [
       samplePersonEntry(),
-      ...[0, 1, 2, 3].map((from) => gqlEntry({ root: "comments", view: "default", terms: { commentIds: kept.slice(from) } }, { results: kept.slice(from).map(full) }, "§8.1")),
+      ...[0, 1, 2, 3].map((from) => gqlEntry({ root: "comments", view: "default", terms: { commentIds: kept.slice(from) } }, { results: kept.slice(from).map(full) }, "list_comments")),
       // The forum's keyset windows (before: a row's time + 1 ms holds that row and the older ones), tried before the whole list;
       // every page keeps max_tokens 2000, so the walk resumes in such windows.
       ...light.map((row, i) => gqlEntry({ root: "comments", view: "allRecentComments", terms: {
         userId: SAMPLE_PERSON._id, sortBy: "new", before: new Date(Date.parse(row.postedAt) + 1).toISOString(),
-      }, limit: 500 }, { results: light.slice(i), totalCount: 20 - i }, "§16")),
-      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: SAMPLE_PERSON._id, sortBy: "new" }, limit: 500, enableTotal: true }, { results: light, totalCount: 20 }, "§16"),
+      }, limit: 500 }, { results: light.slice(i), totalCount: 20 - i }, "list_comments")),
+      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: SAMPLE_PERSON._id, sortBy: "new" }, limit: 500, enableTotal: true }, { results: light, totalCount: 20 }, "list_comments"),
     ] });
     const pages = [await h.call("list_comments", { user: SAMPLE_PERSON.slug, af_only: true, max_tokens: 2000 })];
     for (let c = printedCursor(pages[0].text); c !== undefined && pages.length < 6; c = printedCursor(pages.at(-1)!.text)) pages.push(await h.call("list_comments", { cursor: c }));
@@ -362,7 +362,7 @@ describe("list_comments: af_only and the caps", () => {
 
   it("Stopped early (time limit): no optional scan starts after 40 s; zero items use the scan-page wording", async () => {
     const h = createHarness({ families: FAMILIES, extra: [
-      gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "new" }, limit: 500 }, { results: scanRows(0, []) }, "§16"),
+      gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "new" }, limit: 500 }, { results: scanRows(0, []) }, "list_comments"),
     ] });
     h.forum.inject({ endpoint: "graphql", delayMs: 41_000, times: 1 });
     const out = await h.call("list_comments", { af_only: true });
@@ -382,11 +382,11 @@ describe("list_comments: af_only and the caps", () => {
     expect(out.text).not.toMatch(/None found among the \d+ checked/);
   });
 
-  it("Error (timeout): an af_only scan that keeps rows but ends past 40 s cannot start the mandatory hydrate (¶2.2 step 5)", async () => {
+  it("Error (timeout): an af_only scan that keeps rows but ends past 40 s cannot start the mandatory hydrate", async () => {
     // Characterization: the 40 s mark refuses every new request, mandatory ones too, and light ids that were never
-    // hydrated are not printable (D1). A later change that exempts mandatory requests must be a conscious decision.
+    // hydrated are not printable. A later change that exempts mandatory requests must be a conscious decision.
     const h = createHarness({ families: FAMILIES, extra: [
-      gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "new" }, limit: 500 }, { results: scanRows(0, [1]) }, "§16"),
+      gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "new" }, limit: 500 }, { results: scanRows(0, [1]) }, "list_comments"),
     ] });
     h.forum.inject({ endpoint: "graphql", delayMs: 41_000, times: 1 });
     const out = await h.call("list_comments", { af_only: true });
@@ -395,11 +395,11 @@ describe("list_comments: af_only and the caps", () => {
     expect(h.forum.requests).toHaveLength(1);
   });
 
-  it("¶3.6 a page that is short and also stopped prints the Stopped early footer alone, never the neutral short-page note too", async () => {
+  it("a page that is short and also stopped prints the Stopped early footer alone, never the neutral short-page note too", async () => {
     const page0 = [ownComment("KeptAmongHidden01"), ...ownRejected(0).slice(1)];
     const h = createHarness({ families: FAMILIES, extra: [samplePersonEntry(), ...[1, 2, 3, 0].map((n) =>
       gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: SAMPLE_PERSON._id, sortBy: "new" }, offset: n * 20 || undefined, limit: 20 },
-        { results: n === 0 ? page0 : ownRejected(n), totalCount: 500 }, "§4.4"))] });
+        { results: n === 0 ? page0 : ownRejected(n), totalCount: 500 }, "list_comments"))] });
     const out = await h.call("list_comments", { user: SAMPLE_PERSON.slug });
     expect(h.forum.requests).toHaveLength(5);
     expect(out.text).toContain("comment_id KeptAmongHidden01");
@@ -410,7 +410,7 @@ describe("list_comments: af_only and the caps", () => {
   it("Stopped early (request cap): refills stop at 5 requests when raw pages show no row", async () => {
     const h = createHarness({ families: FAMILIES, extra: [samplePersonEntry(), ...[1, 2, 3, 0].map((n) =>
       gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: SAMPLE_PERSON._id, sortBy: "new" }, offset: n * 20 || undefined, limit: 20 },
-        { results: ownRejected(n), totalCount: 500 }, "§4.4"))] });
+        { results: ownRejected(n), totalCount: 500 }, "list_comments"))] });
     const out = await h.call("list_comments", { user: SAMPLE_PERSON.slug });
     expect(h.forum.requests).toHaveLength(5);
     expect(out.text).toContain("None found on this page; continue with the cursor.");   // no count under user
@@ -440,15 +440,15 @@ describe("list_comments: windows, light sets and filters", () => {
     expect(h.forum.requests).toHaveLength(0);
   });
 
-  it("Q74 site-wide quick takes: no enableTotal, newest first, no resolve; 2,000 rows is too_broad", async () => {
+  it("site-wide quick takes: no enableTotal, newest first, no resolve; 2,000 rows is too_broad", async () => {
     const light = [
       rawCommentLight({ _id: "SiteQuickOld00001", postedAt: "2024-03-02T00:00:00.000Z", baseScore: 3 }),
       rawCommentLight({ _id: "SiteQuickNew00001", postedAt: "2024-03-20T00:00:00.000Z", baseScore: 1 }),
     ];
     const h = createHarness({ families: FAMILIES, extra: [
-      gqlEntry({ root: "comments", view: "topShortform", terms: MARCH, limit: 2000 }, { results: light }, "§8.11"),
+      gqlEntry({ root: "comments", view: "topShortform", terms: MARCH, limit: 2000 }, { results: light }, "list_comments"),
       gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["SiteQuickNew00001", "SiteQuickOld00001"] } },
-        { results: [quickTake("SiteQuickOld00001", { postedAt: "2024-03-02T00:00:00.000Z" }), quickTake("SiteQuickNew00001", { postedAt: "2024-03-20T00:00:00.000Z" })] }, "§8.1"),
+        { results: [quickTake("SiteQuickOld00001", { postedAt: "2024-03-02T00:00:00.000Z" }), quickTake("SiteQuickNew00001", { postedAt: "2024-03-20T00:00:00.000Z" })] }, "list_comments"),
     ] });
     const out = await h.call("list_comments", { quick_takes_only: true, date_from: "2024-03-01", date_to: "2024-03-31" });
     expect(h.forum.requests).toHaveLength(2);
@@ -460,13 +460,13 @@ describe("list_comments: windows, light sets and filters", () => {
     expectClean(h);
 
     const many = Array.from({ length: 2000 }, (_, i) => rawCommentLight({ _id: `SiteQuick${String(i).padStart(8, "0")}`, postedAt: "2024-03-02T00:00:00.000Z" }));
-    const broad = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "topShortform", terms: MARCH, limit: 2000 }, { results: many }, "§8.11")] });
+    const broad = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "topShortform", terms: MARCH, limit: 2000 }, { results: many }, "list_comments")] });
     expect((await broad.call("list_comments", { quick_takes_only: true, date_from: "2024-03-01", date_to: "2024-03-31" })).text)
       .toBe("Error (too_broad): 2,000 or more quick takes match, counted before af_only and min_karma. Narrow with date_from/date_to.");
   });
 
   it("the empty text of quick takes restates the period and the filter", async () => {
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "topShortform", terms: MARCH, limit: 2000 }, { results: [] }, "§8.11")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "topShortform", terms: MARCH, limit: 2000 }, { results: [] }, "list_comments")] });
     const out = await h.call("list_comments", { quick_takes_only: true, date_from: "2024-03-01", date_to: "2024-03-31" });
     expect(out.text).toContain("No comments match: posted 2024-03-01 to 2024-03-31 UTC, quick takes only.");
     expect(out.text.trimEnd().endsWith("End of results.")).toBe(true);
@@ -477,9 +477,9 @@ describe("list_comments: windows, light sets and filters", () => {
     const light = ids.map((_id, i) => rawCommentLight({ _id, baseScore: 30 - 10 * i, userId: EY, postedAt: `2026-03-0${i + 1}T00:00:00.000Z` }));
     const full = (i: number) => rawCommentList({ _id: ids[i], baseScore: 30 - 10 * i, userId: EY, postedAt: `2026-03-0${i + 1}T00:00:00.000Z` });
     const h = createHarness({ families: FAMILIES, extra: [
-      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: light, totalCount: 3 }, "§9.4"),
-      gqlEntry({ root: "comments", view: "default", terms: { commentIds: [ids[0], ids[1]] } }, { results: [full(1), full(0)] }, "§8.1"),
-      gqlEntry({ root: "comments", view: "default", terms: { commentIds: [ids[2]] } }, { results: [full(2)] }, "§8.1"),
+      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: light, totalCount: 3 }, "list_comments"),
+      gqlEntry({ root: "comments", view: "default", terms: { commentIds: [ids[0], ids[1]] } }, { results: [full(1), full(0)] }, "list_comments"),
+      gqlEntry({ root: "comments", view: "default", terms: { commentIds: [ids[2]] } }, { results: [full(2)] }, "list_comments"),
     ] });
     const args = { user: "eliezer_yudkowsky", sort: "top", date_from: "2026", date_to: "2026", limit: 2 };
     const first = await h.call("list_comments", args);
@@ -499,7 +499,7 @@ describe("list_comments: windows, light sets and filters", () => {
       rawCommentList({ _id: "KarmaFloorLow0001", userId: EY, baseScore: 3, postedAt: "2025-03-01T00:00:00.000Z" }),
       rawCommentList({ _id: "KarmaFloorHidden1", userId: EY, baseScore: null, hideKarma: true, afBaseScore: null, extendedScore: null, postedAt: "2025-04-01T00:00:00.000Z" }),
     ];
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "old" } }, { results: rows, totalCount: 3 }, "§9.4")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "old" } }, { results: rows, totalCount: 3 }, "list_comments")] });
     const out = await h.call("list_comments", { user: "eliezer_yudkowsky", sort: "old", min_karma: 5 });
     expect(gqlTexts(h.forum)[1]).toContain('allRecentComments: {userId: "nmk3nLpQE89dMRzzN", sortBy: "old", minimumKarma: 5}}');
     expect(out.text).toContain("comment_id KarmaFloorHigh001");
@@ -517,7 +517,7 @@ describe("list_comments: windows, light sets and filters", () => {
     expect(zero.text.indexOf("KarmaFloorHigh001")).toBeLessThan(zero.text.indexOf("KarmaFloorLow0001"));
   });
 
-  it("D1 P5 P7 site-wide new: placeholders, debate turns and hidden comments are not listed; an anonymous comment has no author", async () => {
+  it("site-wide new: placeholders, debate turns and hidden comments are not listed; an anonymous comment has no author", async () => {
     const at = "2026-10-01T00:00:00.000Z";
     const by = (u: typeof A_COMMENTER) => ({ userId: u._id, user: u });
     const rows = [
@@ -528,7 +528,7 @@ describe("list_comments: windows, light sets and filters", () => {
       rawCommentList({ _id: "SiteNewVisible001", postedAt: at }),
       rawCommentList({ _id: "SiteNewAnon000001", postedAt: at, hideAuthor: true, ...by(ANON_AUTHOR) }),
     ];
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "new" }, limit: 20 }, { results: rows }, "§9.4")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "new" }, limit: 20 }, { results: rows }, "list_comments")] });
     const out = await h.call("list_comments", { limit: 2 });
     expect(out.text.split("\n")[0]).toBe("list_comments — comments site-wide");
     expect(out.text).toContain("comment_id SiteNewVisible001");
@@ -540,13 +540,13 @@ describe("list_comments: windows, light sets and filters", () => {
     expectClean(h);
   });
 
-  it("P18 site-wide top leaves out a comment whose karma is hidden, in the forum's order otherwise", async () => {
+  it("site-wide top leaves out a comment whose karma is hidden, in the forum's order otherwise", async () => {
     const rows = [
       rawCommentList({ _id: "TopHiddenKarma001", postedAt: "2024-03-10T00:00:00.000Z", hideKarma: true, baseScore: null, afBaseScore: null, extendedScore: null }),
       rawCommentList({ _id: "TopVisibleFirst001", postedAt: "2024-03-11T00:00:00.000Z", baseScore: 7 }),
       rawCommentList({ _id: "TopVisibleLast0001", postedAt: "2024-03-12T00:00:00.000Z", baseScore: 90 }),
     ];
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "top", ...MARCH }, limit: 20 }, { results: rows }, "§9.4")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "top", ...MARCH }, limit: 20 }, { results: rows }, "list_comments")] });
     const out = await h.call("list_comments", { sort: "top", date_from: "2024-03-01", date_to: "2024-03-31", limit: 2 });
     expect(out.text).not.toContain("TopHiddenKarma001");
     expect(out.text.indexOf("TopVisibleFirst001")).toBeLessThan(out.text.indexOf("TopVisibleLast0001"));
@@ -556,7 +556,7 @@ describe("list_comments: windows, light sets and filters", () => {
 
   it("an empty bounded af_only scan restates the person and the filter", async () => {
     const rows = [rawCommentLight({ _id: "NoAfComment000001", af: false, userId: EY }), rawCommentLight({ _id: "NoAfComment000002", af: false, userId: EY })];
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 500 }, { results: rows, totalCount: 2 }, "§16")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 500 }, { results: rows, totalCount: 2 }, "list_comments")] });
     const out = await h.call("list_comments", { user: "eliezer_yudkowsky", af_only: true });
     expect(gqlTexts(h.forum)[1]).toContain('allRecentComments: {userId: "nmk3nLpQE89dMRzzN", sortBy: "new"}}, limit: 500, enableTotal: true) { results { ...COMMENT_LIGHT } totalCount }');
     expect(h.forum.requests).toHaveLength(2);
@@ -572,8 +572,8 @@ describe("list_comments: windows, light sets and filters", () => {
     const pages = [scan(0, [4]), scan(1, [7]), scan(2, [1])];
     const kept = [pages[0][4], pages[1][7], pages[2][1]].map((r) => r._id);
     const extra = [
-      gqlEntry({ root: "comments", view: "default", terms: { commentIds: kept } }, { results: [...kept].reverse().map((id) => rawCommentList({ _id: id, af: true, postedAt: "2024-03-10T00:00:00.000Z" })) }, "§8.1"),
-      ...[2, 1, 0].map((i) => gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "top", ...MARCH }, limit: 500, ...(i > 0 ? { offset: i * 500 } : {}) }, { results: pages[i] }, "§16")),
+      gqlEntry({ root: "comments", view: "default", terms: { commentIds: kept } }, { results: [...kept].reverse().map((id) => rawCommentList({ _id: id, af: true, postedAt: "2024-03-10T00:00:00.000Z" })) }, "list_comments"),
+      ...[2, 1, 0].map((i) => gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "top", ...MARCH }, limit: 500, ...(i > 0 ? { offset: i * 500 } : {}) }, { results: pages[i] }, "list_comments")),
     ];
     const h = createHarness({ families: FAMILIES, extra });
     const out = await h.call("list_comments", { sort: "top", af_only: true, date_from: "2024-03-01", date_to: "2024-03-31" });
@@ -632,10 +632,10 @@ describe("list_comments: continuations and hand-offs", () => {
     expectClean(h);
   });
 
-  it("¶3.6 a comment larger than the page is cut by the budget and continued by the cursor, every word once", async () => {
+  it("a comment larger than the page is cut by the budget and continued by the cursor, every word once", async () => {
     const body = Array.from({ length: 6000 }, (_, i) => `word${i}`).join(" ");
     const long = rawCommentList({ _id: "LongBodyComment01", userId: EY, postedAt: "2026-10-01T00:00:00.000Z", post: rawPostRef({ title: "T".repeat(300) }), contents: { markdown: body, wordCount: 6000 } });
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 20 }, { results: [long], totalCount: 1 }, "§9.4")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 20 }, { results: [long], totalCount: 1 }, "list_comments")] });
     const first = await h.call("list_comments", { user: "eliezer_yudkowsky", max_tokens: 2000 });
     expect(first.text).toMatch(/\[… continues: about \d+ more words; use the cursor\]/);
     const lastWord = /word(\d+) *\n\[… continues/.exec(first.text)![1];
@@ -647,15 +647,15 @@ describe("list_comments: continuations and hand-offs", () => {
     expectClean(h);
   });
 
-  it("¶3.6 depth guard: a site-wide list in date order ends after 500 comments with the guard's reason", async () => {
+  it("depth guard: a site-wide list in date order ends after 500 comments with the guard's reason", async () => {
     const base = Date.parse("2026-10-20T00:00:00.000Z");
     const when = (i: number): number => base - i * 60_000;
     const comment = (i: number) => rawCommentList({ _id: `Guard${String(i).padStart(12, "0")}`, postedAt: new Date(when(i)).toISOString() });
     const window = (from: number) => Array.from({ length: 100 }, (_, j) => comment(from + j));
     // Page k (50 comments) starts a window just after the last one shown; the first page has no bound.
     const extra = [9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map((k) => k === 0
-      ? gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "new" }, limit: 100 }, { results: window(0) }, "§9.4")
-      : gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "new", before: new Date(when(50 * k - 1) + 1).toISOString() }, limit: 100 }, { results: window(50 * k - 1) }, "§9.4"));
+      ? gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "new" }, limit: 100 }, { results: window(0) }, "list_comments")
+      : gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "new", before: new Date(when(50 * k - 1) + 1).toISOString() }, limit: 100 }, { results: window(50 * k - 1) }, "list_comments"));
     const h = createHarness({ families: FAMILIES, extra });
     let cursor: string | undefined;
     let text = "";
@@ -671,11 +671,11 @@ describe("list_comments: continuations and hand-offs", () => {
     expectClean(h);
   });
 
-  it("Q4 C-DEPTH site-wide top pages by offset up to 2000, then ends with the forum's limit and C-DRIFT", async () => {
+  it("C-DEPTH site-wide top pages by offset up to 2000, then ends with the forum's limit and C-DRIFT", async () => {
     const row = (i: number) => rawCommentList({ _id: `TopDeep${String(i).padStart(10, "0")}`, postedAt: "2024-03-10T00:00:00.000Z", baseScore: 5000 - i });
     const page = (k: number) => Array.from({ length: 100 }, (_, j) => row(100 * k + j));
     const extra = Array.from({ length: 21 }, (_, n) => 20 - n).map((k) => gqlEntry(
-      { root: "comments", view: "allRecentComments", terms: { sortBy: "top", ...MARCH }, limit: 100, ...(k > 0 ? { offset: 100 * k } : {}) }, { results: page(k) }, "§9.4"));
+      { root: "comments", view: "allRecentComments", terms: { sortBy: "top", ...MARCH }, limit: 100, ...(k > 0 ? { offset: 100 * k } : {}) }, { results: page(k) }, "list_comments"));
     const h = createHarness({ families: FAMILIES, extra });
     const args = { sort: "top", date_from: "2024-03-01", date_to: "2024-03-31", limit: 50, max_tokens: 40000 };
     let cursor: string | undefined;
@@ -687,7 +687,7 @@ describe("list_comments: continuations and hand-offs", () => {
       calls++;
     } while (cursor !== undefined && calls < 60);
     expect(cursor).toBeUndefined();
-    // ¶3.6: the forum-limit sentence with list_comments' own hint, which names only parameters it accepts
+    // The forum-limit sentence with list_comments' own hint, which names only parameters it accepts
     expect(text.split("\n").at(-1)).toBe("End of reachable results: this server reads to about the 2,000th result in this order; narrow with date_from/date_to, or use sort new or old.");
     expect(h.forum.requests.map((r) => /offset: (\d+)/.exec(r.body)?.[1] ?? "0").at(-1)).toBe("2000");
     expectClean(h);
@@ -905,7 +905,7 @@ describe("list_comments: people always in full (spec §4) and the filtered user 
       _id: `TopMarch${String(i).padStart(9, "0")}`, postedAt: `2024-03-1${i}T00:00:00.000Z`, baseScore: 100 - i,
       post: rawPostRef({ _id: "uMQ3cqWDPHhjtiesc" }), postId: "uMQ3cqWDPHhjtiesc",
     }));
-    const page = gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "top", ...MARCH }, limit: 20 }, { results: rows }, "§9.4");
+    const page = gqlEntry({ root: "comments", view: "allRecentComments", terms: { sortBy: "top", ...MARCH }, limit: 20 }, { results: rows }, "list_comments");
     const h = createHarness({ families: FAMILIES, extra: [page] });
     const out = (await h.call("list_comments", { sort: "top", date_from: "2024-03-01", date_to: "2024-03-31" })).text;
     const headers = out.split("\n").filter((l) => l.startsWith("▶ "));

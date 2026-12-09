@@ -41,7 +41,7 @@ describe("get_reactions", () => {
     for (const o of ops) expect(o.text).not.toMatch(/usersWhoLiked|allVotes|currentUserVote/);
   });
 
-  it("Q76 Q50.11 P8 P11 L10 a comment: nets, reactors by snapshot name with user_slug, account not publicly visible, unnamed entries, quotes; 2 requests", async () => {
+  it("a comment: nets, reactors by snapshot name with user_slug, account not publicly visible, unnamed entries, quotes; 2 requests", async () => {
     const h = h0();
     const out = await h.call("get_reactions", { comment: "reactsCmnt0000001" });
     expect(out).toEqual({ isError: false, text: [
@@ -63,7 +63,7 @@ describe("get_reactions", () => {
     expectClean(h);
   });
 
-  it("Q106 Q50.12 P11 a post: AF karma with AF votes, no agreement line; a net-0 reaction and its quote never shown; a slug costs one resolve request", async () => {
+  it("a post: AF karma with AF votes, no agreement line; a net-0 reaction and its quote never shown; a slug costs one resolve request", async () => {
     const h = h0();
     const out = await h.call("get_reactions", { post: "a-post-readers-reacted-to" });
     expect(out.text).toBe([
@@ -80,7 +80,7 @@ describe("get_reactions", () => {
     expectClean(h);
   });
 
-  it("¶7 a transient 502 on the slug resolution is retried without charging the cap; the call succeeds with 4 fetches", async () => {
+  it("a transient 502 on the slug resolution is retried without charging the cap; the call succeeds with 4 fetches", async () => {
     const h = h0();
     h.forum.inject({ status: 502, times: 1 });
     const out = await h.call("get_reactions", { post: "a-post-readers-reacted-to" });
@@ -89,7 +89,7 @@ describe("get_reactions", () => {
     expect(h.forum.requests).toHaveLength(4);
   });
 
-  it("Q50.46 L10 a wiki page: page score, likers from the page's own extendedScore.usersWhoLiked, never Tag.usersWhoLiked", async () => {
+  it("a wiki page: page score, likers from the page's own extendedScore.usersWhoLiked, never Tag.usersWhoLiked", async () => {
     const h = h0();
     const out = await h.call("get_reactions", { tag: "innerAlignTag0001" });
     expect(out.text).toBe([
@@ -106,7 +106,7 @@ describe("get_reactions", () => {
     expectClean(h);
   });
 
-  it("Q50.46 a lens slug gives that lens's own score and likers, which differ from its page's (P12 page join); ¶3.1.2 the echo says the lens itself was opened, with its lens_slug", async () => {
+  it("a lens slug gives that lens's own score and likers, which differ from its page's (page join); the echo says the lens itself was opened, with its lens_slug", async () => {
     const h = h0();
     const out = await h.call("get_reactions", { tag: "inner-alignment-intro" });
     expect(out.text).not.toContain("→ page");
@@ -143,8 +143,8 @@ describe("get_reactions", () => {
     ] } };
     const h = createHarness({ families: ["posts", "comments", "tags", "users"], extra: [
       // An ordinary comment: the forum stores false (or null) in debateResponse.
-      gqlEntry({ root: "comment", id }, { result: { ...rawCommentList({ _id: id, debateResponse: false, baseScore: 2, voteCount: 6, afBaseScore: null, af: false, extendedScore: ext }), afVoteCount: 0 } }, "§13.3"),
-      gqlEntry({ root: "users", view: "usersByUserIds" }, { results: [{ _id: alice.userId, slug: "alice", displayName: "Alice", deleteContent: false }, { _id: bob.userId, slug: "bob", displayName: "Bob", deleteContent: false }] }, "§9.1"),
+      gqlEntry({ root: "comment", id }, { result: { ...rawCommentList({ _id: id, debateResponse: false, baseScore: 2, voteCount: 6, afBaseScore: null, af: false, extendedScore: ext }), afVoteCount: 0 } }, "get_reactions"),
+      gqlEntry({ root: "users", view: "usersByUserIds" }, { results: [{ _id: alice.userId, slug: "alice", displayName: "Alice", deleteContent: false }, { _id: bob.userId, slug: "bob", displayName: "Bob", deleteContent: false }] }, "get_reactions"),
     ] });
     const out = (await h.call("get_reactions", { comment: id })).text;
     expect(out).toContain("karma 2 (1 vote)");
@@ -152,7 +152,7 @@ describe("get_reactions", () => {
     expectClean(h);
   });
 
-  it("Q50.11 no votes from others and no reactions; no reactor request", async () => {
+  it("no votes from others and no reactions; no reactor request", async () => {
     const h = h0();
     expect((await h.call("get_reactions", { comment: "noVotesCmnt000001" })).text).toBe([
       "get_reactions — comment noVotesCmnt000001",
@@ -164,15 +164,15 @@ describe("get_reactions", () => {
     expect(h.forum.requests).toHaveLength(1);
   });
 
-  // #116: no page draws a debate turn's vote buttons (CommentsItemMeta, DebateResponse), so its vote count, AF karma and agreement
+  // No page draws a debate turn's vote buttons (CommentsItemMeta, DebateResponse), so its vote count, AF karma and agreement
   // are shown nowhere; its karma is on the site's search page (CommentsSearchHit), its reactions under it.
-  it("#116 a debate turn: its karma and reactions, but no vote count, AF karma or agreement, which no page shows", async () => {
+  it("a debate turn: its karma and reactions, but no vote count, AF karma or agreement, which no page shows", async () => {
     const id = "turnReacts0000001";
     const carol = { userId: "carolUserId000001", displayName: "Carol" };
     const ext = { approvalVoteCount: 3, agreement: 4, agreementVoteCount: 2, reacts: { crux: [{ ...carol, karma: 45, reactType: "created" }] } };
     const h = createHarness({ families: ["posts", "comments", "tags", "users"], extra: [
-      gqlEntry({ root: "comment", id }, { result: { ...rawCommentList({ _id: id, debateResponse: true, baseScore: 6, voteCount: 3, afBaseScore: 5, af: true, extendedScore: ext }), afVoteCount: 2 } }, "§13.3"),
-      gqlEntry({ root: "users", view: "usersByUserIds" }, { results: [{ _id: carol.userId, slug: "carol", displayName: "Carol", deleteContent: false }] }, "§9.1"),
+      gqlEntry({ root: "comment", id }, { result: { ...rawCommentList({ _id: id, debateResponse: true, baseScore: 6, voteCount: 3, afBaseScore: 5, af: true, extendedScore: ext }), afVoteCount: 2 } }, "get_reactions"),
+      gqlEntry({ root: "users", view: "usersByUserIds" }, { results: [{ _id: carol.userId, slug: "carol", displayName: "Carol", deleteContent: false }] }, "get_reactions"),
     ] });
     const out = (await h.call("get_reactions", { comment: id })).text;
     expect(out.split("\n").slice(3, 6)).toEqual(["karma 6 · AF", "Reactions:", '  crux 1 — added by "Carol" (user_slug carol)']);
@@ -181,19 +181,19 @@ describe("get_reactions", () => {
     expect(out).toContain(CAVEAT["C-KARMA"]);
     expectClean(h);
   });
-  it("#116 a debate turn with at most one vote and no reactions says nothing of its votes", async () => {
+  it("a debate turn with at most one vote and no reactions says nothing of its votes", async () => {
     const id = "turnNoVotes000001";
     const h = createHarness({ families: ["posts", "comments", "tags", "users"], extra: [
-      gqlEntry({ root: "comment", id }, { result: { ...rawCommentList({ _id: id, debateResponse: true, baseScore: 1, voteCount: 1, afBaseScore: null, af: false, extendedScore: null }), afVoteCount: 0 } }, "§13.3"),
+      gqlEntry({ root: "comment", id }, { result: { ...rawCommentList({ _id: id, debateResponse: true, baseScore: 1, voteCount: 1, afBaseScore: null, af: false, extendedScore: null }), afVoteCount: 0 } }, "get_reactions"),
     ] });
     const out = (await h.call("get_reactions", { comment: id })).text;
     expect(out.split("\n").slice(2, 4)).toEqual(["karma 1 · LW only", "Reactions: none."]);
     expectClean(h);
   });
 
-  it("#116 P18 a debate turn whose karma is hidden prints no score at all, never 0, like any comment under hidden karma", async () => {
+  it("a debate turn whose karma is hidden prints no score at all, never 0, like any comment under hidden karma", async () => {
     const turn = (id: string, o: Record<string, unknown>) => gqlEntry({ root: "comment", id }, { result: { ...rawCommentList({ _id: id, debateResponse: true, voteCount: 3, afBaseScore: 5, af: true,
-      extendedScore: { agreement: 4, agreementVoteCount: 2, approvalVoteCount: 3, reacts: { crux: [{ userId: "carolUserId000001", displayName: "Carol", karma: 45, reactType: "created" }] } }, ...o }), afVoteCount: 2 } }, "§13.5");
+      extendedScore: { agreement: 4, agreementVoteCount: 2, approvalVoteCount: 3, reacts: { crux: [{ userId: "carolUserId000001", displayName: "Carol", karma: 45, reactType: "created" }] } }, ...o }), afVoteCount: 2 } }, "get_reactions");
     const h = createHarness({ families: ["posts", "comments", "tags", "users"], extra: [
       turn("turnHiddenKarma01", { hideKarma: true, baseScore: 6 }), turn("turnNullScore0001", { baseScore: null }),
     ] });
@@ -205,7 +205,7 @@ describe("get_reactions", () => {
     expectClean(h);
   });
 
-  it("P18 Q50.23 hidden comment karma: no score, vote count or reaction is printed, never 0", async () => {
+  it("hidden comment karma: no score, vote count or reaction is printed, never 0", async () => {
     const out = (await h0().call("get_reactions", { comment: "hiddenKarmaCmnt01" })).text;
     expect(out.split("\n").slice(2, 4)).toEqual([
       "karma hidden on this post · LW only",
@@ -214,20 +214,20 @@ describe("get_reactions", () => {
     expect(out).not.toMatch(/karma 0|votes\)|Reactions/);
   });
 
-  it("P5 a deleted placeholder is bad_input and names nobody", async () => {
+  it("a deleted placeholder is bad_input and names nobody", async () => {
     expect((await h0().call("get_reactions", { comment: "placeholderCmnt01" })).text).toBe(
       "Error (bad_input): comment: this comment was deleted (the site shows only a placeholder), so it has no public reactions.");
   });
 
-  it("P1 a comment on a post that is not publicly visible reads like an unknown id", async () => {
+  it("a comment on a post that is not publicly visible reads like an unknown id", async () => {
     expect((await h0().call("get_reactions", { comment: "hiddenPostReact01" })).text).toBe('Error (not_found): No publicly visible comment has the id "hiddenPostReact01".');
   });
 
-  it("Q82 P2 P12 server-hidden items read like unknown ids; the forum's refusal is not_public", async () => {
+  it("server-hidden items read like unknown ids; the forum's refusal is not_public", async () => {
     const h = h0();
     const t = async (a: Record<string, unknown>) => (await h.call("get_reactions", a)).text;
     expect(await t({ comment: "rejectedCmnt00001" })).toBe('Error (not_found): No publicly visible comment has the id "rejectedCmnt00001".');
-    // ¶8: a bare 17-character string, tried as id and as slug, reads in the slug form with the find hint; hidden and unknown alike
+    // A bare 17-character string, tried as id and as slug, reads in the slug form with the find hint; hidden and unknown alike
     expect(await t({ post: "AAAAAAAAAAAAAAAAA" })).toBe(
       'Error (not_found): No publicly visible post opens by the id or slug "AAAAAAAAAAAAAAAAA". Slugs are case-sensitive; to look up a name use find {items: [{kind: "post", query: "AAAAAAAAAAAAAAAAA"}]}. Renamed posts lose their earlier slugs; posts reachable by link only, quick-takes containers, sub-questions and group posts open by id, not by slug.');
     expect(await t({ tag: "orphanLens0000001" })).toBe('Error (not_found): No publicly visible wiki page has the slug "orphanLens0000001". Slugs are case-sensitive; to look up a name use find {items: [{kind: "tag", query: "orphanLens0000001"}]}.');
@@ -236,7 +236,7 @@ describe("get_reactions", () => {
     expectClean(h);
   });
 
-  it("#135 an admin-only page opens, flagged: the site opens it from its URL", async () => {
+  it("an admin-only page opens, flagged: the site opens it from its URL", async () => {
     const h = h0();
     const out = (await h.call("get_reactions", { tag: "adminOnlyTag00001" })).text;
     expect(out).toMatch(/^get_reactions — /);
@@ -282,7 +282,7 @@ describe("get_reactions", () => {
 const ALICE = "aliceUserId000001";
 const BOB = "bobUserId00000001";
 const CAROL = "carolUserId000001";
-/** A liker the users batch does not return: a deleted account (§9.8). */
+/** A liker the users batch does not return: a deleted account. */
 const GONE = "goneLikerUser0001";
 const LIKED_PAGE = "likedPageTag00001";
 const LIKED_LENS = "likedPageLens0001";
@@ -313,23 +313,23 @@ const liveShapeLikers = (): FixtureEntry[] => {
   });
   const user = (id: string, slug: string, displayName: string) => rawUserCard({ _id: id, slug, displayName });
   return [
-    gqlEntry({ root: "tag", id: LIKED_PAGE }, { result: page }, "§10.3, §13.3"),
-    { source: "§10.2", match: { root: "multiDocument", id: LIKED_PAGE }, error: missing },
-    gqlEntry({ root: "multiDocument", id: LIKED_LENS }, { result: lens }, "§10.2, §10.3"),
-    { source: "§10.2", match: { root: "tag", id: LIKED_LENS }, error: missing },
-    gqlEntry({ root: "tag", id: UNNAMED_PAGE }, { result: unnamed }, "§10.3, §13.3"),
-    { source: "§10.2", match: { root: "multiDocument", id: UNNAMED_PAGE }, error: missing },
+    gqlEntry({ root: "tag", id: LIKED_PAGE }, { result: page }, "get_reactions"),
+    { source: "get_reactions", match: { root: "multiDocument", id: LIKED_PAGE }, error: missing },
+    gqlEntry({ root: "multiDocument", id: LIKED_LENS }, { result: lens }, "get_reactions"),
+    { source: "get_reactions", match: { root: "tag", id: LIKED_LENS }, error: missing },
+    gqlEntry({ root: "tag", id: UNNAMED_PAGE }, { result: unnamed }, "get_reactions"),
+    { source: "get_reactions", match: { root: "multiDocument", id: UNNAMED_PAGE }, error: missing },
     gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: [ALICE, GONE, CAROL] }, limit: 3 },
-      { results: [user(CAROL, "carol", "Carol"), user(ALICE, "alice", "Alice")] }, "§9.8"),
-    gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: [BOB] }, limit: 1 }, { results: [user(BOB, "bob", "Robert")] }, "§9.8"),
+      { results: [user(CAROL, "carol", "Carol"), user(ALICE, "alice", "Alice")] }, "get_reactions"),
+    gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: [BOB] }, limit: 1 }, { results: [user(BOB, "bob", "Robert")] }, "get_reactions"),
   ];
 };
 
-describe("get_reactions: likers in the live shape {_id, displayName} (L10)", () => {
+describe("get_reactions: likers in the live shape {_id, displayName}", () => {
   const families = ["posts", "comments", "tags", "users"] as const;
   const harness = () => createHarness({ families, extra: liveShapeLikers() });
 
-  it("L10 P8 a page's likers carried as {_id, displayName} are named with their user_slug by the one usersByUserIds request; an id the batch drops is account not publicly visible", async () => {
+  it("a page's likers carried as {_id, displayName} are named with their user_slug by the one usersByUserIds request; an id the batch drops is account not publicly visible", async () => {
     const h = harness();
     const out = await h.call("get_reactions", { tag: LIKED_PAGE });
     expect(out).toEqual({ isError: false, text: [
@@ -342,12 +342,12 @@ describe("get_reactions: likers in the live shape {_id, displayName} (L10)", () 
     ].join("\n") });
     expect(h.forum.requests).toHaveLength(2);
     expect(gqlTexts(h.forum)[1]).toContain(`ids: users(selector: {usersByUserIds: {userIds: ["${ALICE}", "${GONE}", "${CAROL}"]}}, limit: 3) { results { _id slug displayName deleteContent } }`);
-    // Q76: liker karma is never shown, though the batch answers it.
+    // Liker karma is never shown, though the batch answers it.
     expect(out.text).not.toMatch(/170,?469/);
     expectClean(h);
   });
 
-  it("L10 a lens's likers carried as {_id, displayName} are named by their snapshot name with the batch's user_slug", async () => {
+  it("a lens's likers carried as {_id, displayName} are named by their snapshot name with the batch's user_slug", async () => {
     const h = harness();
     const out = await h.call("get_reactions", { tag: LIKED_LENS });
     expect(out.isError, out.text).toBe(false);
@@ -365,7 +365,7 @@ describe("get_reactions: likers in the live shape {_id, displayName} (L10)", () 
     expectClean(h);
   });
 
-  it("L10 naming the likers costs one request more than a page with no named likers, whose entry without an id is counted, not named", async () => {
+  it("naming the likers costs one request more than a page with no named likers, whose entry without an id is counted, not named", async () => {
     const h = harness();
     expect((await h.call("get_reactions", { tag: UNNAMED_PAGE })).text.split("\n")[3]).toBe("page score 2 (1 vote) · likes 1: 1 unnamed");
     const unnamed = h.forum.requests.length;
@@ -385,8 +385,8 @@ const manyReactionsPost = (): FixtureEntry[] => {
     extendedScore: comment.result.extendedScore,
   }), { afVoteCount: 0 });
   return [
-    gqlEntry({ root: "post", id: "manyReactsPost001" }, { result: post }, "§13.3"),
-    gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "many-reactions" }, limit: 2 }, { results: [post] }, "§3.2"),
+    gqlEntry({ root: "post", id: "manyReactsPost001" }, { result: post }, "get_reactions"),
+    gqlEntry({ root: "posts", view: "slugPost", terms: { slug: "many-reactions" }, limit: 2 }, { results: [post] }, "get_reactions"),
   ];
 };
 
@@ -395,16 +395,16 @@ const slugOnlyTag = (): FixtureEntry[] => {
   const page = rawTagFull({ _id: "CounterfactTag0001", name: "Counterfactuality", slug: "counterfactuality", baseScore: 9, voteCount: 4, extendedScore: null });
   const missing = { message: "app.missing_document" };
   return [
-    gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "counterfactuality" }, limit: 1 }, { results: [page] }, "§10.2"),
-    { source: "§10.2", match: { root: "tag", id: "counterfactuality" }, error: missing },
-    { source: "§10.2", match: { root: "multiDocument", id: "counterfactuality" }, error: missing },
+    gqlEntry({ root: "tags", view: "tagBySlug", terms: { slug: "counterfactuality" }, limit: 1 }, { results: [page] }, "get_reactions"),
+    { source: "get_reactions", match: { root: "tag", id: "counterfactuality" }, error: missing },
+    { source: "get_reactions", match: { root: "multiDocument", id: "counterfactuality" }, error: missing },
   ];
 };
 
 describe("get_reactions: identifiers, continuations and failures", () => {
   const families = ["posts", "comments", "tags", "users"] as const;
 
-  it("¶3.1.2 a bare 17-character string is tried as an id and as a slug in the one item request", async () => {
+  it("a bare 17-character string is tried as an id and as a slug in the one item request", async () => {
     const h = createHarness({ families, extra: slugOnlyTag() });
     expect((await h.call("get_reactions", { tag: "counterfactuality" })).text).toBe([
       'get_reactions — wiki page "Counterfactuality"',
@@ -419,13 +419,13 @@ describe("get_reactions: identifiers, continuations and failures", () => {
     expectClean(h);
   });
 
-  it("¶3.7 the notes of a URL stay in the request echo", async () => {
+  it("the notes of a URL stay in the request echo", async () => {
     const out = (await h0().call("get_reactions", { post: "https://www.lesswrong.com/posts/reactsPost0000001/a-post-readers-reacted-to?commentId=reactsCmnt0000001" })).text;
     expect(out.split("\n")[1]).toBe(
       'Request: post → "A Post Readers Reacted To" (post_id reactsPost0000001) by "Eliezer Yudkowsky" (user_slug eliezer_yudkowsky) · linked comment ignored');
   });
 
-  it("¶3.6 a cursor continues the same page when the item is given again, as a slug too; another item is bad_input", async () => {
+  it("a cursor continues the same page when the item is given again, as a slug too; another item is bad_input", async () => {
     const h = createHarness({ families, extra: [...manyReactionsEntries(), ...manyReactionsPost()] });
     const p1 = (await h.call("get_reactions", { post: "many-reactions", max_tokens: 2000 })).text;
     const cursor = printedCursor(p1)!;
@@ -441,7 +441,7 @@ describe("get_reactions: identifiers, continuations and failures", () => {
       /^Error \(bad_input\): this cursor was issued for different parameters \(comment: cursor has none, call has "manyReactsCmnt001"\)\./);
   });
 
-  it("¶2.3 a remembered not_found costs no request", async () => {
+  it("a remembered not_found costs no request", async () => {
     const h = h0();
     const first = (await h.call("get_reactions", { post: "AAAAAAAAAAAAAAAAA" })).text;
     const n = h.forum.requests.length;
@@ -449,13 +449,13 @@ describe("get_reactions: identifiers, continuations and failures", () => {
     expect(h.forum.requests.length).toBe(n);
   });
 
-  it("P18 hidden comment karma sends no reactor request", async () => {
+  it("hidden comment karma sends no reactor request", async () => {
     const h = h0();
     await h.call("get_reactions", { comment: "hiddenKarmaCmnt01" });
     expect(h.forum.requests).toHaveLength(1);
   });
 
-  it("P7 the author of an anonymous post is never named", async () => {
+  it("the author of an anonymous post is never named", async () => {
     const post = withExtra(rawPostFull({
       _id: "anonReactsPost001", title: "An Anonymous Reacted Post", slug: "an-anonymous-reacted-post", af: false, hideAuthor: true,
       baseScore: 8, voteCount: 6, afBaseScore: 0, user: rawUserRef({ _id: "aliceUserId000001", slug: "alice", displayName: "Alice", deleted: false, deleteContent: false }),
@@ -466,8 +466,8 @@ describe("get_reactions: identifiers, continuations and failures", () => {
     }), { afVoteCount: 0 });
     const bob = rawUserCard({ _id: "bobUserId00000001", slug: "bob", displayName: "Robert", deleted: false, deleteContent: false });
     const h = createHarness({ families, extra: [
-      gqlEntry({ root: "post", id: "anonReactsPost001" }, { result: post }, "§6.6"),
-      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: ["bobUserId00000001"] }, limit: 1 }, { results: [bob] }, "§9.8"),
+      gqlEntry({ root: "post", id: "anonReactsPost001" }, { result: post }, "get_reactions"),
+      gqlEntry({ root: "users", view: "usersByUserIds", terms: { userIds: ["bobUserId00000001"] }, limit: 1 }, { results: [bob] }, "get_reactions"),
     ] });
     const out = (await h.call("get_reactions", { post: "anonReactsPost001" })).text;
     expect(out).toBe([
@@ -486,7 +486,7 @@ describe("get_reactions: identifiers, continuations and failures", () => {
 
   it("a failed reactor request is the call's error, never a page of accounts not publicly visible", async () => {
     const failing: FixtureEntry = {
-      source: "§9.8", match: { root: "users", view: "usersByUserIds", terms: { userIds: ["carolUserId000001"] }, limit: 1 },
+      source: "get_reactions", match: { root: "users", view: "usersByUserIds", terms: { userIds: ["carolUserId000001"] }, limit: 1 },
       error: { message: "Something went wrong" },
     };
     const h = createHarness({ families, extra: [failing] });
@@ -499,9 +499,9 @@ describe("get_reactions: people told apart by id, the vote count other tools pri
   const families = ["posts", "comments", "tags", "users"] as const;
   const X = { userId: "hiddenUserX000001", displayName: "X" };
   const Y = { userId: "hiddenUserY000001", displayName: "Y" };
-  const noneNamed = gqlEntry({ root: "users", view: "usersByUserIds" }, { results: [] }, "§9.1");
+  const noneNamed = gqlEntry({ root: "users", view: "usersByUserIds" }, { results: [] }, "get_reactions");
   const comment = (id: string, o: { baseScore: number; voteCount: number; extendedScore: unknown }) =>
-    gqlEntry({ root: "comment", id }, { result: { ...rawCommentList({ _id: id, afBaseScore: null, af: false, ...o }), afVoteCount: 0 } }, "§13.3");
+    gqlEntry({ root: "comment", id }, { result: { ...rawCommentList({ _id: id, afBaseScore: null, af: false, ...o }), afVoteCount: 0 } }, "get_reactions");
   const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
   it("two accounts the batch drops are two people, never one person ×2; one person's several entries are one person ×n", async () => {
@@ -521,8 +521,8 @@ describe("get_reactions: people told apart by id, the vote count other tools pri
     const page = rawTagFull({ _id: id, name: "Two Hidden Likes", slug: "two-hidden-likes", baseScore: 3, voteCount: 2,
       extendedScore: { reacts: {}, usersWhoLiked: [{ _id: X.userId, displayName: "X" }, { _id: Y.userId, displayName: "Y" }] } });
     const h = createHarness({ families, extra: [
-      gqlEntry({ root: "tag", id }, { result: page }, "§10.3"),
-      { source: "§10.2", match: { root: "multiDocument", id }, error: { message: "app.missing_document" } },
+      gqlEntry({ root: "tag", id }, { result: page }, "get_reactions"),
+      { source: "get_reactions", match: { root: "multiDocument", id }, error: { message: "app.missing_document" } },
       noneNamed,
     ] });
     expect((await h.call("get_reactions", { tag: id })).text).toContain("page score 3 (2 votes) · likes 2: account not publicly visible, account not publicly visible\n");

@@ -16,7 +16,7 @@ const pending = (c: { init: RequestInit }) =>
   );
 
 describe("endpoints and headers", () => {
-  it("S1 Q67 Q50.45 D12 sends only POST to the two LessWrong endpoints, redirect manual, with exactly the four headers", async () => {
+  it("sends only POST to the two LessWrong endpoints, redirect manual, with exactly the four headers", async () => {
     const rig = httpRig(OK);
     await rig.http.fetch(req('{"q":1}'), rig.ctx());
     await rig.http.fetch(req('{"queries":[]}', "search"), rig.ctx("search"));
@@ -40,7 +40,7 @@ describe("endpoints and headers", () => {
 });
 
 describe("single flight and spacing", () => {
-  it("Q136 D13 one request in flight, first in first out, 3,000 ms between request starts", async () => {
+  it("one request in flight, first in first out, 3,000 ms between request starts", async () => {
     const rig = httpRig(async () => {
       await Promise.resolve();
       await Promise.resolve();
@@ -53,7 +53,7 @@ describe("single flight and spacing", () => {
     expect(rig.inFlightMax()).toBe(1);
   });
 
-  it("D13 ¶7 two calls at once share the queue: requests interleave 3,000 ms apart, never overlap, each call counts only its own", async () => {
+  it("two calls at once share the queue: requests interleave 3,000 ms apart, never overlap, each call counts only its own", async () => {
     const rig = httpRig(async () => {
       await rig.clock.sleep(2000); // each answer takes 2 s of fake time
       return OK();
@@ -71,7 +71,7 @@ describe("single flight and spacing", () => {
     expect([ctxA.requestsUsed, ctxB.requestsUsed]).toEqual([3, 3]);
   });
 
-  it("¶7 a call whose 40 s mark passes while it waits behind another call's request sends nothing", async () => {
+  it("a call whose 40 s mark passes while it waits behind another call's request sends nothing", async () => {
     const rig = httpRig(async () => {
       await rig.clock.sleep(41_000);
       return OK();
@@ -84,7 +84,7 @@ describe("single flight and spacing", () => {
     expect(rig.calls).toHaveLength(1);
   });
 
-  it("D13 adaptive spacing doubles after a non-JSON 200 up to 30 s and halves after 10 consecutive successes", async () => {
+  it("adaptive spacing doubles after a non-JSON 200 up to 30 s and halves after 10 consecutive successes", async () => {
     let n = 0;
     const rig = httpRig(() => (n++ < 4 ? new Response("<html>challenge</html>", { status: 200 }) : OK()));
     for (let i = 0; i < 15; i++) await rig.http.fetch(req(`{"i":${i}}`), rig.ctx()).catch(() => undefined);
@@ -95,8 +95,8 @@ describe("single flight and spacing", () => {
   });
 });
 
-describe("rate limits (Q136)", () => {
-  it("Q136 a 429 with Retry-After in seconds pauses the whole process: later calls get rate_limited at once, with no request", async () => {
+describe("rate limits", () => {
+  it("a 429 with Retry-After in seconds pauses the whole process: later calls get rate_limited at once, with no request", async () => {
     let first = true;
     const rig = httpRig(() => {
       if (!first) return OK();
@@ -118,7 +118,7 @@ describe("rate limits (Q136)", () => {
   it.each([
     ["Thu, 22 Oct 2026 12:05:00 GMT", "2026-10-22 12:05 UTC (about 5 min)"],
     ["3600", "2026-10-22 12:15 UTC (about 15 min)"],
-  ])("Q136 a 503 with Retry-After %s pauses until %s (HTTP date; capped at 15 minutes)", async (ra, until) => {
+  ])("a 503 with Retry-After %s pauses until %s (HTTP date; capped at 15 minutes)", async (ra, until) => {
     const rig = httpRig(() => jsonResponse({}, 503, { "retry-after": ra }));
     const e = await caught(rig.http.fetch(req(), rig.ctx()));
     expect(e).toMatchObject({ category: "rate_limited", message: limited(until, 503) });
@@ -126,7 +126,7 @@ describe("rate limits (Q136)", () => {
   });
 
   it.each(["1.5", "-1", "5 GMT"])(
-    "Q136 a Retry-After of %s is neither whole seconds nor an HTTP date, so it counts as absent: the escalating pause applies",
+    "a Retry-After of %s is neither whole seconds nor an HTTP date, so it counts as absent: the escalating pause applies",
     async (ra) => {
       const rig = httpRig(() => jsonResponse({}, 503, { "retry-after": ra }));
       const e = await caught(rig.http.fetch(req(), rig.ctx()));
@@ -135,7 +135,7 @@ describe("rate limits (Q136)", () => {
     },
   );
 
-  it("Q136 without Retry-After the pauses escalate 1, 5, 15, 15 minutes, and reset after 30 minutes without an episode", async () => {
+  it("without Retry-After the pauses escalate 1, 5, 15, 15 minutes, and reset after 30 minutes without an episode", async () => {
     const rig = httpRig(() => jsonResponse({}, 503));
     const until = async () => {
       const e = await caught(rig.http.fetch(req(`{"t":${rig.clock.now()}}`), rig.ctx()));
@@ -153,7 +153,7 @@ describe("rate limits (Q136)", () => {
     expect(rig.calls).toHaveLength(5);
   });
 
-  it("Q136 ¶7 a 429 whose pause ends within 10 s is retried inside the call; the retries are not charged to the call's cap", async () => {
+  it("a 429 whose pause ends within 10 s is retried inside the call; the retries are not charged to the call's cap", async () => {
     const statuses = [429, 429, 200];
     const rig = httpRig((_c, i) => (statuses[i] === 200 ? OK() : jsonResponse({}, 429, { "retry-after": "5" })), {
       config: { spacingMs: 0 },
@@ -165,7 +165,7 @@ describe("rate limits (Q136)", () => {
     expect(ctx.requestsUsed).toBe(1);
   });
 
-  it("¶7 a call with maxRequests 1 gets its in-call 429 retry: a 429 Retry-After 5 then 200 → 200, 2 fetches, requestsUsed 1", async () => {
+  it("a call with maxRequests 1 gets its in-call 429 retry: a 429 Retry-After 5 then 200 → 200, 2 fetches, requestsUsed 1", async () => {
     const rig = httpRig((_c, i) => (i === 0 ? jsonResponse({}, 429, { "retry-after": "5" }) : OK()), { config: { spacingMs: 0 } });
     const ctx = rig.ctx("get_post", { maxRequests: 1 });
     expect((await rig.http.fetch(req(), ctx)).status).toBe(200);
@@ -174,14 +174,14 @@ describe("rate limits (Q136)", () => {
     expect(ctx.mayStartRequest()).toBe(false);
   });
 
-  it("Q136 at most two in-call retries: a third 429 is rate_limited", async () => {
+  it("at most two in-call retries: a third 429 is rate_limited", async () => {
     const rig = httpRig(() => jsonResponse({}, 429, { "retry-after": "5" }), { config: { spacingMs: 0 } });
     const e = await caught(rig.http.fetch(req(), rig.ctx()));
     expect(rig.calls).toHaveLength(3);
     expect(e).toMatchObject({ category: "rate_limited", message: limited("2026-10-22 12:00:15 UTC (about 5 s)") });
   });
 
-  it("Q136 no in-call retry when the pause would end after the 40 s mark", async () => {
+  it("no in-call retry when the pause would end after the 40 s mark", async () => {
     const rig = httpRig(() => jsonResponse({}, 429, { "retry-after": "5" }), { config: { spacingMs: 0 } });
     const ctx = rig.ctx();
     rig.clock.advance(36_000);
@@ -191,7 +191,7 @@ describe("rate limits (Q136)", () => {
   });
 });
 
-describe("retries and failures (¶7 table)", () => {
+describe("retries and failures (table)", () => {
   it("a 502 with an empty body is retried once after 3 s plus up to 20 % jitter, then forum_error", async () => {
     const rig = httpRig(() => new Response("", { status: 502 }));
     const e = await caught(rig.http.fetch(req(), rig.ctx()));
@@ -208,7 +208,7 @@ describe("retries and failures (¶7 table)", () => {
     expect(rig.calls).toHaveLength(2);
   });
 
-  it("¶7 a call with maxRequests 1 gets its transient retry: an empty 502 then 200 → 200, 2 fetches, requestsUsed 1", async () => {
+  it("a call with maxRequests 1 gets its transient retry: an empty 502 then 200 → 200, 2 fetches, requestsUsed 1", async () => {
     const rig = httpRig((_c, i) => (i === 0 ? new Response("", { status: 502 }) : OK()));
     const ctx = rig.ctx("get_post", { maxRequests: 1 });
     expect((await rig.http.fetch(req(), ctx)).status).toBe(200);
@@ -217,7 +217,7 @@ describe("retries and failures (¶7 table)", () => {
     expect(ctx.mayStartRequest()).toBe(false);
   });
 
-  it("¶7 a call with maxRequests 1 gets its transient retry: a network error then 200 → 200, 2 fetches, requestsUsed 1", async () => {
+  it("a call with maxRequests 1 gets its transient retry: a network error then 200 → 200, 2 fetches, requestsUsed 1", async () => {
     const rig = httpRig((_c, i) => {
       if (i === 0) throw new TypeError("fetch failed");
       return OK();
@@ -228,13 +228,13 @@ describe("retries and failures (¶7 table)", () => {
     expect(ctx.requestsUsed).toBe(1);
   });
 
-  it("¶7 D13 a transient retry keeps the spacing between request starts: with spacing 5 s the retry starts at 5 s, not 3.3 s", async () => {
+  it("a transient retry keeps the spacing between request starts: with spacing 5 s the retry starts at 5 s, not 3.3 s", async () => {
     const rig = httpRig((_c, i) => (i === 0 ? new Response("", { status: 502 }) : OK()), { config: { spacingMs: 5000 } });
     expect((await rig.http.fetch(req(), rig.ctx())).status).toBe(200);
     expect(rig.calls.map((c) => c.at - rig.calls[0].at)).toEqual([0, 5000]);
   });
 
-  it("¶7 D13 a transient retry is counted in the session windows", async () => {
+  it("a transient retry is counted in the session windows", async () => {
     const rig = httpRig((_c, i) => (i === 0 ? new Response("", { status: 502 }) : OK()), {
       config: { spacingMs: 0, sessionWindows: [{ ms: 600_000, requests: 2, bytes: 104_857_600, label: "10 minutes" }] },
     });
@@ -244,7 +244,7 @@ describe("retries and failures (¶7 table)", () => {
     expect(rig.calls).toHaveLength(2);
   });
 
-  it("¶7 a transient retry whose delay crosses the 40 s mark is refused as time limit and not sent", async () => {
+  it("a transient retry whose delay crosses the 40 s mark is refused as time limit and not sent", async () => {
     const rig = httpRig(() => new Response("", { status: 502 }));
     const ctx = rig.ctx();
     rig.clock.advance(38_000);
@@ -253,7 +253,7 @@ describe("retries and failures (¶7 table)", () => {
     expect(ctx.stopped).toBe("time limit");
   });
 
-  it("Q86 a search 500 after its retry is forum_error \"the forum's search failed\"", async () => {
+  it("a search 500 after its retry is forum_error \"the forum's search failed\"", async () => {
     const rig = httpRig(() => new Response("", { status: 500 }));
     const e = await caught(rig.http.fetch(req('{"queries":[]}', "search"), rig.ctx("search")));
     expect(rig.calls).toHaveLength(2);
@@ -270,7 +270,7 @@ describe("retries and failures (¶7 table)", () => {
     expect(e).toMatchObject({ message: "The forum returned an error while loading the post (HTTP 500). Try again later." });
   });
 
-  it("S1 a 3xx is never followed and never retried", async () => {
+  it("a 3xx is never followed and never retried", async () => {
     const rig = httpRig(
       () => new Response(null, { status: 302, headers: { location: "https://www.alignmentforum.org/" } }),
     );
@@ -306,7 +306,7 @@ describe("retries and failures (¶7 table)", () => {
     expect(rig.calls[1].at - rig.calls[0].at).toBe(6000);
   });
 
-  it("§5 a text 400 from the search endpoint is the forum's own error shape: returned to the caller, the spacing unchanged", async () => {
+  it("a text 400 from the search endpoint is the forum's own error shape: returned to the caller, the spacing unchanged", async () => {
     const rig = httpRig((_c, i) =>
       i === 0 ? new Response("Invalid facet: x", { status: 400, headers: { "content-type": "text/plain" } }) : OK(),
     );
@@ -322,7 +322,7 @@ describe("retries and failures (¶7 table)", () => {
     expect(e).toMatchObject({ message: "The forum returned an error while loading the post (HTTP 404). Try again later." });
   });
 
-  it("S7 a 400 is returned to the caller, GraphQL JSON and search text alike", async () => {
+  it("a 400 is returned to the caller, GraphQL JSON and search text alike", async () => {
     const rig = httpRig((c) =>
       c.url.endsWith("/graphql")
         ? jsonResponse({ errors: [{ message: "x" }] }, 400)
@@ -336,7 +336,7 @@ describe("retries and failures (¶7 table)", () => {
     expect(rig.calls).toHaveLength(2);
   });
 
-  it("¶7 a network error then an empty 502 makes exactly two fetches, then forum_error (HTTP 502): one transient retry per fetch, whichever failure used it", async () => {
+  it("a network error then an empty 502 makes exactly two fetches, then forum_error (HTTP 502): one transient retry per fetch, whichever failure used it", async () => {
     const rig = httpRig((_c, i) => {
       if (i === 0) throw new TypeError("fetch failed");
       return new Response("", { status: 502 });
@@ -352,7 +352,7 @@ describe("retries and failures (¶7 table)", () => {
   it.each([
     [504, () => new Response("", { status: 504 }), 2, "HTTP 504"],
     [0, () => Response.error(), 1, "the forum redirected the request"],
-  ])("¶7 status %i: %i fetches, then forum_error (%s)", async (_status, answer, fetches, short) => {
+  ])("status %i: %i fetches, then forum_error (%s)", async (_status, answer, fetches, short) => {
     const rig = httpRig(answer);
     const e = await caught(rig.http.fetch(req(), rig.ctx()));
     expect(rig.calls).toHaveLength(fetches);
@@ -402,7 +402,7 @@ describe("time, cancellation, budget, logs", () => {
     }
   });
 
-  it("¶7 the spacing wait ends at the call's 40 s mark: a call whose next slot lies past the mark stops at the mark, not at the slot", async () => {
+  it("the spacing wait ends at the call's 40 s mark: a call whose next slot lies past the mark stops at the mark, not at the slot", async () => {
     const rig = httpRig(OK, { config: { spacingMs: 30_000 } });
     const t0 = rig.clock.now();
     const ctx = rig.ctx(); // started at t0: its mark is t0 + 40 s
@@ -414,7 +414,7 @@ describe("time, cancellation, budget, logs", () => {
     expect(rig.calls).toHaveLength(1);
   });
 
-  it("¶7 a call queued behind a hung request stops at its own 40 s mark, before that request's 45 s timeout", async () => {
+  it("a call queued behind a hung request stops at its own 40 s mark, before that request's 45 s timeout", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       const rig = httpRig(pending, { config: { spacingMs: 30_000 } });
@@ -479,7 +479,7 @@ describe("time, cancellation, budget, logs", () => {
     expect(rig.calls).toHaveLength(1);
   });
 
-  it("¶7 ctx.beginRequest() runs before each send: the request cap and the 40 s rule stop the call with no request", async () => {
+  it("ctx.beginRequest() runs before each send: the request cap and the 40 s rule stop the call with no request", async () => {
     const rig = httpRig(OK);
     const ctx = rig.ctx("get_post", { maxRequests: 1 });
     await rig.http.fetch(req('{"n":1}'), ctx);
@@ -490,7 +490,7 @@ describe("time, cancellation, budget, logs", () => {
     expect(rig.calls).toHaveLength(1);
   });
 
-  it("¶7 logs one stderr line per answer: label, status, ms, bytes, hit or miss", async () => {
+  it("logs one stderr line per answer: label, status, ms, bytes, hit or miss", async () => {
     const rig = httpRig(OK);
     await rig.http.fetch(req(), rig.ctx());
     expect(rig.logLines).toEqual(["[lesswrong-mcp] t 200 0ms 16B miss"]);

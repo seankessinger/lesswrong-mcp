@@ -7,7 +7,7 @@ import { feed, h0, ids, RD_SEL, WA_SEL } from "../support/feeds";
 import { gqlTexts, printedCursor } from "../support/requests";
 import { SAMPLE_AUTHOR, gqlEntry, rawCommentList, rawPostRef } from "../support/builders";
 
-/** #185: the site's home list asks only for posts from the last 90 days, from the start of the hour (LWHomePosts dateCutoff). */
+/** The site's home list asks only for posts from the last 90 days, from the start of the hour (LWHomePosts dateCutoff). */
 const AFTER = "2026-07-24T12:00:00.000Z";
 const FRONT = 'f: posts(selector: {magic: {forum: true, filterSettings: {personalBlog: "Hidden", tags: [{tagId: "Ng8Gice9KNkncxqcj", tagName: "Rationality", filterMode: "TagDefault"}, {tagId: "3uE2pXvbcnS9nnZRE", tagName: "World Modeling", filterMode: "TagDefault"}]}, after: "2026-07-24T12:00:00.000Z"}}';
 
@@ -16,7 +16,7 @@ describe("get_feed: templates", () => {
     expect(FEED_LIMITS).toEqual({ popular_comments: 100, this_week: 300, dialogues: 100, best_of: 1000, recent_discussion: 20 });
   });
 
-  it("Q19 Q113 Q114 the nine feed templates, exact text; isolation and TTLs", () => {
+  it("the nine feed templates, exact text; isolation and TTLs", () => {
     const t = (o: ReturnType<typeof feedOp>) => [o.template, o.text, o.isolate ?? false, o.ttlMs];
     expect(t(feedOp("frontpage", { limit: 100, offset: 0, after: AFTER }))).toEqual(["feed_frontpage", `${FRONT}, limit: 100, offset: 0) { results { ...POST_CARD } }`, false, 120_000]);
     expect(feedOp("frontpage", { limit: 20, after: AFTER }).text).toBe(`${FRONT}, limit: 20, offset: 0) { results { ...POST_CARD } }`);
@@ -33,7 +33,7 @@ describe("get_feed: templates", () => {
     expect(t(feedOp("spotlight", {}))).toEqual(["feed_spotlight", "f: currentSpotlight { documentType customTitle customSubtitle lastPromotedAt post { ...POST_CARD } sequence { ...SEQ_CARD } tag { ...TAG_CARD } }", false, 1_800_000]);
   });
 
-  it("Q19 cutoff null is never sent; RecentDiscussionFeed takes at most 20; never an af term", () => {
+  it("cutoff null is never sent; RecentDiscussionFeed takes at most 20; never an af term", () => {
     expect(() => feedOp("recent_discussion", { limit: 20, cutoff: null })).toThrow("Unexpected failure in feed_recent_discussion (cutoff null is never sent). Please report this.");
     expect(() => feedOp("recent_discussion", { limit: 21 })).toThrow("Unexpected failure in feed_recent_discussion (limit 21 over 20 on RecentDiscussionFeed). Please report this.");
     expect(() => feedOp("frontpage", { after: AFTER })).toThrow("Unexpected failure in feed_frontpage (page.limit is required). Please report this.");
@@ -44,7 +44,7 @@ describe("get_feed: templates", () => {
 });
 
 describe("get_feed: the offset feeds", () => {
-  it("#185 frontpage asks only for posts from the last 90 days, counted from the start of the hour, as the site's home list does", async () => {
+  it("frontpage asks only for posts from the last 90 days, counted from the start of the hour, as the site's home list does", async () => {
     const h = h0();
     h.clock.advance(34 * 60_000 + 56_000); // 12:34:56: the same hour
     await feed(h, { feed: "frontpage", limit: 3 });
@@ -54,7 +54,7 @@ describe("get_feed: the offset feeds", () => {
     expect(gqlTexts(h.forum).at(-1)).toContain(', after: "2026-07-24T13:00:00.000Z"}}');
     expectClean(h);
   });
-  it("#185 a frontpage cursor keeps its listing's cutoff when the hour turns, as one visit to the site keeps one", async () => {
+  it("a frontpage cursor keeps its listing's cutoff when the hour turns, as one visit to the site keeps one", async () => {
     const h = h0();
     h.clock.advance(34 * 60_000); // 12:34
     const first = await feed(h, { feed: "frontpage", limit: 3 });
@@ -68,7 +68,7 @@ describe("get_feed: the offset feeds", () => {
     expectClean(h);
   });
 
-  it("D10 D11 Q113 L5 frontpage: the forum's order, pinned first, events, hidden posts dropped, offset paging with C-DRIFT", async () => {
+  it("frontpage: the forum's order, pinned first, events, hidden posts dropped, offset paging with C-DRIFT", async () => {
     const h = h0();
     const out = await feed(h, { feed: "frontpage", limit: 3 });
     const lines = out.split("\n");
@@ -86,7 +86,7 @@ describe("get_feed: the offset feeds", () => {
     expectClean(h);
   });
 
-  it("Q113 frontpage af_only: the same query with no af term, raw pages of 100, at most 2, kept in the forum's order", async () => {
+  it("frontpage af_only: the same query with no af term, raw pages of 100, at most 2, kept in the forum's order", async () => {
     const h = h0();
     const out = await feed(h, { feed: "frontpage", af_only: true, limit: 3 });
     expect(ids(out)).toEqual(["uMQ3cqWDPHhjtiesc", "SwYBLQvo8MddDcCwz"]);
@@ -98,7 +98,7 @@ describe("get_feed: the offset feeds", () => {
     expectClean(h);
   });
 
-  it("L5 quick_takes: the logged-out set in the forum's order, offset paging, C-DRIFT", async () => {
+  it("quick_takes: the logged-out set in the forum's order, offset paging, C-DRIFT", async () => {
     const h = h0();
     const out = await feed(h, { feed: "quick_takes" });
     expect([...out.matchAll(/comment_id ([A-Za-z0-9]{17})$/gm)].map((m) => m[1])).toEqual(["quickTakeEy000001", "quickTakePaul0001"]);
@@ -142,8 +142,8 @@ describe("get_feed: the offset feeds", () => {
     const posts = [1, 2].map((i) => rawPostRef({ _id: `DeepFront${String(i).padStart(8, "0")}`, title: `Deep ${i}`, slug: `deep-${i}` }));
     const takes = [1, 2].map((i) => rawCommentList({ _id: `DeepTake0${String(i).padStart(8, "0")}`, postedAt: "2026-10-20T00:00:00.000Z" }));
     const h = h0([
-      gqlEntry({ root: "posts", view: "magic", terms: { forum: true }, limit: 20, offset: 2000 }, { results: posts.map((p) => ({ ...p, postedAt: "2026-10-20T00:00:00.000Z", baseScore: 10, voteCount: 2, afBaseScore: null, commentCount: 0, afCommentCount: 0, url: null, debate: false, collabEditorDialogue: false, curatedDate: null, frontpageDate: "2026-10-20T00:00:00.000Z", sticky: false, legacy: false, lastCommentedAt: null, userId: "nmk3nLpQE89dMRzzN", user: { _id: "nmk3nLpQE89dMRzzN", slug: "eliezer_yudkowsky", displayName: "Eliezer Yudkowsky", deleted: false, deleteContent: false }, coauthors: [], tags: [], tagRelevance: {}, reviewWinner: null })) }, "§14.2"),
-      gqlEntry({ root: "comments", view: "shortformFrontpage", limit: 20, offset: 2000 }, { results: takes }, "§14.4"),
+      gqlEntry({ root: "posts", view: "magic", terms: { forum: true }, limit: 20, offset: 2000 }, { results: posts.map((p) => ({ ...p, postedAt: "2026-10-20T00:00:00.000Z", baseScore: 10, voteCount: 2, afBaseScore: null, commentCount: 0, afCommentCount: 0, url: null, debate: false, collabEditorDialogue: false, curatedDate: null, frontpageDate: "2026-10-20T00:00:00.000Z", sticky: false, legacy: false, lastCommentedAt: null, userId: "nmk3nLpQE89dMRzzN", user: { _id: "nmk3nLpQE89dMRzzN", slug: "eliezer_yudkowsky", displayName: "Eliezer Yudkowsky", deleted: false, deleteContent: false }, coauthors: [], tags: [], tagRelevance: {}, reviewWinner: null })) }, "get_feed"),
+      gqlEntry({ root: "comments", view: "shortformFrontpage", limit: 20, offset: 2000 }, { results: takes }, "get_feed"),
     ]);
     const effective = (feed: "frontpage" | "quick_takes") => getFeedEffective({ feed, af_only: false, sort: "new", limit: 10, max_tokens: 15000 }, feed);
     const deep = (feed: "frontpage" | "quick_takes") =>
@@ -168,7 +168,7 @@ describe("get_feed: the offset feeds", () => {
 });
 
 describe("get_feed: continuations and edges", () => {
-  it("¶3.6 a cursor repeated with another value is bad_input; the same value, or none, continues; the refusals hold for a cursor too", async () => {
+  it("a cursor repeated with another value is bad_input; the same value, or none, continues; the refusals hold for a cursor too", async () => {
     const h = h0();
     const cursor = printedCursor(await feed(h, { feed: "frontpage", limit: 3 }))!;
     expect(await feed(h, { cursor, limit: 5 })).toMatch(/^Error \(bad_input\): this cursor was issued for different parameters \(limit: cursor has 3, call has 5\)/);
@@ -178,7 +178,7 @@ describe("get_feed: continuations and edges", () => {
     expect(ids(await feed(h, { cursor }))).toEqual(["SwYBLQvo8MddDcCwz"]);
   });
 
-  it("P2 P3 D11 the rows dropped are only counted in the log, never named", async () => {
+  it("the rows dropped are only counted in the log, never named", async () => {
     const h = h0();
     await feed(h, { feed: "frontpage", limit: 3 });
     const dropped = h.logLines.filter((line) => line.includes("get_feed rows dropped"));
@@ -188,7 +188,7 @@ describe("get_feed: continuations and edges", () => {
   });
 
   it("a feed with nothing in its window uses the feed template once the end is known; a page with no items and a cursor never does", async () => {
-    const h = h0([gqlEntry({ root: "posts", view: "magic", terms: { forum: true } }, { results: [] }, "§4.4")]);
+    const h = h0([gqlEntry({ root: "posts", view: "magic", terms: { forum: true } }, { results: [] }, "get_feed")]);
     const first = await feed(h, { feed: "frontpage", limit: 3 });
     expect(first).not.toContain("nothing in its window");
     expect(first).toMatch(/^Stopped early \(request cap\); call get_feed with cursor "c_[A-Za-z0-9_-]{22}" to continue\./m);
@@ -199,7 +199,7 @@ describe("get_feed: continuations and edges", () => {
     expect(again).not.toContain("Position:");
   });
 
-  it("Q113 quick_takes af_only: kept locally, the short page names the filter", async () => {
+  it("quick_takes af_only: kept locally, the short page names the filter", async () => {
     const h = h0();
     const out = await feed(h, { feed: "quick_takes", af_only: true, limit: 5 });
     expect([...out.matchAll(/comment_id ([A-Za-z0-9]{17})$/gm)].map((m) => m[1])).toEqual(["quickTakePaul0001"]);
@@ -208,7 +208,7 @@ describe("get_feed: continuations and edges", () => {
     expectClean(h);
   });
 
-  it("¶3.7 rule 3 a quick take larger than the page is sliced and the cursor resumes inside it", async () => {
+  it("rule 3 a quick take larger than the page is sliced and the cursor resumes inside it", async () => {
     const container = rawPostRef({ _id: "quickTakesBox0001", title: "Eliezer Yudkowsky's Shortform", slug: "eliezer-yudkowsky-s-shortform", af: false, shortform: true });
     // The list form caps the body at about 1,500 tokens, so a long profile slug in the header keeps the block larger than the page.
     const long = rawCommentList({
@@ -216,7 +216,7 @@ describe("get_feed: continuations and edges", () => {
       user: { ...SAMPLE_AUTHOR, slug: `${SAMPLE_AUTHOR.slug}-${"x".repeat(200)}` },
       contents: { markdown: Array.from({ length: 4000 }, (_, i) => `word${i}`).join(" "), wordCount: 4000 },
     });
-    const h = h0([gqlEntry({ root: "comments", view: "shortformFrontpage", offset: 0 }, { results: [long] }, "§14.4")]);
+    const h = h0([gqlEntry({ root: "comments", view: "shortformFrontpage", offset: 0 }, { results: [long] }, "get_feed")]);
     const first = await feed(h, { feed: "quick_takes", limit: 2, max_tokens: 2000 });
     expect(first).toMatch(/\[… continues: about [\d,]+ more words; use the cursor\]/);
     expect(first).toContain("comment_id quickTakeLong0001");

@@ -1,4 +1,4 @@
-// Limits sweep (S8): the 20 MB download cap per call. Every answer is padded with trailing whitespace to about 10.5 MB (under the 12 MB
+// Limits sweep: the 20 MB download cap per call. Every answer is padded with trailing whitespace to about 10.5 MB (under the 12 MB
 // response cap), so a call's third request may no longer start.
 // Right behaviour: no call sends a request once it has downloaded 20 MB; a call stopped by the cap says so (`Stopped early
 // (request cap)` or an error), never ends as complete. (A stop before a mandatory request reading "internal … request cap
@@ -15,7 +15,7 @@ import { servicesFor } from "../support/services";
 
 const PAD = " ".repeat(10.5 * 1024 * 1024);
 
-describe("S8 byte cap sweep", () => {
+describe("byte cap sweep", () => {
   for (const c of GOLDEN) {
     it(c.name, async () => {
       const base = createHarness({ families: c.families, extra: c.extra?.() });

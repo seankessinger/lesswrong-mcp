@@ -13,17 +13,17 @@ const H = (extra: FixtureEntry[] = []) => createHarness({ families: FAMS, extra 
 // Under `user`, the forum's match count is left out because it would count the person's anonymous items.
 // The server's own "k of the first m hits" counts them just the same.
 describe("search under user: no own count tells of the person's anonymous hits", () => {
-  const owner = gqlEntry({ root: "GetUserBySlug", args: { slug: ANON_AUTHOR.slug } }, rawUserCard({ ...ANON_AUTHOR, groups: [] }), "§9.1");
+  const owner = gqlEntry({ root: "GetUserBySlug", args: { slug: ANON_AUTHOR.slug } }, rawUserCard({ ...ANON_AUTHOR, groups: [] }), "search.user_counts");
   const hit = (id: string, title: string) => ({ objectID: id, _id: id, title, userId: ANON_AUTHOR._id, postedAt: "2025-03-01T00:00:00.000Z", body: "On Node.js here." });
   const run = (anonymous: boolean) => H([
     owner,
     searchEntry({ index: "posts", query: "Node.js", facetFilters: [["userId:anonAuthorUser001"]] },
-      { hits: [hit("ownPublic00000001", "Public One"), hit("ownAnonymous00001", "Anonymous One")], nbHits: 2 }, "§5.2"),
+      { hits: [hit("ownPublic00000001", "Public One"), hit("ownAnonymous00001", "Anonymous One")], nbHits: 2 }, "search.user_counts"),
     gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["ownPublic00000001", "ownAnonymous00001"] } },
       { results: [
         rawPostCard({ _id: "ownPublic00000001", title: "Public One", userId: ANON_AUTHOR._id, user: ANON_AUTHOR }),
         rawPostCard({ _id: "ownAnonymous00001", title: "Anonymous One", hideAuthor: anonymous, userId: ANON_AUTHOR._id, user: ANON_AUTHOR }),
-      ] }, "§6.1"),
+      ] }, "search.user_counts"),
   ]).call("search", { phrases: ["Node.js"], user: ANON_AUTHOR.slug });
   it("the reply with one anonymous hit reads differently from one without it only in what is shown, not in a count", async () => {
     const withAnon = await run(true);
@@ -47,11 +47,11 @@ describe("search under user: no own count tells of the person's anonymous hits",
     const h = H([
       owner,
       searchEntry({ index: "posts", query: "Node.js", facetFilters: [["userId:anonAuthorUser001"]] },
-        { hits: ids.map((id, i) => hit(id, `Public ${i}`)), nbHits: 3 }, "§5.2"),
+        { hits: ids.map((id, i) => hit(id, `Public ${i}`)), nbHits: 3 }, "search.user_counts"),
       gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ids } },
-        { results: ids.map((id, i) => rawPostCard({ _id: id, title: `Public ${i}`, userId: ANON_AUTHOR._id, user: ANON_AUTHOR })) }, "§6.1"),
+        { results: ids.map((id, i) => rawPostCard({ _id: id, title: `Public ${i}`, userId: ANON_AUTHOR._id, user: ANON_AUTHOR })) }, "search.user_counts"),
       gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: [ids[2]!] }, limit: 1 },
-        { results: [rawPostCard({ _id: ids[2]!, title: "Public 2", userId: ANON_AUTHOR._id, user: ANON_AUTHOR })] }, "§6.1"),
+        { results: [rawPostCard({ _id: ids[2]!, title: "Public 2", userId: ANON_AUTHOR._id, user: ANON_AUTHOR })] }, "search.user_counts"),
     ]);
     const p1 = (await h.call("search", { phrases: ["Node.js"], user: ANON_AUTHOR.slug, limit: 2 })).text;
     expect(p1).toContain("\n2 of the 2 hits shown here contain the exact phrase\n");
@@ -65,9 +65,9 @@ describe("search under user: no own count tells of the person's anonymous hits",
     const h = H([
       owner,
       searchEntry({ index: "posts", query: "Node.js", facetFilters: [["userId:anonAuthorUser001"]] },
-        { hits: [hit("ownPublic00000001", "Public One"), hit("ownPublic00000002", "Public Two")], nbHits: 50 }, "§5.2"),
+        { hits: [hit("ownPublic00000001", "Public One"), hit("ownPublic00000002", "Public Two")], nbHits: 50 }, "search.user_counts"),
       gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["ownPublic00000001", "ownPublic00000002"] } },
-        { results: [1, 2].map((i) => rawPostCard({ _id: `ownPublic0000000${i}`, title: `Public ${i}`, userId: ANON_AUTHOR._id, user: ANON_AUTHOR })) }, "§6.1"),
+        { results: [1, 2].map((i) => rawPostCard({ _id: `ownPublic0000000${i}`, title: `Public ${i}`, userId: ANON_AUTHOR._id, user: ANON_AUTHOR })) }, "search.user_counts"),
     ]);
     h.forum.inject({ endpoint: "search", when: (b) => b.includes('"page":1'), status: 400,
       body: "search_phase_execution_exception: Result window is too large, from + size must be less than or equal to: [10000]" });
@@ -79,9 +79,9 @@ describe("search under user: no own count tells of the person's anonymous hits",
     const many = Array.from({ length: 400 }, (_, i) => rawUserRef({ _id: `coauthor${String(i).padStart(9, "0")}`, slug: `coauthor-${i}`, displayName: `Coauthor Number ${i}` }));
     const h = H([
       owner,
-      searchEntry({ index: "posts", query: "Node.js", facetFilters: [["userId:anonAuthorUser001"]] }, { hits: [hit("ownPublic00000001", "Public One")], nbHits: 1 }, "§5.2"),
+      searchEntry({ index: "posts", query: "Node.js", facetFilters: [["userId:anonAuthorUser001"]] }, { hits: [hit("ownPublic00000001", "Public One")], nbHits: 1 }, "search.user_counts"),
       gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["ownPublic00000001"] } },
-        { results: [rawPostCard({ _id: "ownPublic00000001", title: "Public One", userId: ANON_AUTHOR._id, user: ANON_AUTHOR, coauthors: many })] }, "§6.1"),
+        { results: [rawPostCard({ _id: "ownPublic00000001", title: "Public One", userId: ANON_AUTHOR._id, user: ANON_AUTHOR, coauthors: many })] }, "search.user_counts"),
     ]);
     const out = (await renderFullRecords(() => h.call("search", { phrases: ["Node.js"], user: ANON_AUTHOR.slug, max_tokens: 2000 }))).text;
     expect(out).toMatch(/^More available: /m);

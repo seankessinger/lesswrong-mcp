@@ -9,7 +9,7 @@ const listing = listTools(TOOLS);
 const schemaOf = (t: ToolName) => listing.find((l) => l.name === t)!.inputSchema as { properties: Record<string, Json>; required?: string[]; additionalProperties?: boolean };
 const sorted = (xs: readonly unknown[]) => [...xs].map(String).sort();
 
-/** ¶4: the parameters each tool accepts. */
+/** The parameters each tool accepts. */
 const ACCEPTS: Record<ToolName, string[]> = {
   find: ["items", "af_only", "limit", "cursor", "max_tokens"],
   search: ["kind", "query", "phrases", "exclude", "user", "tag", "post", "af_only", "date_from", "date_to", "sort", "limit", "cursor", "max_tokens"],
@@ -30,7 +30,7 @@ const ACCEPTS: Record<ToolName, string[]> = {
 };
 const REQUIRED: Partial<Record<ToolName, string[]>> = { find: ["items"], get_post: ["post"], get_user: ["user"], get_tag: ["tag"], get_sequence: ["sequence"], first_use: ["forms"], get_feed: ["feed"] };
 
-/** ¶3.2: the one shared definition of every parameter (enum and the declared exceptions are checked separately). */
+/** The one shared definition of every parameter (enum and the declared exceptions are checked separately). */
 const str = (min: number, max: number) => ({ type: "string", minLength: min, maxLength: max });
 const flag = (dflt: boolean) => ({ type: "boolean", default: dflt });
 const SHARED: Record<string, Json> = {
@@ -52,17 +52,17 @@ const ENUMS: Record<string, string[]> = {
   feed: ["best_of", "dialogues", "frontpage", "popular_comments", "quick_takes", "recent_discussion", "spotlight", "this_week", "wiki_activity"],
 };
 
-describe("vocabulary conformance (¶3.2, ¶9.3)", () => {
-  it("D6 TOOLS is exactly the 16 tools in ¶4 order; no generic query tool or raw-filter parameter", () => {
+describe("vocabulary conformance", () => {
+  it("TOOLS is exactly the 16 tools in TOOL_ORDER; no generic query tool or raw-filter parameter", () => {
     expect(TOOL_ORDER).toHaveLength(16);
-    // ¶4.1–4.16, in the spec's section order.
+    // In the order the tools are listed.
     expect([...TOOL_ORDER]).toEqual(["find", "search", "get_post", "get_comments", "list_posts", "list_comments", "get_user", "get_tag", "get_sequence",
       "list_sequences", "get_history", "first_use", "get_links", "get_reactions", "get_feed", "list_tags"]);
     for (const t of TOOL_ORDER) for (const p of Object.keys(schemaOf(t).properties)) expect(["view", "fields", "filter", "selector", "graphql", "terms"]).not.toContain(p);
   });
 
   for (const t of Object.keys(ACCEPTS) as ToolName[]) {
-    it(`${t}: accepts exactly its ¶4 parameters, each as ¶3.2 defines it`, () => {
+    it(`${t}: accepts exactly its parameters, each as the vocabulary defines it`, () => {
       const s = schemaOf(t);
       expect(sorted(Object.keys(s.properties))).toEqual(sorted(ACCEPTS[t]));
       expect(s.additionalProperties).toBe(false);
@@ -72,7 +72,7 @@ describe("vocabulary conformance (¶3.2, ¶9.3)", () => {
         if (name === "sort") {
           expect(prop.enum).toEqual(SORTS[t]!.allowed);
           expect(prop.default).toBe(SORTS[t]!.dflt);
-          // ¶9.3 "equals": nothing besides type, enum, default and description (no length, pattern or bound).
+          // "equals": nothing besides type, enum, default and description (no length, pattern or bound).
           const { description: _d, enum: _e, default: _f, ...rest } = prop;
           expect(rest, `${t}.${name}`).toEqual({ type: "string" });
         } else if (name === "kind") {
@@ -81,7 +81,7 @@ describe("vocabulary conformance (¶3.2, ¶9.3)", () => {
           const { description: _d, enum: _e, default: _f, ...rest } = prop;
           expect(rest, `${t}.${name}`).toEqual({ type: "string" });
         } else if (name !== "items") {
-          // ¶9.3 "equals the shared definition": type, default, bounds and pattern are compared whole (description aside), and a
+          // "equals the shared definition": type, default, bounds and pattern are compared whole (description aside), and a
           // parameter that has no enum in ENUMS must not gain one.
           const { description: _d, enum: en, ...rest } = prop;
           expect(rest, `${t}.${name}`).toEqual(SHARED[name]);

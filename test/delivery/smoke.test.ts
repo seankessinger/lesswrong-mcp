@@ -15,7 +15,7 @@ const good: SmokeInput = {
   transportErrors: [],
 };
 
-describe("smoke checks (¶9.4)", () => {
+describe("smoke checks", () => {
   it("a healthy session has no failures", () => {
     expect(smokeChecks(good)).toEqual([]);
   });
@@ -64,7 +64,7 @@ async function transportErrorsOf(env: Record<string, string>): Promise<string[]>
   return conn.transportErrors();
 }
 
-describe("connectStdioClient (¶9.4)", () => {
+describe("connectStdioClient", () => {
   it("is empty for a server that speaks only JSON-RPC, and returns a copy", async () => {
     const conn = await connectStdioClient(process.execPath, ["-e", STAND_IN_SERVER]);
     try {

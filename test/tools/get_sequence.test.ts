@@ -43,7 +43,7 @@ describe("get_sequence templates", () => {
     expect(getSequenceRequest2Ops({ sequenceId: PW as PublicSequenceId, listing: true }).every((o) => o.template === "get_sequence_req2")).toBe(true);
   });
 
-  it("Q62 P14 request 2: chapters with POST_CARD posts, stats, and the listing only when asked", () => {
+  it("request 2: chapters with POST_CARD posts, stats, and the listing only when asked", () => {
     const ops = getSequenceRequest2Ops({ sequenceId: PW as PublicSequenceId, listing: true });
     expect(ops.map((o) => o.text)).toEqual([
       'ch: chapters(selector: {SequenceChapters: {sequenceId: "5g5TkQTe9rmPS5vvM"}}, limit: 500) { results { _id title number posts { ...POST_CARD } } }',
@@ -56,7 +56,7 @@ describe("get_sequence templates", () => {
 });
 
 describe("get_sequence: a sequence", () => {
-  it("Q62 Q50.35 Q50.36 two requests; header, counts with site figures, posts chapter by chapter", async () => {
+  it("two requests; header, counts with site figures, posts chapter by chapter", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_sequence", { sequence: BS });
     expect(out.isError).toBe(false);
@@ -74,7 +74,7 @@ describe("get_sequence: a sequence", () => {
     expectClean(h);
   });
 
-  it("P2 P3 P7 P14 only public posts, unlisted and sub-question ones flagged; no anonymous author or hidden id printed", async () => {
+  it("only public posts, unlisted and sub-question ones flagged; no anonymous author or hidden id printed", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_sequence", { sequence: BS });
     expect(out.text).not.toContain("BsPost00000000002");
@@ -85,7 +85,7 @@ describe("get_sequence: a sequence", () => {
     expect(out.text).not.toContain("PLANTEDhiddenPst1");
   });
 
-  it("Q62 Q102 P4 deleted → not_public and unknown → not_found with no chapters or stats request; hidden → shown flagged", async () => {
+  it("deleted → not_public and unknown → not_found with no chapters or stats request; hidden → shown flagged", async () => {
     const h = createHarness({ families: FAMILIES });
     const deleted = await h.call("get_sequence", { sequence: "deletedSeq0000001" });
     expect(deleted.text).toMatch(/^Error \(not_public\): The forum refuses to show .* it is a sequence that is not publicly visible/);
@@ -127,7 +127,7 @@ describe("get_sequence: a marked post", () => {
     expect(checkNamesFull('get_sequence — x\n\nPosition: next: "T" (post_id a, LW only, in the next sequence of r: "Fake Beliefs")')).toEqual(['title "Fake Beliefs" printed without its id']);
   });
 
-  it("L4 the last post of a sequence in a numbered collection: next is the first post of the adjacent sequence (3 requests)", async () => {
+  it("the last post of a sequence in a numbered collection: next is the first post of the adjacent sequence (3 requests)", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_sequence", { sequence: PW, post: "pwLastPost0000001" });
     expect(h.forum.requests).toHaveLength(3);
@@ -138,7 +138,7 @@ describe("get_sequence: a marked post", () => {
     expectClean(h);
   });
 
-  it("¶2.2 step 5 the boundary neighbour is optional: past 40 s it is not requested; the adjacent sequence is named without its post and the page stops early with a cursor", async () => {
+  it("the boundary neighbour is optional: past 40 s it is not requested; the adjacent sequence is named without its post and the page stops early with a cursor", async () => {
     const h = createHarness({ families: FAMILIES });
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("getSequenceStats"), delayMs: 41_000 });
     const out = await h.call("get_sequence", { sequence: PW, post: "pwLastPost0000001" });
@@ -148,7 +148,7 @@ describe("get_sequence: a marked post", () => {
     expect(out.text).toMatch(/Stopped early \(time limit\); call get_sequence with cursor "c_[A-Za-z0-9_-]{22}" to continue\.$/);
   });
 
-  it("¶2.2 step 5 past 40 s request 3 is not sent at all: not even an answer an earlier call left in the cache is used", async () => {
+  it("past 40 s request 3 is not sent at all: not even an answer an earlier call left in the cache is used", async () => {
     const h = createHarness({ families: FAMILIES });
     await h.call("get_sequence", { sequence: PW, post: "pwLastPost0000001" });
     expect(h.forum.requests).toHaveLength(3);
@@ -191,7 +191,7 @@ describe("get_sequence: a marked post", () => {
 });
 
 describe("get_sequence: collections", () => {
-  it("L4 P4 P14 rationality: one request, books by number, titles trimmed, sequences in book order, hidden ones dropped", async () => {
+  it("rationality: one request, books by number, titles trimmed, sequences in book order, hidden ones dropped", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_sequence", { sequence: "rationality" });
     expect(h.forum.requests).toHaveLength(1);
@@ -262,19 +262,19 @@ const card = (id: string, title: string, o: Partial<RawPostCard> = {}): RawPostC
 /** A `post` document of the Biases sequence, for the posts the family fixtures do not hold. */
 const bsPostEntry = (n: number): FixtureEntry => {
   const id = `BsPost0000000000${n}`;
-  return gqlEntry({ root: "post", id }, { result: rawPostFull({ _id: id, title: `Post ${n}`, slug: `post-${n}`, canonicalSequenceId: BS, canonicalSequence: BS_REF }) }, "§11.4");
+  return gqlEntry({ root: "post", id }, { result: rawPostFull({ _id: id, title: `Post ${n}`, slug: `post-${n}`, canonicalSequenceId: BS, canonicalSequence: BS_REF }) }, "get_sequence");
 };
 /** A sequence of the rationality collection with one chapter: its document, chapters, stats and the `post` documents of its posts. */
 function inRationality(id: string, title: string, posts: RawPostCard[]): FixtureEntry[] {
   const canonical = { ...rawSeqRef({ _id: id, title }), canonicalCollectionSlug: "rationality" };
   return [
-    gqlEntry({ root: "sequence", id }, { result: rawSeqCard({ _id: id, title, contents: { plaintextDescription: "d", markdown: "d" } }) }, "§11.1"),
-    gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: id }, limit: 500 }, { results: [{ _id: `${id}Chapter`.slice(0, 17), title: null, subtitle: null, number: 1, posts }] }, "§11.2"),
-    gqlEntry({ root: "getSequenceStats", args: { sequenceId: id } }, { totalWordCount: 10, totalReadTime: 1 }, "§11.3"),
+    gqlEntry({ root: "sequence", id }, { result: rawSeqCard({ _id: id, title, contents: { plaintextDescription: "d", markdown: "d" } }) }, "get_sequence"),
+    gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: id }, limit: 500 }, { results: [{ _id: `${id}Chapter`.slice(0, 17), title: null, subtitle: null, number: 1, posts }] }, "get_sequence"),
+    gqlEntry({ root: "getSequenceStats", args: { sequenceId: id } }, { totalWordCount: 10, totalReadTime: 1 }, "get_sequence"),
     ...posts.map((p) => gqlEntry(
       { root: "post", id: p._id },
       { result: rawPostFull({ _id: p._id, title: p.title, slug: p.slug, canonicalSequenceId: id, canonicalCollectionSlug: "rationality", canonicalSequence: canonical }) },
-      "§11.4",
+      "get_sequence",
     )),
   ];
 }
@@ -294,15 +294,15 @@ const rationalityBook = (sequences: [string, string, ("hidden" | "missing")?][])
       }],
     }],
   },
-  "§11.5",
+  "get_sequence",
 );
-const failing = (match: FixtureEntry["match"]): FixtureEntry => ({ source: "§11.2", match, error: { message: SLOW } });
+const failing = (match: FixtureEntry["match"]): FixtureEntry => ({ source: "get_sequence", match, error: { message: SLOW } });
 const withoutCursors = (text: string): string => text.replace(/c_[A-Za-z0-9_-]{22}/g, "c_…");
 
 describe("get_sequence: marked posts that are refused or filtered", () => {
-  it("P1 P2 P3 a marked post that is unknown, rejected or refused reads as the usual post error, before any chapters request", async () => {
+  it("a marked post that is unknown, rejected or refused reads as the usual post error, before any chapters request", async () => {
     const h = createHarness({ families: FAMILIES });
-    // ¶8: a bare 17-character string, tried as id and as slug, reads in the slug form with the find hint; hidden and unknown alike
+    // A bare 17-character string, tried as id and as slug, reads in the slug form with the find hint; hidden and unknown alike
     const postNotFound = (x: string) =>
       `Error (not_found): No publicly visible post opens by the id or slug "${x}". Slugs are case-sensitive; to look up a name use find {items: [{kind: "post", query: "${x}"}]}. Renamed posts lose their earlier slugs; posts reachable by link only, quick-takes containers, sub-questions and group posts open by id, not by slug.`;
     expect((await h.call("get_sequence", { sequence: BS, post: "rejectedPost00001" })).text).toBe(postNotFound("rejectedPost00001"));
@@ -345,7 +345,7 @@ describe("get_sequence: marked posts that are refused or filtered", () => {
   });
 
   it("af_only filters before the post is located: its position is among the AF posts, and a non-AF post is said to be left out", async () => {
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "post", id: "BsPost00000000007" }, { result: rawPostFull({ _id: "BsPost00000000007", title: "Post 7", slug: "post-7", af: true, canonicalSequenceId: BS, canonicalSequence: BS_REF }) }, "§11.4")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "post", id: "BsPost00000000007" }, { result: rawPostFull({ _id: "BsPost00000000007", title: "Post 7", slug: "post-7", af: true, canonicalSequenceId: BS, canonicalSequence: BS_REF }) }, "get_sequence")] });
     const marked = await h.call("get_sequence", { sequence: BS, post: "BsPost00000000007", af_only: true });
     expect(marked.text).toContain('Position: post 2 of 2 · previous: "Post 3" (post_id BsPost00000000003, AF) · next: none');
     expect(marked.text).toContain("Chapters 1–2 (post 1) come before this;");
@@ -366,7 +366,7 @@ describe("get_sequence: marked posts that are refused or filtered", () => {
   it("the curated sort weight of a sequence that has one is in its header, not called a rank", async () => {
     const h = createHarness({
       families: FAMILIES,
-      extra: [gqlEntry({ root: "sequence", id: BS }, { result: rawSeqCard({ _id: BS, title: "A Sequence on Biases", canonicalCollectionSlug: null, curatedOrder: 1200, contents: { plaintextDescription: "d", markdown: "d" } }) }, "§11.1")],
+      extra: [gqlEntry({ root: "sequence", id: BS }, { result: rawSeqCard({ _id: BS, title: "A Sequence on Biases", canonicalCollectionSlug: null, curatedOrder: 1200, contents: { plaintextDescription: "d", markdown: "d" } }) }, "get_sequence")],
     });
     expect((await h.call("get_sequence", { sequence: BS })).text).toContain("· LW only · curated (site sort weight 1,200, higher first; not a position)\n");
   });
@@ -401,7 +401,7 @@ describe("get_sequence: marked posts that are refused or filtered", () => {
 });
 
 describe("get_sequence: the neighbours on either side", () => {
-  it("Q101 L4 the first post of a sequence: previous is the last post of the preceding sequence, next stays inside (request 3 reads one sequence)", async () => {
+  it("the first post of a sequence: previous is the last post of the preceding sequence, next stays inside (request 3 reads one sequence)", async () => {
     const posts = [card("MidPostFirst00001", "Mid First"), card("MidPostSecond0001", "Mid Second")];
     const h = createHarness({ families: FAMILIES, extra: [...inRationality(MID, "The Middle", posts), rationalityBook([[PW, "Predictably Wrong"], [MID, "The Middle"]])] });
     const out = await h.call("get_sequence", { sequence: MID, post: "MidPostFirst00001" });
@@ -411,7 +411,7 @@ describe("get_sequence: the neighbours on either side", () => {
     expectClean(h);
   });
 
-  it("Q101 a one-post sequence between two: both neighbours come from one request 3", async () => {
+  it("a one-post sequence between two: both neighbours come from one request 3", async () => {
     const h = createHarness({
       families: FAMILIES,
       extra: [...inRationality(MID, "The Middle", [card("MidPostOnly000001", "Mid Only")]), rationalityBook([[PW, "Predictably Wrong"], [MID, "The Middle"], ["fakeBeliefsSeq001", "Fake Beliefs"]])],
@@ -425,7 +425,7 @@ describe("get_sequence: the neighbours on either side", () => {
   // The site's links step one entry of the books' sequenceIds, whatever that entry is (getSurroundingSequencePostIdTuples).
   const HID = "HidSequence000001";
   const hiddenChapters = gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: HID }, limit: 500 },
-    { results: [{ _id: "HidChapter0000001", title: null, subtitle: null, number: 1, posts: [card("HidPostFirst00001", "Hidden First"), card("HidPostLast000001", "Hidden Last")] }] }, "§11.2");
+    { results: [{ _id: "HidChapter0000001", title: null, subtitle: null, number: 1, posts: [card("HidPostFirst00001", "Hidden First"), card("HidPostLast000001", "Hidden Last")] }] }, "get_sequence");
   const besideHidden = () => [hiddenChapters, ...inRationality(MID, "The Middle", [card("MidPostOnly000001", "Mid Only")]),
     rationalityBook([[HID, "Off the Lists", "hidden"], [MID, "The Middle"], [PW, "Predictably Wrong"]])];
 
@@ -457,7 +457,7 @@ describe("get_sequence: the neighbours on either side", () => {
   it("an adjacent sequence with no public post gives no neighbour: the site's link is then missing, and it does not skip further", async () => {
     const EMP = "EmptyAdjacent0001";
     const empty = gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: EMP }, limit: 500 },
-      { results: [{ _id: "EmpChapter0000001", title: null, subtitle: null, number: 1, posts: [] }] }, "§11.2");
+      { results: [{ _id: "EmpChapter0000001", title: null, subtitle: null, number: 1, posts: [] }] }, "get_sequence");
     const h = createHarness({ families: FAMILIES, extra: [empty, ...inRationality(MID, "The Middle", [card("MidPostOnly000001", "Mid Only")]),
       rationalityBook([[MID, "The Middle"], [EMP, "Nothing Public"], [PW, "Predictably Wrong"]])] });
     const out = await h.call("get_sequence", { sequence: MID, post: "MidPostOnly000001" });
@@ -476,7 +476,7 @@ describe("get_sequence: the neighbours on either side", () => {
     expectClean(h);
   });
 
-  it("Q101 the ends of a collection have no neighbour (no request 3)", async () => {
+  it("the ends of a collection have no neighbour (no request 3)", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_sequence", { sequence: PW, post: "pwFirstPost000001" });
     expect(out.text).toContain('Position: post 1 of 2 · previous: none · next: "The Last Post of Predictably Wrong" (post_id pwLastPost0000001, LW only)');
@@ -486,7 +486,7 @@ describe("get_sequence: the neighbours on either side", () => {
   // af_only removes posts; it does not move the ends of the sequence. A side where only non-AF posts lie beyond the marked post is
   // not an end (nothing to name there, and no request 3 for it); at a real end the neighbour is the adjacent sequence's first or
   // last AF post, never a post af_only would have removed.
-  it("¶4.9 af_only: a side with only non-AF posts beyond is none, and spends no request 3", async () => {
+  it("af_only: a side with only non-AF posts beyond is none, and spends no request 3", async () => {
     const posts = [card("MidAfFirst0000001", "Mid AF First", { af: true }), card("MidNonAfLast00001", "Mid Non-AF Last")];
     const h = createHarness({ families: FAMILIES, extra: [...inRationality(MID, "The Middle", posts), rationalityBook([[MID, "The Middle"], ["fakeBeliefsSeq001", "Fake Beliefs"]])] });
     const out = await h.call("get_sequence", { sequence: MID, post: "MidAfFirst0000001", af_only: true });
@@ -496,10 +496,10 @@ describe("get_sequence: the neighbours on either side", () => {
     expectClean(h);
   });
 
-  it("¶4.9 af_only: at the end of the sequence the neighbour is the first AF post of the adjacent sequence, not the post af_only removes", async () => {
+  it("af_only: at the end of the sequence the neighbour is the first AF post of the adjacent sequence, not the post af_only removes", async () => {
     const posts = [card("MidNonAfFirst0001", "Mid Non-AF First"), card("MidAfLast00000001", "Mid AF Last", { af: true })];
     const fbPosts = [card("fbFirstPost000001", "Making Beliefs Pay Rent (in Anticipated Experiences)"), card("fbSecondAfPost001", "Second Belief", { af: true })];
-    const fakeBeliefs = gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: "fakeBeliefsSeq001" }, limit: 500 }, { results: [{ _id: "fbChapter0000001", title: null, subtitle: null, number: 1, posts: fbPosts }] }, "§11.2");
+    const fakeBeliefs = gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: "fakeBeliefsSeq001" }, limit: 500 }, { results: [{ _id: "fbChapter0000001", title: null, subtitle: null, number: 1, posts: fbPosts }] }, "get_sequence");
     const h = createHarness({ families: FAMILIES, extra: [fakeBeliefs, ...inRationality(MID, "The Middle", posts), rationalityBook([[MID, "The Middle"], ["fakeBeliefsSeq001", "Fake Beliefs"]])] });
     const out = await h.call("get_sequence", { sequence: MID, post: "MidAfLast00000001", af_only: true });
     expect(out.text).toContain('Position: post 1 of 1 · previous: none · next: "Second Belief" (post_id fbSecondAfPost001, AF, in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001))');
@@ -508,7 +508,7 @@ describe("get_sequence: the neighbours on either side", () => {
     expectClean(h);
   });
 
-  it("¶4.9 af_only: an adjacent sequence with no AF post is named alone, as for a stopped request", async () => {
+  it("af_only: an adjacent sequence with no AF post is named alone, as for a stopped request", async () => {
     const posts = [card("MidNonAfFirst0001", "Mid Non-AF First"), card("MidAfLast00000001", "Mid AF Last", { af: true })];
     const h = createHarness({ families: FAMILIES, extra: [...inRationality(MID, "The Middle", posts), rationalityBook([[MID, "The Middle"], ["fakeBeliefsSeq001", "Fake Beliefs"]])] });
     const out = await h.call("get_sequence", { sequence: MID, post: "MidAfLast00000001", af_only: true });
@@ -517,13 +517,13 @@ describe("get_sequence: the neighbours on either side", () => {
     expect(h.forum.requests).toHaveLength(3);
   });
 
-  it("Q20 bestoflesswrong: the adjacent sequence is not determined, and no request 3 is sent", async () => {
+  it("bestoflesswrong: the adjacent sequence is not determined, and no request 3 is sent", async () => {
     const bol = "bolSequence000001";
     const h = createHarness({
       families: FAMILIES,
       extra: [
-        gqlEntry({ root: "sequence", id: bol }, { result: rawSeqCard({ _id: bol, title: "Best of 2018", canonicalCollectionSlug: "bestoflesswrong", contents: { plaintextDescription: "d", markdown: "d" } }) }, "§11.5"),
-        gqlEntry({ root: "getSequenceStats", args: { sequenceId: bol } }, { totalWordCount: 10, totalReadTime: 1 }, "§11.3"),
+        gqlEntry({ root: "sequence", id: bol }, { result: rawSeqCard({ _id: bol, title: "Best of 2018", canonicalCollectionSlug: "bestoflesswrong", contents: { plaintextDescription: "d", markdown: "d" } }) }, "get_sequence"),
+        gqlEntry({ root: "getSequenceStats", args: { sequenceId: bol } }, { totalWordCount: 10, totalReadTime: 1 }, "get_sequence"),
       ],
     });
     const out = await h.call("get_sequence", { sequence: bol, post: "bolLastPost000001" });
@@ -535,7 +535,7 @@ describe("get_sequence: the neighbours on either side", () => {
 });
 
 describe("get_sequence: Partial lines", () => {
-  it("¶3.9 the site's figures failing leave the posts, with a Partial line and no figures", async () => {
+  it("the site's figures failing leave the posts, with a Partial line and no figures", async () => {
     const h = createHarness({ families: FAMILIES, extra: [failing({ root: "getSequenceStats", args: { sequenceId: BS } })] });
     const out = await h.call("get_sequence", { sequence: BS });
     expect(out.isError).toBe(false);
@@ -544,20 +544,20 @@ describe("get_sequence: Partial lines", () => {
     expect(out.text).toContain("post_id BsPost00000000009");
   });
 
-  it("¶3.9 a collection the forum fails to read is the call's error", async () => {
+  it("a collection the forum fails to read is the call's error", async () => {
     const h = createHarness({ families: FAMILIES, extra: [failing({ root: "collection", id: RAT })] });
     const out = await h.call("get_sequence", { sequence: "rationality" });
     expect(out.text).toBe("Error (forum_error): The forum returned an error while reading the collection (Something went wrong). Try again later.");
   });
 
-  it("¶3.9 the chapters failing are the call's error", async () => {
+  it("the chapters failing are the call's error", async () => {
     const h = createHarness({ families: FAMILIES, extra: [failing({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: BS } })] });
     const out = await h.call("get_sequence", { sequence: BS });
     expect(out.isError).toBe(true);
     expect(out.text).toMatch(/^Error \(forum_error\): The forum returned an error while reading the sequence's posts/);
   });
 
-  it("¶3.9 an unreadable collections listing leaves the sides it would name out, with a Partial line", async () => {
+  it("an unreadable collections listing leaves the sides it would name out, with a Partial line", async () => {
     const h = createHarness({ families: FAMILIES, extra: [failing({ root: "collections", view: "default", limit: 10 })] });
     const out = await h.call("get_sequence", { sequence: PW, post: "pwLastPost0000001" });
     expect(out.isError).toBe(false);
@@ -566,7 +566,7 @@ describe("get_sequence: Partial lines", () => {
     expect(h.forum.requests).toHaveLength(2);
   });
 
-  it("¶3.9 request 3 failing on both sides is one Partial line, each adjacent sequence named without its post", async () => {
+  it("request 3 failing on both sides is one Partial line, each adjacent sequence named without its post", async () => {
     const h = createHarness({
       families: FAMILIES,
       extra: [
@@ -583,7 +583,7 @@ describe("get_sequence: Partial lines", () => {
     expect(out.text).toContain('next: in the next sequence of rationality: "Fake Beliefs" (sequence_id fakeBeliefsSeq001)');
   });
 
-  it("¶3.9 request 3 failing names the adjacent sequence without its post, with a Partial line", async () => {
+  it("request 3 failing names the adjacent sequence without its post, with a Partial line", async () => {
     const h = createHarness({ families: FAMILIES, extra: [failing({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: "fakeBeliefsSeq001" } })] });
     const out = await h.call("get_sequence", { sequence: PW, post: "pwLastPost0000001" });
     expect(out.isError).toBe(false);
@@ -594,7 +594,7 @@ describe("get_sequence: Partial lines", () => {
 });
 
 describe("get_sequence: continuations", () => {
-  it("¶3.6 a hand-off pasted back whole with its cursor continues like the cursor alone; another subject or value is bad_input", async () => {
+  it("a hand-off pasted back whole with its cursor continues like the cursor alone; another subject or value is bad_input", async () => {
     const h = createHarness({ families: FAMILIES });
     const cursor = printedCursor((await h.call("get_sequence", { sequence: BS, limit: 3 })).text)!;
     const alone = await h.call("get_sequence", { cursor });
@@ -608,7 +608,7 @@ describe("get_sequence: continuations", () => {
     expect(different.exec((await h.call("get_sequence", { post: "BsPost00000000009", cursor })).text)?.[1]).toBe("post");
   });
 
-  it("¶3.6 a marked page's cursor keeps the marked post: later pages show ranges, the arrow and the chapter header", async () => {
+  it("a marked page's cursor keeps the marked post: later pages show ranges, the arrow and the chapter header", async () => {
     const h = createHarness({ families: FAMILIES, extra: [bsPostEntry(5)] });
     const first = await h.call("get_sequence", { sequence: BS, post: "BsPost00000000005", limit: 1 });
     expect(first.text).toContain("(next: posts 4–4)");
@@ -625,7 +625,7 @@ describe("get_sequence: continuations", () => {
     expect(other.text).toMatch(/^Error \(bad_input\): this cursor was issued for different parameters \(post: /);
   });
 
-  it("¶2.2 step 5 ¶3.6 a page stopped before the boundary neighbour is shown again by its cursor, now with the neighbour", async () => {
+  it("a page stopped before the boundary neighbour is shown again by its cursor, now with the neighbour", async () => {
     const h = createHarness({ families: FAMILIES });
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("getSequenceStats"), delayMs: 41_000 });
     const stopped = await h.call("get_sequence", { sequence: PW, post: "pwLastPost0000001" });
@@ -637,16 +637,16 @@ describe("get_sequence: continuations", () => {
     expectClean(h);
   });
 
-  it("¶3.7 ¶3.6 a page cut by the budget continues at the first post it did not show: every post once, in order, chapter headers repeated", async () => {
+  it("a page cut by the budget continues at the first post it did not show: every post once, in order, chapter headers repeated", async () => {
     const big = "BigSequence000001";
     const posts = Array.from({ length: 40 }, (_, i) => card(`BigPost${String(i + 1).padStart(10, "0")}`, `A rather long title for big post number ${i + 1}`));
     const chapters = [{ _id: "BigChapter000001", title: "The only chapter", subtitle: null, number: 1, posts }];
     const h = createHarness({
       families: FAMILIES,
       extra: [
-        gqlEntry({ root: "sequence", id: big }, { result: rawSeqCard({ _id: big, title: "Big", canonicalCollectionSlug: null, contents: { plaintextDescription: "d", markdown: "d" } }) }, "§11.1"),
-        gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: big }, limit: 500 }, { results: chapters }, "§11.2"),
-        gqlEntry({ root: "getSequenceStats", args: { sequenceId: big } }, { totalWordCount: 10, totalReadTime: 1 }, "§11.3"),
+        gqlEntry({ root: "sequence", id: big }, { result: rawSeqCard({ _id: big, title: "Big", canonicalCollectionSlug: null, contents: { plaintextDescription: "d", markdown: "d" } }) }, "get_sequence"),
+        gqlEntry({ root: "chapters", view: "SequenceChapters", terms: { sequenceId: big }, limit: 500 }, { results: chapters }, "get_sequence"),
+        gqlEntry({ root: "getSequenceStats", args: { sequenceId: big } }, { totalWordCount: 10, totalReadTime: 1 }, "get_sequence"),
       ],
     });
     const pages = [(await h.call("get_sequence", { sequence: big, limit: 50, max_tokens: 2000 })).text];
@@ -660,7 +660,7 @@ describe("get_sequence: continuations", () => {
     expect(pages.at(-1)!.split("\n").at(-1)).toBe("End of results.");
   });
 
-  it("¶3.6 a list that changed between pages says so, and an unchanged one does not", async () => {
+  it("a list that changed between pages says so, and an unchanged one does not", async () => {
     const h = createHarness({ families: FAMILIES });
     const cursor = printedCursor((await h.call("get_sequence", { sequence: BS, limit: 3 })).text)!;
     expect((await h.call("get_sequence", { cursor })).text).not.toContain("The list changed");
@@ -676,7 +676,7 @@ describe("get_sequence: continuations", () => {
     expect(changed.text).toContain("Position: posts 4–6 of 10");
   });
 
-  it("D1 a continuation after the cached sequence expired asks again, and a sequence refused meanwhile is not_public", async () => {
+  it("a continuation after the cached sequence expired asks again, and a sequence refused meanwhile is not_public", async () => {
     const h = createHarness({ families: FAMILIES });
     const cursor = printedCursor((await h.call("get_sequence", { sequence: BS, limit: 3 })).text)!;
     h.clock.advance(1_800_001);
@@ -688,7 +688,7 @@ describe("get_sequence: continuations", () => {
     expect(out.text).toMatch(/^Error \(not_public\): The forum refuses to show the sequence with the id "BiasesSequence001"/);
   });
 
-  it("¶2.3 a collection's pages repeat the book header where a page starts mid-book, and the cursor compares the collection given again", async () => {
+  it("a collection's pages repeat the book header where a page starts mid-book, and the cursor compares the collection given again", async () => {
     const h = createHarness({ families: FAMILIES });
     const first = await h.call("get_sequence", { sequence: "rationality", limit: 1 });
     const second = await h.call("get_sequence", { sequence: "https://www.lesswrong.com/rationality", limit: 1, cursor: printedCursor(first.text)! });
@@ -710,7 +710,7 @@ describe("get_sequence: a description longer than its share of the page", () => 
   const longSequence = (n: number): FixtureEntry => gqlEntry(
     { root: "sequence", id: BS },
     { result: rawSeqCard({ _id: BS, title: "A Sequence on Biases", canonicalCollectionSlug: null, contents: { plaintextDescription: "long", markdown: longText(n) } }) },
-    "§11.1",
+    "get_sequence",
   );
   /** The fence of the description with the line after it (the cut marker, when there is one). */
   const descriptionLines = (text: string): string[] => {
@@ -795,7 +795,7 @@ describe("get_sequence: a description longer than its share of the page", () => 
 });
 
 describe("get_sequence: hidden subjects leave nothing behind", () => {
-  it("P1 P4 ¶2.3 a refused sequence evicts the raw responses and is remembered: asked again it costs no request", async () => {
+  it("a refused sequence evicts the raw responses and is remembered: asked again it costs no request", async () => {
     const h = createHarness({ families: FAMILIES });
     const evict = vi.spyOn(h.services, "evictResponses");
     await h.call("get_sequence", { sequence: "UnknownSequence01" });

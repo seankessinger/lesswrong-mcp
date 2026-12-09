@@ -49,7 +49,7 @@ const plantedForest = () => {
 const coreGrouping = gqlEntry({ root: "TagsByCoreTagId", args: { coreTagId: "sYm3HiWcfZvrGu3ui" } }, { tags: [
   rawTagList({ _id: "aiRiskTag00000001", name: "AI Risk", slug: "ai-risk", coreTagId: "sYm3HiWcfZvrGu3ui" }),
   rawTagList({ _id: "deletedTag0000009", name: "PLANTED-P12-1", slug: "planted-deleted-grouped", deleted: true, coreTagId: "sYm3HiWcfZvrGu3ui" }),
-], totalCount: 2 }, "§10.6");
+], totalCount: 2 }, "noLeak");
 /**
  * Fake Beliefs' only post, at the end of its sequence: the next entry of its book has no row (PLANTED-P14-2, not publicly visible),
  * so the neighbour step must say so without printing the id or requesting it.
@@ -58,10 +58,10 @@ const fakeBeliefsPost = gqlEntry({ root: "post", id: "fbFirstPost000001" }, { re
   _id: "fbFirstPost000001", title: "Making Beliefs Pay Rent (in Anticipated Experiences)", slug: "making-beliefs-pay-rent-in-anticipated-experiences",
   canonicalSequenceId: "fakeBeliefsSeq001", canonicalCollectionSlug: "rationality",
   canonicalSequence: { _id: "fakeBeliefsSeq001", title: "Fake Beliefs", af: false, hidden: false, canonicalCollectionSlug: "rationality" },
-}) }, "§11.4");
+}) }, "noLeak");
 const hiddenSpotlight = gqlEntry({ root: "currentSpotlight" }, { documentType: "Post", customTitle: "PLANTED-P1-1", customSubtitle: "PLANTED-P1-2",
   lastPromotedAt: "2026-10-21T18:00:00.000Z", post: rawPostCard({ _id: "rejectedPost00001", title: "Rejected Post", slug: "rejected-post", rejected: true, userId: A_COMMENTER._id, user: A_COMMENTER }),
-  sequence: null, tag: null }, "§14.3");
+  sequence: null, tag: null }, "noLeak");
 const R = (tool: ToolName, args: Record<string, unknown>, markers: string[], extra?: FixtureEntry[]): Run => ({ tool, args, families: ALL_FAMILIES, extra, markers });
 
 /** Calls that reach every planted marker, whatever the golden suite covers. */
@@ -77,7 +77,7 @@ const PRIVACY_CALLS: Run[] = [
   R("get_feed", { feed: "wiki_activity" }, ["PLANTED-P12-11", "PLANTED-P12-12"]),
   // Map and Territory's hidden sequence (PLANTED-P4-1) sits between two entries with no row, so no sequence that can be opened has
   // it as a neighbour: a neighbour is named whatever its hidden flag (the site's links step into hidden sequences), which would
-  // print its title legitimately. Listing it is what P4 forbids, and find's book line is that list.
+  // print its title legitimately. Listing it is what the hidden-sequence rule forbids, and find's book line is that list.
   R("find", { items: [{ kind: "sequence", query: "Map and Territory" }] }, ["PLANTED-P4-1", "PLANTED-P14-2"]),
   R("get_post", { post: "fbFirstPost000001", include_body: false }, ["PLANTED-P14-2"], [fakeBeliefsPost]),
   { ...R("get_history", { comment: "placeholderCmnt01" }, ["PLANTED-P5-1"]), outcome: "bad_input" },
@@ -113,7 +113,7 @@ beforeAll(async () => {
 
 const texts = () => seen.flatMap((s) => s.texts);
 
-describe("privacy regression (¶9.3, D1)", () => {
+describe("privacy regression", () => {
   it("no reply, continuation or log line contains any marker", () => {
     for (const s of seen) {
       for (const t of s.texts) expect(findMarkers(t), `${s.run.tool} ${JSON.stringify(s.run.args)}`).toEqual([]);
@@ -144,24 +144,24 @@ describe("privacy regression (¶9.3, D1)", () => {
     for (const t of texts()) for (const m of t.replaceAll("\\_", "_").matchAll(/cursor "([^"]*)"/g)) expect(m[1]).toMatch(CURSOR_RE);
   });
 
-  it("P7 anonymous authors are never named", () => {
+  it("anonymous authors are never named", () => {
     // PLANTED-P7-1 plants only the display name, so the anonymous author's id and slug are checked too.
     for (const t of texts()) { expect(t).not.toContain("anonAuthorUser001"); expect(t).not.toContain("anon-author"); }
   });
-  it("P8 deleted accounts show as account not publicly visible", () => {
+  it("deleted accounts show as account not publicly visible", () => {
     expect(seen.find((s) => s.run.args.comment === "reactsCmnt0000001")!.texts[0]).toContain("account not publicly visible");
   });
-  it("P9 no request names a forbidden view, argument or term", () => {
+  it("no request names a forbidden view, argument or term", () => {
     for (const s of seen) for (const b of s.bodies) expect(b).not.toMatch(/includeRejected|orderBy|authorIsUnreviewed: |\binput: /);
   });
-  it("P10 stored cursor state is never rendered; no forum total is printed", () => {
+  it("stored cursor state is never rendered; no forum total is printed", () => {
     expect(issued).toBeGreaterThan(0);
     for (const t of texts()) expect(t).not.toContain("totalCount");
   });
-  it("P10 a hidden row added between two pages changes no drift note; a new visible row does", async () => {
+  it("a hidden row added between two pages changes no drift note; a new visible row does", async () => {
     const row = (i: number, o: Record<string, unknown> = {}) => rawCommentList({ _id: `driftCmnt${String(i).padStart(8, "0")}`, af: false, baseScore: 50 - i, postedAt: "2026-10-21T00:00:00.000Z", ...o });
     const five = [1, 2, 3, 4, 5].map((i) => row(i));
-    const h = createHarness({ families: ["feeds"], extra: [gqlEntry({ root: "PopularComments" }, { results: five }, "§14.3")] });
+    const h = createHarness({ families: ["feeds"], extra: [gqlEntry({ root: "PopularComments" }, { results: five }, "noLeak")] });
     const answer = (rows: unknown[]) => h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("PopularComments"), times: 1, status: 200,
       headers: { "content-type": "application/json" }, body: JSON.stringify({ data: { f: { results: rows } } }) });
     const p1 = await h.call("get_feed", { feed: "popular_comments", limit: 2 });
@@ -175,23 +175,23 @@ describe("privacy regression (¶9.3, D1)", () => {
     const p3 = await h.call("get_feed", { cursor: printedCursor(p2.text)! });
     expect(p3.text).toContain("The list changed since the previous page (1 item more than before); positions may have shifted.");
   });
-  it("P13 locations and former slugs never show", () => {
+  it("locations and former slugs never show", () => {
     const t = seen.find((s) => s.run.args.query === "Berkeley")!.texts[0];
     expect(t).toContain("user_id berkeleyBioUser01");
     expect(t).not.toContain("locationOnlyUser1");
   });
-  it("P15 only the page's text is shown, and no unapproved or deleted glossary term", () => {
+  it("only the page's text is shown, and no unapproved or deleted glossary term", () => {
     expect(seen.find((s) => s.run.args.post === "plantedNotes00001")!.texts[0]).toContain("Corrigibility");
   });
-  it("P17 excluded paths are requested only for subjects confirmed public (the lint, over every run)", () => {
-    for (const s of seen) expect(s.lint.filter((l) => l.includes("P17"))).toEqual([]);
+  it("excluded paths are requested only for subjects confirmed public (the lint, over every run)", () => {
+    for (const s of seen) expect(s.lint.filter((l) => l.startsWith("unconfirmed "))).toEqual([]);
   });
-  it("P18 hidden comment karma is never printed as a number", () => {
+  it("hidden comment karma is never printed as a number", () => {
     const t = seen.find((s) => s.run.args.comment === "hiddenKarmaCmnt01")!.texts[0];
     expect(t).toContain("karma hidden on this post");
     expect(t).not.toMatch(/karma -?\d|karma −\d|\d+ votes?\)/);
   });
-  it("P19 placeholders and anonymous comments never count toward a person", () => {
+  it("placeholders and anonymous comments never count toward a person", () => {
     for (const t of texts()) expect(t).not.toContain("plantedUser000001");
   });
 });

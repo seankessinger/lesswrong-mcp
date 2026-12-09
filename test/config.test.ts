@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CONFIG, httpConfigWith } from "../src/config";
 
-describe("config constants (¶7, ¶2.3, ¶3.6, ¶3.7, D12, D13)", () => {
-  it("D12 User-Agent names the project and its version, which equals package.json's", () => {
+describe("config constants", () => {
+  it("User-Agent names the project and its version, which equals package.json's", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
     expect(CONFIG.version).toBe("1.1.0");
     expect(CONFIG.version).toBe(pkg.version);
@@ -12,7 +12,7 @@ describe("config constants (¶7, ¶2.3, ¶3.6, ¶3.7, D12, D13)", () => {
     );
   });
 
-  it("D13 and ¶7 transport values", () => {
+  it("transport values", () => {
     expect(CONFIG.http).toEqual({
       userAgent: "lesswrong-mcp/1.1.0 (read-only research extension for Claude Desktop; single user; one request at a time)",
       spacingMs: 3000,
@@ -34,7 +34,7 @@ describe("config constants (¶7, ¶2.3, ¶3.6, ¶3.7, D12, D13)", () => {
     });
   });
 
-  it("¶7 per-call deadline, byte cap and request caps", () => {
+  it("per-call deadline, byte cap and request caps", () => {
     expect(CONFIG.call).toEqual({
       deadlineMs: 50000,
       noNewRequestAfterMs: 40000,
@@ -47,7 +47,7 @@ describe("config constants (¶7, ¶2.3, ¶3.6, ¶3.7, D12, D13)", () => {
     });
   });
 
-  it("¶2.3 cache cap and TTLs; C1 cursor store", () => {
+  it("cache cap and TTLs; C1 cursor store", () => {
     expect(CONFIG.cache).toEqual({
       maxBytes: 67108864,
       ttlMs: {
@@ -59,7 +59,7 @@ describe("config constants (¶7, ¶2.3, ¶3.6, ¶3.7, D12, D13)", () => {
     expect(CONFIG.cursor).toEqual({ maxEntries: 1000, ttlMs: 3600000 });
   });
 
-  it("¶7 search page sizes and byte budget; ¶3.6 paging limits", () => {
+  it("search page sizes and byte budget; paging limits", () => {
     expect(CONFIG.search).toEqual({
       hitsPerPage: { posts: 10, comments: 20, users: 10, tags: 10, sequences: 20 },
       estBytesPerHit: { posts: 30720, comments: 3072, users: 20480, tags: 15360, sequences: 3072 },
@@ -74,7 +74,7 @@ describe("config constants (¶7, ¶2.3, ¶3.6, ¶3.7, D12, D13)", () => {
     });
   });
 
-  it("¶3.7 budget, shares and caps", () => {
+  it("budget, shares and caps", () => {
     expect(CONFIG.render).toEqual({
       fill: 0.95, shares: { outline: 0.25, signals: 0.15, replyMap: 0.25 }, getTagTextMinShare: 0.4, getCommentsSmallPage: { below: 10_000, outlineShare: 0.15 },
       listCommentCapTokens: 1500, bioCapTokens: 3000, excerptChars: 280, sequenceExcerptChars: 200, bioCardChars: 150,
@@ -83,15 +83,15 @@ describe("config constants (¶7, ¶2.3, ¶3.6, ¶3.7, D12, D13)", () => {
     });
   });
 
-  it("P6 cutoff, §11.5 collections, Q109 no fixed debate list, ¶4.15 front-page tags, the 7 core tags, AF group", () => {
+  it("cutoff, collections, no fixed debate list, front-page tags, the 7 core tags, AF group", () => {
     expect(CONFIG.unreviewedCutoff).toBe("2023-04-04T18:54:35.895Z");
     expect(CONFIG.collections).toEqual({
       rationality: "oneQyj4pw77ynzwAF", codex: "2izXHCrmJ684AnZ5X", hpmor: "ywQvGBSojSQZTMpLh",
       highlights: "62bf5f5dc581cd211cc67d49", bestoflesswrong: "nmk3nLpQE89dMRzzN",
     });
-    // #109: a post's own debate flag decides; there is no fixed list.
+    // A post's own debate flag decides; there is no fixed list.
     expect("debatePostIds" in CONFIG).toBe(false);
-    // #185: the site's home list sends after: 90 days ago (frontpageAlgorithm.daysAgoCutoff, its default).
+    // The site's home list sends after: 90 days ago (frontpageAlgorithm.daysAgoCutoff, its default).
     expect(CONFIG.frontpageDaysAgoCutoff).toBe(90);
     expect(CONFIG.frontpageTags).toEqual([
       { tagId: "Ng8Gice9KNkncxqcj", tagName: "Rationality" },
@@ -105,7 +105,7 @@ describe("config constants (¶7, ¶2.3, ¶3.6, ¶3.7, D12, D13)", () => {
     expect(CONFIG.afGroup).toBe("alignmentForum");
   });
 
-  it("¶4.1 abbreviation and collection alias tables; ¶3.8.6 reaction sets", () => {
+  it("abbreviation and collection alias tables; reaction sets", () => {
     expect(CONFIG.abbreviations).toEqual([
       { abbr: "LLM", long: "large language models" }, { abbr: "RLHF", long: "reinforcement learning from human feedback" },
       { abbr: "AGI", long: "artificial general intelligence" }, { abbr: "ML", long: "machine learning" },

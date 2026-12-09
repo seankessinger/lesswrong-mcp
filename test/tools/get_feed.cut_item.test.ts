@@ -15,7 +15,7 @@ describe("get_feed popular_comments: a sliced comment that left the list", () =>
       contents: { markdown: Array.from({ length: 1500 }, (_, w) => `c${i}w${w}`).join(" "), wordCount: 1500 },
     });
     const rows = [mk(0, "Alice"), mk(1, "Bob"), mk(2, "Carol"), mk(3, "Dave")];
-    const h = h0([gqlEntry({ root: "PopularComments" }, { results: rows }, "§14.3")]);
+    const h = h0([gqlEntry({ root: "PopularComments" }, { results: rows }, "get_feed.cut_item")]);
     const one = await feed(h, { feed: "popular_comments", max_tokens: 2000 });
     const cursor = printedCursor(one)!;
     // Which comment was cut? The last header shown.
@@ -46,7 +46,7 @@ const rdItem = (id: string, tag: string) => ({
 describe("get_feed recent_discussion: an item cut by max_tokens, the feed re-read after its 2-minute cache", () => {
   it("the continuation does not show another item's text from the middle", async () => {
     const C1 = "2026-10-21T00:00:00.000Z";
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: C1, endOffset: 3, results: [rdItem("rdSliceA000000001", "aa"), rdItem("rdSliceB000000001", "bb"), rdItem("rdSliceC000000001", "cc")] }, "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: C1, endOffset: 3, results: [rdItem("rdSliceA000000001", "aa"), rdItem("rdSliceB000000001", "bb"), rdItem("rdSliceC000000001", "cc")] }, "get_feed.cut_item")]);
     const one = await feed(h, { feed: "recent_discussion", limit: 3, max_tokens: 2000 });
     h.clock.advance(3 * 60_000);
     // One new item on top: the feed moved on.
@@ -61,7 +61,7 @@ describe("get_feed recent_discussion: an item cut by max_tokens, the feed re-rea
 
 describe("get_feed: a cut item whose feed did not change resumes where it was cut", () => {
   it("shows every word of the cut comment once over the two pages", async () => {
-    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: "2026-10-21T00:00:00.000Z", endOffset: 3, results: [rdItem("rdSliceA000000001", "aa"), rdItem("rdSliceB000000001", "bb")] }, "§14.3")]);
+    const h = h0([gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: "2026-10-21T00:00:00.000Z", endOffset: 3, results: [rdItem("rdSliceA000000001", "aa"), rdItem("rdSliceB000000001", "bb")] }, "get_feed.cut_item")]);
     const one = await feed(h, { feed: "recent_discussion", limit: 2, max_tokens: 2000 });
     const two = await feed(h, { cursor: printedCursor(one)!, max_tokens: 2000 });
     expect(two).not.toContain("has changed or moved since");

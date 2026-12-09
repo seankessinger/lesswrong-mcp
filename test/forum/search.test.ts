@@ -7,10 +7,10 @@ import { loadFamilies } from "../support/fixtures";
 import { forumStack } from "../support/forumStack";
 
 const ph = (given: string, sent: string, mode: ClassifiedPhrase["mode"]): ClassifiedPhrase => ({ given, sent, mode, needle: given.toLowerCase() });
-const MESA = ph("mesa-optimizer", "mesa optimizer", "exact"); // §5.2: hyphen = space in phrases
+const MESA = ph("mesa-optimizer", "mesa optimizer", "exact"); // Hyphen = space in phrases
 const NEWCOMB = ph("Newcomb's problem", "Newcomb's problem", "loose"); // the index keeps newcomb's whole; quotes delete the apostrophe
 const GPT = ph("GPT-4.5", "GPT 4.5", "loose"); // the index keeps 4.5 whole; quotes delete the dot
-const GODEL = ph("Gödel", "Gödel", "loose"); // §5.2: non-ASCII deleted inside quotes
+const GODEL = ph("Gödel", "Gödel", "loose"); // Non-ASCII deleted inside quotes
 const ANDOR = ph("and/or", "and or", "exact"); // the index splits at the slash
 const RD = ph("R&D", "R D", "exact");
 const spec = (o: Partial<SearchSpec>): SearchSpec => ({ index: "posts", sort: "relevance", page: 0, ...o });
@@ -32,7 +32,7 @@ function answering(text: (queryCount: number) => string) {
 }
 const emptyResults = (n: number) => JSON.stringify(Array.from({ length: n }, () => ({ hits: [], nbHits: 0, page: 0, nbPages: 0, hitsPerPage: 10, index: "posts" })));
 
-describe("query text (¶4.2 step 2, §5.2)", () => {
+describe("query text", () => {
   it.each([
     ["Q29 exact phrases are quoted", { phrases: [MESA, ANDOR, RD] }, { text: '"mesa optimizer" "and or" "R D"', simple: false, excludeLocally: false }],
     ["Q30 query words, a phrase and an exclude", { query: "corrigibility", phrases: [MESA], exclude: ["shutdown"] }, { text: 'corrigibility "mesa optimizer" -shutdown', simple: false, excludeLocally: false }],
@@ -50,14 +50,14 @@ describe("query text (¶4.2 step 2, §5.2)", () => {
 });
 
 describe("buildSearch", () => {
-  it("Q24 index names carry the sort suffix; sequences refuse karma", () => {
+  it("index names carry the sort suffix; sequences refuse karma", () => {
     expect([indexName("posts", "relevance"), indexName("posts", "new"), indexName("comments", "old"), indexName("users", "top"), indexName("tags", "relevance"), indexName("sequences", "new")]).toEqual(
       ["posts", "posts_newest_first", "comments_oldest_first", "users_karma", "tags", "sequences_newest_first"],
     );
     expect(() => indexName("sequences", "top")).toThrow(failure("sequences can't be sorted by karma"));
   });
 
-  it("Q128 the per-index facet table", () => {
+  it("the per-index facet table", () => {
     expect(FACETS).toEqual({ posts: ["af", "userId", "tags._id"], comments: ["af", "userId", "postId.keyword", "tags"], users: ["af"], tags: ["wikiOnly"], sequences: ["af"] });
     expect(() => buildSearch([spec({ index: "comments", facets: [{ field: "wikiOnly", value: true }] })])).toThrow(failure("facet wikiOnly is not in the table for comments"));
     expect(() => buildSearch([spec({ index: "users", facets: [{ field: "userId", value: "nmk3nLpQE89dMRzzN" }] })])).toThrow(failure("facet userId is not in the table for users"));
@@ -65,7 +65,7 @@ describe("buildSearch", () => {
     expect(() => buildSearch([spec({ index: "comments", facets: [{ field: "tags._id", value: "56yXXrcxRjrQs6z9R", negate: true }] })])).toThrow(failure("facet tags._id is not in the table for comments"));
   });
 
-  it("Q37 Q35 Q36 comments: one inner array per facet, postId.keyword, and two-field integer date filters", () => {
+  it("comments: one inner array per facet, postId.keyword, and two-field integer date filters", () => {
     expect(
       buildSearch([
         spec({
@@ -87,7 +87,7 @@ describe("buildSearch", () => {
     ]);
   });
 
-  it("Q38 the one negated facet is tags._id on posts; facet values must be ids", () => {
+  it("the one negated facet is tags._id on posts; facet values must be ids", () => {
     expect(buildSearch([spec({ sort: "top", query: "interpretability", facets: [{ field: "tags._id", value: "56yXXrcxRjrQs6z9R", negate: true }, { field: "userId", value: "nmk3nLpQE89dMRzzN" }] })])[0].params.facetFilters).toEqual(
       [["tags._id:-56yXXrcxRjrQs6z9R"], ["userId:nmk3nLpQE89dMRzzN"]],
     );
@@ -95,19 +95,19 @@ describe("buildSearch", () => {
     expect(() => buildSearch([spec({ index: "posts", facets: [{ field: "userId", value: "nmk3nLpQE89dMRzzN", negate: true } as never] })])).toThrow(failure("negated facet userId on posts"));
   });
 
-  it("Q127 page sizes are the per-index caps; a smaller page is allowed, a larger one refused", () => {
+  it("page sizes are the per-index caps; a smaller page is allowed, a larger one refused", () => {
     expect((["posts", "comments", "users", "tags", "sequences"] as const).map((index) => buildSearch([spec({ index })])[0].params.hitsPerPage)).toEqual([10, 20, 10, 10, 20]);
     expect(buildSearch([spec({ index: "tags", hitsPerPage: 3, facets: [{ field: "wikiOnly", value: true }] })])[0].params).toMatchObject({ hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] });
     expect(() => buildSearch([spec({ hitsPerPage: 11 })])).toThrow(failure("hitsPerPage 11 over 10 for posts"));
   });
 
-  it("Q22 depth: page × hitsPerPage + hitsPerPage ≤ 10,000; date filters only on posts and comments", () => {
+  it("depth: page × hitsPerPage + hitsPerPage ≤ 10,000; date filters only on posts and comments", () => {
     expect(() => buildSearch([spec({ page: 999 })])).not.toThrow();
     expect(() => buildSearch([spec({ page: 1000 })])).toThrow(failure("page 1000 past the depth of 10,000"));
     expect(() => buildSearch([spec({ index: "users", range: { start: 1704067200000 } })])).toThrow(failure("date filters on users"));
   });
 
-  it("Q127 estimateBytes and the exact POST body", () => {
+  it("estimateBytes and the exact POST body", () => {
     const queries = buildSearch([spec({ phrases: [ph("inner alignment", "inner alignment", "exact")] }), spec({ index: "comments", page: 1 })]);
     expect(estimateBytes(queries)).toBe(10 * 30720 + 20 * 3072);
     expect(searchBody(queries.slice(0, 1), "empty")).toBe(
@@ -116,7 +116,7 @@ describe("buildSearch", () => {
     expect(JSON.parse(searchBody(queries, "default")).options).toEqual({ emptyStringSearchResults: "default" });
   });
 
-  it("Q127 Q24 the estimate keys on the index before its first '_'; an unknown or multi-index name counts at the largest per-hit size", () => {
+  it("the estimate keys on the index before its first '_'; an unknown or multi-index name counts at the largest per-hit size", () => {
     expect(estimateBytes([{ ...q("x"), indexName: "users_karma" }, { ...q("x"), indexName: "tags" }, { ...q("x"), indexName: "sequences_oldest_first" }])).toBe(
       10 * 20480 + 10 * 15360 + 10 * 3072,
     );
@@ -125,7 +125,7 @@ describe("buildSearch", () => {
 });
 
 describe("createSearch", () => {
-  it("Q27 parses the text/plain JSON answer into one SearchResult per query", async () => {
+  it("parses the text/plain JSON answer into one SearchResult per query", async () => {
     const s = forumStack({ fixtures: loadFamilies("transport") });
     const [r] = await createSearch(s.http)([q('"inner alignment"')], s.ctx("search"), "searching");
     expect(r).toEqual({
@@ -135,7 +135,7 @@ describe("createSearch", () => {
     expect(JSON.parse(s.forum.requests[0].body)).toEqual({ options: { emptyStringSearchResults: "empty" }, queries: [q('"inner alignment"')] });
   });
 
-  it("Q23 Q22 the depth error ends every query of that body; it is not an error", async () => {
+  it("the depth error ends every query of that body; it is not an error", async () => {
     const s = forumStack({ fixtures: loadFamilies("transport"), lint: false });
     const results = await createSearch(s.http)([q('"inner alignment"', 0), q('"inner alignment"', 1000)], s.ctx("search"), "searching");
     expect(results).toEqual([
@@ -144,7 +144,7 @@ describe("createSearch", () => {
     ]);
   });
 
-  it("Q86 any other 400 message is an internal error", async () => {
+  it("any other 400 message is an internal error", async () => {
     const http: Http = { fetch: async () => ({ status: 400, text: "Invalid facet: x", ms: 0, bytes: 16, cached: false, cacheKey: "http:k" }), evict: () => {} };
     await expect(createSearch(http)([q("x")], createCallContext("search", { now: () => 0 }), "searching")).rejects.toMatchObject({
       category: "internal",
@@ -152,7 +152,7 @@ describe("createSearch", () => {
     });
   });
 
-  it("Q86 an empty 500 is retried once, then forum_error \"the forum's search failed\"", async () => {
+  it("an empty 500 is retried once, then forum_error \"the forum's search failed\"", async () => {
     const s = forumStack({ fixtures: loadFamilies("transport") });
     s.forum.inject({ endpoint: "search", status: 500, times: 2 });
     await expect(createSearch(s.http)([q('"inner alignment"')], s.ctx("search"), "searching")).rejects.toMatchObject({
@@ -162,7 +162,7 @@ describe("createSearch", () => {
     expect(s.forum.requests).toHaveLength(2);
   });
 
-  it("¶7 Q127 a body over the 4 MB estimate is refused before anything is sent; 13 post pages fit", async () => {
+  it("a body over the 4 MB estimate is refused before anything is sent; 13 post pages fit", async () => {
     const reqs: HttpRequest[] = [];
     const empty = (n: number) => JSON.stringify(Array.from({ length: n }, () => ({ hits: [], nbHits: 0, page: 0, nbPages: 0, hitsPerPage: 10, index: "posts" })));
     const http: Http = {
@@ -211,7 +211,7 @@ describe("createSearch", () => {
     ["a result that is not an object", "[null]", "malformed search response"],
     ["a result without its counts", JSON.stringify([{ hits: [] }]), "malformed search response"],
     ["a hit that is not an object", JSON.stringify([{ hits: [1], nbHits: 1, page: 0, nbPages: 1, hitsPerPage: 10, index: "posts" }]), "malformed search response"],
-  ] as const)("¶2.3 a 200 that cannot be read is forum_error and is evicted from the raw-response cache: %s", async (_name, text, short) => {
+  ] as const)("a 200 that cannot be read is forum_error and is evicted from the raw-response cache: %s", async (_name, text, short) => {
     const { http, evicted } = answering(() => text);
     await expect(createSearch(http)([q("x")], createCallContext("search", { now: () => 0 }), "searching")).rejects.toMatchObject({
       category: "forum_error",
@@ -220,7 +220,7 @@ describe("createSearch", () => {
     expect(evicted).toEqual([["http:k"]]);
   });
 
-  it("§5.6 nbPages may be null (hitsPerPage 0); a readable answer is not evicted", async () => {
+  it("nbPages may be null (hitsPerPage 0); a readable answer is not evicted", async () => {
     const { http, evicted } = answering(() => JSON.stringify([{ hits: [], nbHits: 569, page: 0, nbPages: null, hitsPerPage: 0, index: "posts", processingTimeMS: 3 }]));
     expect(await createSearch(http)([q("x")], createCallContext("search", { now: () => 0 }), "searching")).toEqual([
       { hits: [], nbHits: 569, page: 0, nbPages: null, hitsPerPage: 0, index: "posts" },

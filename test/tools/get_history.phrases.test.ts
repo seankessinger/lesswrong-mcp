@@ -39,8 +39,8 @@ describe("get_history phrases", () => {
   it("C-PRE2019 a pre-2019 post's phrases and original carry the snapshot note, whatever its first row is", async () => {
     const preRow = rawRevRow({ _id: "PreNineteenRev001", documentId: "PreNineteenPost01", collectionName: "Posts", version: "1.0.0", editedAt: "2010-03-13T12:00:00.000Z", updateType: "initial", commitMessage: null, changeMetrics: { added: 900, removed: 0 }, wordCount: 150 });
     const world = () => createHarness({ families: FAMILIES, extra: [
-      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: "PreNineteenPost01", fieldName: "contents" }, offset: 0 }, { results: [preRow], totalCount: 1 }, "§7.3"),
-      gqlEntry({ root: "revision", id: "PreNineteenRev001" }, { result: { _id: "PreNineteenRev001", documentId: "PreNineteenPost01", fieldName: "contents", version: "1.0.0", editedAt: "2010-03-13T12:00:00.000Z", wordCount: 150, markdown: "On Goodhart's law." } }, "§7.4"),
+      gqlEntry({ root: "revisions", view: "revisionsOnDocument", terms: { documentId: "PreNineteenPost01", fieldName: "contents" }, offset: 0 }, { results: [preRow], totalCount: 1 }, "get_history.phrases"),
+      gqlEntry({ root: "revision", id: "PreNineteenRev001" }, { result: { _id: "PreNineteenRev001", documentId: "PreNineteenPost01", fieldName: "contents", version: "1.0.0", editedAt: "2010-03-13T12:00:00.000Z", wordCount: 150, markdown: "On Goodhart's law." } }, "get_history.phrases"),
     ] });
     const note = "Texts before 13 Feb 2019 exist only as";
     const phrases = (await world().call("get_history", { post: "PreNineteenPost01", phrases: ["Goodhart's law"] })).text;
@@ -49,7 +49,7 @@ describe("get_history phrases", () => {
     expect((await world().call("get_history", { post: "PreNineteenPost01", revision: "original" })).text).toContain(note);
   });
 
-  it("Q98 added by a later edit: one round of probes finds the first version containing it", async () => {
+  it("added by a later edit: one round of probes finds the first version containing it", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_history", { post: LEAN, phrases: ["trusted kernel"] });
     expect(h.forum.requests).toHaveLength(4);
@@ -58,7 +58,7 @@ describe("get_history phrases", () => {
 
   it("a wiki page's phrase present in its oldest public version; one added by its next version needs no probe", async () => {
     const bayes = (id: string, version: string, editedAt: string, markdown: string) =>
-      gqlEntry({ root: "revision", id }, { result: { _id: id, documentId: "RkznxXmmh9b5ovdSq", fieldName: "description", version, editedAt, wordCount: 5, markdown } }, "§7.4");
+      gqlEntry({ root: "revision", id }, { result: { _id: id, documentId: "RkznxXmmh9b5ovdSq", fieldName: "description", version, editedAt, wordCount: 5, markdown } }, "get_history.phrases");
     const h = createHarness({ families: FAMILIES, extra: [
       bayes("BayesRev000000001", "1.2.0", "2024-06-01T00:00:00.000Z", "Bayes' rule updates beliefs."),
       bayes("BayesRev000000002", "1.3.0", "2025-02-02T00:00:00.000Z", "Bayes' rule updates beliefs with evidence."),
@@ -80,7 +80,7 @@ describe("get_history phrases", () => {
     const rid = (i: number) => `RevLong${String(n - i).padStart(10, "0")}`;
     const text = (i: number) => gqlEntry({ root: "revision", id: rid(i) }, {
       result: { _id: rid(i), documentId: "LongHistoryPost01", fieldName: "contents", version: `1.${n - i}.0`, editedAt: new Date(late - i * 60_000).toISOString(), wordCount: 4, markdown: i === 2 ? "Edited after publication." : "Edited after publication, twice." },
-    }, "§7.4");
+    }, "get_history.phrases");
     // Three public versions, all a month after publication (2020-01-01): the as-published text is not public.
     const h = createHarness({ families: FAMILIES, extra: [...history("LongHistoryPost01", [{ offset: 0, rows: 3, totalCount: 3, startMs: late }]), text(0), text(1), text(2)] });
     const out = await h.call("get_history", { post: "LongHistoryPost01", phrases: ["after publication", "twice", "never written"] });
@@ -94,7 +94,7 @@ describe("get_history phrases", () => {
     expectClean(h);
   });
 
-  it("Q97 pre-2019 content: present in the oldest kept text, original wording not recorded", async () => {
+  it("pre-2019 content: present in the oldest kept text, original wording not recorded", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_history", { post: "PreNineteenPost01", phrases: ["Goodhart's law"] });
     expect(out.text).toContain(`"Goodhart's law": present in the oldest kept text (a February-2019 snapshot); original wording not recorded`);
@@ -124,7 +124,7 @@ describe("get_history phrases", () => {
     expect(pages[0].text).toContain('"late phrase": first appears between v1.393.0 and v1.401.0; continue with the cursor');
   });
 
-  it("¶3.9 a probe round the forum fails to read is the call's error", async () => {
+  it("a probe round the forum fails to read is the call's error", async () => {
     const h = createHarness({ families: FAMILIES, extra: longIntroHistory() });
     const nothing = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`r${i + 1}`, null]));
     h.forum.inject({
@@ -135,7 +135,7 @@ describe("get_history phrases", () => {
     expect(out.text).toBe("Error (forum_error): The forum returned an error while reading the version texts (Something went wrong). Try again later.");
   });
 
-  it("¶2.2 step 5 a time-limit stop before the second round keeps what the first round narrowed; the cursor finishes the search", async () => {
+  it("a time-limit stop before the second round keeps what the first round narrowed; the cursor finishes the search", async () => {
     const h = createHarness({ families: FAMILIES, extra: longIntroHistory() });
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("r3: revision"), delayMs: 41_000, times: 1 }); // round 1 answers after 41 s
     const first = await h.call("get_history", { post: "LongIntroPost0001", phrases: ["rare phrase"] });
@@ -150,7 +150,7 @@ describe("get_history phrases", () => {
     expect(pages.at(-1)!.text.trimEnd().endsWith("End of results.")).toBe(true);
   });
 
-  it("¶3.6 a phrase cursor over a changed version list starts the search again instead of reusing stale row indexes", async () => {
+  it("a phrase cursor over a changed version list starts the search again instead of reusing stale row indexes", async () => {
     const entries = longIntroHistory();
     const rows = (entries[1]!.result as { results: { _id: string }[] }).results;
     const h = createHarness({ families: FAMILIES, extra: entries });
@@ -171,7 +171,7 @@ describe("get_history phrases", () => {
 });
 
 describe("get_history user: a person's wiki edits", () => {
-  it("Q133 L1 R7 one light set via revisionsByUser (userId only), sorted locally", async () => {
+  it("one light set via revisionsByUser (userId only), sorted locally", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_history", { user: "eliezer_yudkowsky" });
     expect(out.isError).toBe(false);
@@ -192,13 +192,13 @@ describe("get_history user: a person's wiki edits", () => {
     expectClean(h);
   });
 
-  it("P12 a person's wiki edits of pages that are not public are left out, and only their number is logged", async () => {
+  it("a person's wiki edits of pages that are not public are left out, and only their number is logged", async () => {
     // A made-up person, so that the edits are their own and only the page rules leave two out.
     const h = createHarness({ families: FAMILIES, extra: [samplePersonEntry(), samplePersonWikiEditsEntry(samplePersonWikiEdits())] });
     const out = await h.call("get_history", { user: SAMPLE_PERSON.slug });
     expect(out.text).toContain("revision_id sampleWikiEdit001");
     expect(out.text).toContain('"AI" (tag_slug ai)');
-    // #135: a lens edit of an admin-only page is shown, its page flagged: the site's page history shows lens edits.
+    // A lens edit of an admin-only page is shown, its page flagged: the site's page history shows lens edits.
     expect(out.text).toContain('revision_id sampleWikiEdit004');
     expect(out.text).toContain('lens "Admin lens" (lens_slug admin-page-lens) of "Admin Page" (tag_slug admin-page, admin-only (left off posts and out of search))');
     expect(out.text).not.toMatch(/PLANTED|sampleWikiEdit00[23]/);
@@ -220,8 +220,8 @@ describe("get_history user: a person's wiki edits", () => {
 
   it("more than 2,000 wiki revisions: two raw pages, and the last page says only the first 2,000 are listed", async () => {
     const h = createHarness({ families: FAMILIES, extra: [
-      gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: EY }, offset: 1000 }, { results: wikiEditRows("EyBulkEdit", 1000, eyRef()) }, "§7.1"),
-      gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: EY } }, { results: wikiEditRows("EyBulkEdit", 0, eyRef()), totalCount: 2600 }, "§7.1"),
+      gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: EY }, offset: 1000 }, { results: wikiEditRows("EyBulkEdit", 1000, eyRef()) }, "get_history.phrases"),
+      gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: EY } }, { results: wikiEditRows("EyBulkEdit", 0, eyRef()), totalCount: 2600 }, "get_history.phrases"),
     ] });
     const pages = [await h.call("get_history", { user: "eliezer_yudkowsky", limit: 50 })];
     expect(gqlTexts(h.forum)[2]).toContain('w1: revisions(selector: {revisionsByUser: {userId: "nmk3nLpQE89dMRzzN"}}, limit: 1000, offset: 1000)');
@@ -234,8 +234,8 @@ describe("get_history user: a person's wiki edits", () => {
 
   it("exactly 2,000 wiki revisions are all read: no line says there are more than 2,000", async () => {
     const h = createHarness({ families: FAMILIES, extra: [
-      gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: EY }, offset: 1000 }, { results: wikiEditRows("EyBulkEdit", 1000, eyRef()) }, "§7.1"),
-      gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: EY } }, { results: wikiEditRows("EyBulkEdit", 0, eyRef()), totalCount: 2000 }, "§7.1"),
+      gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: EY }, offset: 1000 }, { results: wikiEditRows("EyBulkEdit", 1000, eyRef()) }, "get_history.phrases"),
+      gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: EY } }, { results: wikiEditRows("EyBulkEdit", 0, eyRef()), totalCount: 2000 }, "get_history.phrases"),
     ] });
     const edits = await loadUserWikiEdits(EY, createCallContext("get_history", { now: h.clock.now }), h.services);
     expect(edits.rows).toHaveLength(2000);
@@ -244,8 +244,8 @@ describe("get_history user: a person's wiki edits", () => {
 
   it("more than 2,000 wiki revisions under sort old: the end line says they were listed oldest first", async () => {
     const h = createHarness({ families: FAMILIES, extra: [
-      gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: EY }, offset: 1000 }, { results: wikiEditRows("EyBulkEdit", 1000, eyRef()) }, "§7.1"),
-      gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: EY } }, { results: wikiEditRows("EyBulkEdit", 0, eyRef()), totalCount: 2600 }, "§7.1"),
+      gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: EY }, offset: 1000 }, { results: wikiEditRows("EyBulkEdit", 1000, eyRef()) }, "get_history.phrases"),
+      gqlEntry({ root: "revisions", view: "revisionsByUser", terms: { userId: EY } }, { results: wikiEditRows("EyBulkEdit", 0, eyRef()), totalCount: 2600 }, "get_history.phrases"),
     ] });
     const pages = [await h.call("get_history", { user: "eliezer_yudkowsky", limit: 50, sort: "old" })];
     for (let c = printedCursor(pages[0].text); c; c = printedCursor(pages.at(-1)!.text)) pages.push(await h.call("get_history", { cursor: c }));

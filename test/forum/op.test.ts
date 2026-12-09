@@ -62,7 +62,7 @@ describe("op", () => {
     );
   });
 
-  it("C2 documentFor builds one query named after its template, followed by the fragments used, and it validates", () => {
+  it("documentFor builds one query named after its template, followed by the fragments used, and it validates", () => {
     const t = op({ template: "tag_by_id", alias: "t", root: "tag", terms: { _id: idLit("RkznxXmmh9b5ovdSq") }, select: "{ result { ...TAG_CARD } }" });
     const m = op({ template: "multi_document_by_id", alias: "m", root: "multiDocument", terms: { _id: idLit("RkznxXmmh9b5ovdSq") }, select: "{ result { ...MDOC_REF } }" });
     const doc = documentFor("tag_by_id", [t, m]);

@@ -1,5 +1,5 @@
 // list_comments, light sets: a refill hydrate the forum fails keeps the rows already read; the page says the comments after
-// them are unavailable (a Partial line) and its cursor reads the refill's rows again (S5a-1).
+// them are unavailable (a Partial line) and its cursor reads the refill's rows again.
 import { describe, expect, it } from "vitest";
 import { createHarness } from "../support/harness";
 import { printedCursor } from "../support/requests";
@@ -18,12 +18,12 @@ describe("list_comments: a light set's refill failing", () => {
   const doc = (id: string, baseScore: number, hidden = false) =>
     rawCommentList({ _id: id, userId: EY, baseScore, ...(hidden && { post: { ...rawPostRef(), rejected: true } }) });
   const extra = [
-    gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: light, totalCount: 4 }, "§9.4"),
+    gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: light, totalCount: 4 }, "list_comments.refill_failure"),
     gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapTopA0000000001", "GapOnHiddenPost01"] } },
-      { results: [doc("GapTopA0000000001", 90), doc("GapOnHiddenPost01", 80, true)] }, "§8.1"),
-    gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapTopB0000000001"] } }, { results: [doc("GapTopB0000000001", 70)] }, "§8.1"),
+      { results: [doc("GapTopA0000000001", 90), doc("GapOnHiddenPost01", 80, true)] }, "list_comments.refill_failure"),
+    gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapTopB0000000001"] } }, { results: [doc("GapTopB0000000001", 70)] }, "list_comments.refill_failure"),
     gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapTopB0000000001", "GapTopC0000000001"] } },
-      { results: [doc("GapTopB0000000001", 70), doc("GapTopC0000000001", 60)] }, "§8.1"),
+      { results: [doc("GapTopB0000000001", 70), doc("GapTopC0000000001", 60)] }, "list_comments.refill_failure"),
   ];
 
   it("keeps the row read, says the rest is unavailable, and the cursor reads the refill's rows again", async () => {
@@ -49,11 +49,11 @@ describe("list_comments: a light set's refill failing", () => {
       rawCommentList({ _id: id, userId: EY, baseScore, contents: { html: `<p>${long}</p>`, markdown: long, plaintextMainText: long, wordCount: 2000 } as never,
         ...(hidden && { post: { ...rawPostRef(), rejected: true } }) });
     const set = [
-      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: light, totalCount: 4 }, "§9.4"),
+      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: light, totalCount: 4 }, "list_comments.refill_failure"),
       gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapTopA0000000001", "GapOnHiddenPost01", "GapTopB0000000001"] } },
-        { results: [body("GapTopA0000000001", 90), body("GapOnHiddenPost01", 80, true), body("GapTopB0000000001", 70)] }, "§8.1"),
+        { results: [body("GapTopA0000000001", 90), body("GapOnHiddenPost01", 80, true), body("GapTopB0000000001", 70)] }, "list_comments.refill_failure"),
       gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapOnHiddenPost01", "GapTopB0000000001", "GapTopC0000000001"] } },
-        { results: [body("GapOnHiddenPost01", 80, true), body("GapTopB0000000001", 70), body("GapTopC0000000001", 60)] }, "§8.1"),
+        { results: [body("GapOnHiddenPost01", 80, true), body("GapTopB0000000001", 70), body("GapTopC0000000001", 60)] }, "list_comments.refill_failure"),
     ];
     const h = createHarness({ families: FAMILIES, extra: set });
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("GapTopC0000000001"), status: 500, times: 2 });
@@ -74,10 +74,10 @@ describe("list_comments: a light set's refill failing", () => {
       rawCommentList({ _id: id, userId: EY, baseScore, contents: { html: `<p>${long}</p>`, markdown: long, plaintextMainText: long, wordCount: 740 } as never,
         ...(hidden && { post: { ...rawPostRef(), rejected: true } }) });
     const h = createHarness({ families: FAMILIES, extra: [
-      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: light.slice(0, 3), totalCount: 3 }, "§9.4"),
+      gqlEntry({ root: "comments", view: "allRecentComments", terms: { userId: EY, sortBy: "new" }, limit: 2000 }, { results: light.slice(0, 3), totalCount: 3 }, "list_comments.refill_failure"),
       gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapTopA0000000001", "GapOnHiddenPost01"] } },
-        { results: [mk("GapTopA0000000001", 90), mk("GapOnHiddenPost01", 80, true)] }, "§8.1"),
-      gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapTopB0000000001"] } }, { results: [mk("GapTopB0000000001", 70)] }, "§8.1"),
+        { results: [mk("GapTopA0000000001", 90), mk("GapOnHiddenPost01", 80, true)] }, "list_comments.refill_failure"),
+      gqlEntry({ root: "comments", view: "default", terms: { commentIds: ["GapTopB0000000001"] } }, { results: [mk("GapTopB0000000001", 70)] }, "list_comments.refill_failure"),
     ] });
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("GapTopB0000000001"), status: 500, times: 2 });
     const out = await h.call("list_comments", { user: "eliezer_yudkowsky", sort: "top", limit: 2, max_tokens: 2000 });

@@ -1,4 +1,4 @@
-// Limits sweep (S8): two tool calls started together, with the real 3 s spacing, over all fixture families.
+// Limits sweep: two tool calls started together, with the real 3 s spacing, over all fixture families.
 // Right behaviour: request starts stay at least 3,000 ms apart across both calls; each call's reply is what it is when run alone
 // (unless it says it stopped early), each call sends no more than its own cap; the same call twice at once sends its requests once.
 import { describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ async function alone(tool: ToolName, args: Record<string, unknown>) {
 /** Cursor tokens and block nonces come from one counter shared by the calls, so they differ between runs. */
 const norm = (t: string): string => t.replace(/c_[A-Za-z0-9_-]{22}/g, "c_X").replace(/\b(begin|end) ([a-z ]*?)\b[0-9a-f]{6}\b/g, "$1 $2N");
 
-describe("S8 two calls at once", () => {
+describe("two calls at once", () => {
   for (let i = 0; i < heavy.length; i++) {
     for (let j = i; j < heavy.length; j++) {
       const a = heavy[i]!;

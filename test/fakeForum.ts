@@ -1,12 +1,12 @@
-// The fake forum (¶9.2): a `fetchImpl` for both endpoints, so the real forum/http.ts runs in every test that reaches the forum.
+// The fake forum: a `fetchImpl` for both endpoints, so the real forum/http.ts runs in every test that reaches the forum.
 // GraphQL bodies (one operation or an array batch) are parsed and validated against the forum's schema operation by operation; each
-// alias is answered from the first matching fixture entry, projected onto its selection set, in the forum's response shapes (§4.8).
-// Search bodies are answered query by query from the search entries as `text/plain` JSON (§5). Requests are recorded; injections
-// delay answers or replace them with statuses, headers or other bodies (¶C transport).
+// alias is answered from the first matching fixture entry, projected onto its selection set, in the forum's response shapes.
+// Search bodies are answered query by query from the search entries as `text/plain` JSON. Requests are recorded; injections
+// delay answers or replace them with statuses, headers or other bodies (transport).
 // An unmatched alias or query never throws (http.ts would retry a throw and the test would see only `forum_error`): it is recorded
-// in `unmatched` and answered with an error, or with no hits. Unless `lint: false`, the request lint (support/lint.ts, ¶9.3) checks
+// in `unmatched` and answered with an error, or with no hits. Unless `lint: false`, the request lint (support/lint.ts) checks
 // every parsed GraphQL operation, before any operation of its body is answered, and every parsed search body, appending to
-// `lintErrors`; each GraphQL reply then feeds the forum's history of subjects confirmed public (P17). Injected answers and
+// `lintErrors`; each GraphQL reply then feeds the forum's history of subjects confirmed public. Injected answers and
 // unparsable bodies are not linted.
 import { pageOf } from "./support/pageOf";
 import { isDeepStrictEqual } from "node:util";
@@ -178,8 +178,8 @@ export function createFakeForum(opts: {
   }
 
   /**
-   * One `{ query, operationName }` with its parsed query (or the error parsing it): a parse or validation failure loses every alias
-   * (§4.8); otherwise each alias is answered.
+   * One `{ query, operationName }` with its parsed query (or the error parsing it): a parse or validation failure loses every alias;
+   * otherwise each alias is answered.
    */
   function answerOperation(request: unknown, doc: DocumentNode | Error): OperationAnswer {
     const { operationName } = isRecord(request) ? request : {};
@@ -275,7 +275,7 @@ export function createFakeForum(opts: {
 
   // ---------------------------------------------------------------------------------------------------------------- search
 
-  /** `{ options, queries }` or a bare array of queries; one query whose entry is an error fails the whole body (Q23). */
+  /** `{ options, queries }` or a bare array of queries; one query whose entry is an error fails the whole body. */
   function answerSearch(body: string): Answer {
     let parsed: unknown;
     try {
@@ -445,7 +445,7 @@ function describeAlias(alias: string, request: AliasRequest): string {
   return `${alias}: ${request.root}${request.view ? "." + request.view : ""} ${JSON.stringify(described)}`;
 }
 
-/** A resolver error in the forum's shape (§4.8): `code` INTERNAL_SERVER_ERROR and a server stack trace that callers must strip. */
+/** A resolver error in the forum's shape: `code` INTERNAL_SERVER_ERROR and a server stack trace that callers must strip. */
 function resolverError(error: FixtureError, alias: string): Record<string, unknown> {
   return {
     message: error.message,

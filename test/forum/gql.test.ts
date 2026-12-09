@@ -30,7 +30,7 @@ function stubHttp(answer: (body: string) => { status: number; text: string }) {
 const sentOperationNames = (body: string) => (JSON.parse(body) as { operationName: string }[]).map((o) => o.operationName);
 
 describe("createGql against the fake forum", () => {
-  it("S7 R9 Q27 a 400 array batch keeps the other operation's data; the failed operation's aliases are internal, naming their template", async () => {
+  it("a 400 array batch keeps the other operation's data; the failed operation's aliases are internal, naming their template", async () => {
     const s = forumStack({ fixtures: loadFamilies("transport"), lint: false });
     const out = await createGql(s.http)([postByIdOp("p", AGI, "...POST_REF"), { ...bad, isolate: true }], s.ctx(), "loading the post");
     expect(out.get("p")).toEqual({ data: { result: rawPostRef() } });
@@ -38,7 +38,7 @@ describe("createGql against the fake forum", () => {
     expect(sentOperationNames(s.forum.requests[0].body)).toEqual(["post_by_id", "bad_template"]);
   });
 
-  it("Q83 a validation error loses every alias of its operation", async () => {
+  it("a validation error loses every alias of its operation", async () => {
     const s = forumStack({ fixtures: loadFamilies("transport"), lint: false });
     const out = await createGql(s.http)([postByIdOp("p", AGI, "...POST_REF"), bad], s.ctx(), "loading the post");
     expect(Object.fromEntries(out)).toEqual({
@@ -47,7 +47,7 @@ describe("createGql against the fake forum", () => {
     });
   });
 
-  it("Q84 R6 a non-null root goes in its own operation; its data: null takes only that operation", async () => {
+  it("a non-null root goes in its own operation; its data: null takes only that operation", async () => {
     const s = forumStack({ fixtures: loadFamilies("transport") });
     const out = await createGql(s.http)([coreGroupingOp("g", "AAAAAAAAAAAAAAAAA"), postByIdOp("p", AGI, "...POST_REF")], s.ctx(), "loading the core tag");
     expect(out.get("g")).toEqual({ error: "not_found", message: "Tag not found" });
@@ -56,8 +56,8 @@ describe("createGql against the fake forum", () => {
     expect(s.forum.lintErrors).toEqual([]);
   });
 
-  it("Q85 S8 aliases map to errors by path; a null alias without an error is data null", async () => {
-    const s = forumStack({ fixtures: [gqlEntry({ root: "GetUserBySlug", args: { slug: "nobody" } }, null, "§9.1"), ...loadFamilies("transport")] });
+  it("aliases map to errors by path; a null alias without an error is data null", async () => {
+    const s = forumStack({ fixtures: [gqlEntry({ root: "GetUserBySlug", args: { slug: "nobody" } }, null, "gql"), ...loadFamilies("transport")] });
     const out = await createGql(s.http)(
       [postByIdOp("a", "BBBBBBBBBBBBBBBBB", "_id"), postByIdOp("b", "AAAAAAAAAAAAAAAAA", "_id"), userByIdOp("c", "AAAAAAAAAAAAAAAAA", "_id"), userBySlugOp("d", "nobody", "_id slug")],
       s.ctx(),
@@ -71,8 +71,8 @@ describe("createGql against the fake forum", () => {
     });
   });
 
-  it("Q75 stack traces, locations and server paths never leave gql; messages are cut to 200 characters", async () => {
-    const s = forumStack({ fixtures: [{ source: "§4.8", match: { root: "post", id: AGI }, error: { message: "x".repeat(300) } }] });
+  it("stack traces, locations and server paths never leave gql; messages are cut to 200 characters", async () => {
+    const s = forumStack({ fixtures: [{ source: "gql", match: { root: "post", id: AGI }, error: { message: "x".repeat(300) } }] });
     const out = await createGql(s.http)([postByIdOp("p", AGI, "_id")], s.ctx(), "loading the post");
     const r = out.get("p") as { error: string; message: string };
     expect(r.error).toBe("forum_error");
@@ -85,12 +85,12 @@ describe("createGql against the fake forum", () => {
       lint: false,
       fixtures: [
         {
-          source: "§4.8",
+          source: "gql",
           match: { root: "post", id: AGI },
           result: { result: { _id: AGI, contents: null } },
           error: { message: "Cannot return null for non-nullable field Revision.changeMetrics.", path: ["p", "result", "contents", "changeMetrics"] },
         },
-        { source: "§4.8", match: { root: "posts", view: "default" }, error: { message: "app.operation_not_allowed", path: ["l", "results", 0, "user"] } },
+        { source: "gql", match: { root: "posts", view: "default" }, error: { message: "app.operation_not_allowed", path: ["l", "results", 0, "user"] } },
       ],
     });
     const nested: GqlOp = { template: "nested", alias: "p", text: `p: post(selector: {_id: "${AGI}"}, allowNull: true) { result { _id contents { changeMetrics } } }` };
@@ -99,9 +99,9 @@ describe("createGql against the fake forum", () => {
     expect(out.get("l")).toEqual({ error: "not_public", message: "app.operation_not_allowed" });
   });
 
-  it("Q16 R11 at most 100 aliases per operation: 250 aliases are three operations of one array batch, one request", async () => {
+  it("at most 100 aliases per operation: 250 aliases are three operations of one array batch, one request", async () => {
     const ids = Array.from({ length: 250 }, (_, i) => seedId(i + 1));
-    const s = forumStack({ fixtures: [gqlEntry({ root: "tag" }, { result: rawTagRef() }, "§10.2")] });
+    const s = forumStack({ fixtures: [gqlEntry({ root: "tag" }, { result: rawTagRef() }, "gql")] });
     const out = await createGql(s.http)(tagRefsByIdOps("ar", ids), s.ctx(), "resolving tags");
     expect(out.size).toBe(250);
     expect(s.forum.requests).toHaveLength(1);
@@ -131,7 +131,7 @@ describe("createGql request building and bookkeeping", () => {
     expect(reqs).toHaveLength(0);
   });
 
-  it("¶2.3 an alias error other than not_found or not_public evicts the raw response; not_found keeps it", async () => {
+  it("an alias error other than not_found or not_public evicts the raw response; not_found keeps it", async () => {
     const skip = stubHttp(() => ({ status: 200, text: JSON.stringify({ data: { a: null }, errors: [{ message: "Exceeded maximum value for skip", path: ["a"] }] }) }));
     expect((await createGql(skip.http)([postByIdOp("a", AGI, "_id")], ctx(), "t")).get("a")).toEqual({ error: "internal", message: "post_by_id: Exceeded maximum value for skip" });
     expect(skip.evicted).toEqual([["http:k"]]);
@@ -148,7 +148,7 @@ describe("createGql request building and bookkeeping", () => {
     });
   });
 
-  it("P17 runtime guard: an excluded-path op whose subject this call has not confirmed is never sent", async () => {
+  it("runtime guard: an excluded-path op whose subject this call has not confirmed is never sent", async () => {
     const elsewhere = createCallContext("get_comments", { now: () => 0 });
     const ops = commentForestOps(elsewhere.confirmPublic("post", AGI), false);
     const { http, reqs } = stubHttp(() => ({ status: 200, text: JSON.stringify({ data: { c: { results: [] }, a: { results: [] } } }) }));
@@ -163,7 +163,7 @@ describe("createGql request building and bookkeeping", () => {
     expect(reqs).toHaveLength(1);
   });
 
-  it("R6 a request holding an isolated operation is a JSON array even when it is the only operation; any other lone operation is a bare object", async () => {
+  it("a request holding an isolated operation is a JSON array even when it is the only operation; any other lone operation is a bare object", async () => {
     const { http, reqs } = stubHttp((body) => ({
       status: 200,
       text: JSON.stringify(Array.isArray(JSON.parse(body)) ? [{ data: { g: { tags: [], totalCount: 0 } } }] : { data: { p: { result: null } } }),
@@ -180,7 +180,7 @@ describe("createGql request building and bookkeeping", () => {
     expect(Array.isArray(JSON.parse(reqs[1].body))).toBe(false);
   });
 
-  it("R11 R6 the shared ops are chunked in order, then each isolated op alone; the label joins the operation names; results keep op order", async () => {
+  it("the shared ops are chunked in order, then each isolated op alone; the label joins the operation names; results keep op order", async () => {
     const answers = [
       { data: { t1: { result: null }, t2: { result: null } } },
       { data: { t3: { result: null }, p: { result: null } } },
@@ -195,7 +195,7 @@ describe("createGql request building and bookkeeping", () => {
     expect([...out.keys()]).toEqual(["g", "t1", "t2", "t3", "p"]);
   });
 
-  it("Q84 a whole-operation data: null with an internal message names each alias's template, and evicts", async () => {
+  it("a whole-operation data: null with an internal message names each alias's template, and evicts", async () => {
     const { http, evicted } = stubHttp(() => ({
       status: 200,
       text: JSON.stringify([{ data: null, errors: [{ message: "Cannot read properties of undefined (reading 'tags')", path: ["g"] }] }]),
@@ -215,7 +215,7 @@ describe("createGql request building and bookkeeping", () => {
     expect(evicted).toEqual([["http:k"]]);
   });
 
-  it("¶2.3 an answer that is not JSON, or not one result per operation, is forum_error and is evicted", async () => {
+  it("an answer that is not JSON, or not one result per operation, is forum_error and is evicted", async () => {
     const garbled = stubHttp(() => ({ status: 200, text: "{garbled" }));
     await expect(createGql(garbled.http)([postByIdOp("a", AGI, "_id")], ctx(), "loading the post")).rejects.toMatchObject({ category: "forum_error" });
     expect(garbled.evicted).toEqual([["http:k"]]);
@@ -233,7 +233,7 @@ describe("createGql request building and bookkeeping", () => {
   });
 });
 
-describe("categoryOf: the ¶8 message table", () => {
+describe("categoryOf: the forum error message table", () => {
   it.each([
     ["app.missing_document", "not_found"],
     ["app.operation_not_allowed", "not_public"],
@@ -257,7 +257,7 @@ describe("categoryOf: the ¶8 message table", () => {
     ["Only admins can search for accounts to merge", "internal"],
     ["This feature is only available to admins", "internal"],
     ["Something nobody has seen before", "forum_error"],
-  ])("¶8 Q82 categoryOf(%j) → %s", (message, category) => {
+  ])("categoryOf(%j) → %s", (message, category) => {
     expect(categoryOf(message)).toBe(category);
   });
 });

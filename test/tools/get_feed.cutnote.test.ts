@@ -17,12 +17,12 @@ const item = (id: string, af: boolean, withComment: boolean) => ({
 describe("get_feed: get_feed recent_discussion af_only note under a max_tokens cut", () => {
   it("the af_only note counts only what this page shows, and the next page does not count the same rows again", async () => {
     const h = h0([
-      gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C2 }, offset: 8 }, { cutoff: null, endOffset: 9, results: [item("rdNonAfSix0000001", false, false)] }, "§14.3"),
-      gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C1 }, offset: 6 }, { cutoff: C2, endOffset: 8, results: [item("rdNonAfFour000001", false, false), item("rdNonAfFive000001", false, false)] }, "§14.3"),
+      gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C2 }, offset: 8 }, { cutoff: null, endOffset: 9, results: [item("rdNonAfSix0000001", false, false)] }, "get_feed.cutnote"),
+      gqlEntry({ root: "RecentDiscussionFeed", args: { cutoff: C1 }, offset: 6 }, { cutoff: C2, endOffset: 8, results: [item("rdNonAfFour000001", false, false), item("rdNonAfFive000001", false, false)] }, "get_feed.cutnote"),
       gqlEntry({ root: "RecentDiscussionFeed" }, { cutoff: C1, endOffset: 6, results: [
         item("rdAfOne0000000001", true, true), item("rdNonAfOne0000001", false, false), item("rdAfTwo0000000001", true, true),
         item("rdNonAfTwo0000001", false, false), item("rdAfThree00000001", true, true), item("rdNonAfThree00001", false, false),
-      ] }, "§14.3"),
+      ] }, "get_feed.cutnote"),
     ]);
     const one = await feed(h, { feed: "recent_discussion", af_only: true, limit: 6, max_tokens: 2000 });
     const shownOne = ids(one).filter((x) => x.startsWith("rdAf"));

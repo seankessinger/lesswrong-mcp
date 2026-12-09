@@ -1,4 +1,4 @@
-// Limits sweep (S8): every golden case with one failed answer at each of its requests in turn: a 503 with Retry-After 2, a 429 without
+// Limits sweep: every golden case with one failed answer at each of its requests in turn: a 503 with Retry-After 2, a 429 without
 // Retry-After... (not retried in-call: the 1-minute pause is longer than 10 s), an empty 502 and a dropped connection.
 // Right behaviour: a retried request (503 Retry-After 2, empty 502) is sent once more, not counted against the cap, and the reply
 // is the same as without the failure; every request start, the retry included, is at least 3,000 ms after the previous one.
@@ -19,7 +19,7 @@ const FAILS = [
   { name: "empty 502", status: 502, headers: {}, body: "" },
 ] as const;
 
-describe("S8 retry sweep", () => {
+describe("retry sweep", () => {
   for (const c of GOLDEN) {
     it(c.name, async () => {
       const base = harness(c);

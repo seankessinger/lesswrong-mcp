@@ -30,7 +30,7 @@ describe("get_links templates and definition", () => {
     expect(linkBodyOp({ lens: "aaaaaaaaaaaaaaaaa" }).text).toBe('lb: multiDocument(selector: {_id: "aaaaaaaaaaaaaaaaa"}) { result { _id contents { version markdown } } }');
   });
 
-  it("Q131 the outgoing resolution request, every alias kind", () => {
+  it("the outgoing resolution request, every alias kind", () => {
     expect(linkResolutionOps({ postIds: ["uMQ3cqWDPHhjtiesc"], postSlugs: ["agi-ruin-a-list-of-lethalities"], legacyPostIds: ["g"],
       commentIds: ["HRDoDnHv8bvoW7oPZ"], legacyCommentIds: ["109"], tagSlugs: ["ai", "interpretability-ml-and-ai"], tagOldSlugs: ["1lz"], lensSlugs: ["bayes-rule-guide"], userSlugs: ["eliezer_yudkowsky"],
       sequenceIds: ["5g5TkQTe9rmPS5vvM", "aaaaaaaaaaaaaaaaa"], hydratePostIds: ["zHhGa3iQBQcdSifFL"] }).map((o) => o.text)).toEqual([
@@ -53,7 +53,7 @@ describe("get_links templates and definition", () => {
     })).toEqual([]);
   });
 
-  it("definition: ¶4.13 exactly one of post and tag", () => {
+  it("definition: exactly one of post and tag", () => {
     expect(tool.oneOf).toEqual([["post", "tag"]]);
   });
 });
@@ -65,7 +65,7 @@ describe("get_links: a post, both directions", () => {
     return { h, out };
   }
 
-  it("Q50.13 Q103 four requests; incoming by the forum's order with drift; outgoing parsed from the current text, never pingbacks", async () => {
+  it("four requests; incoming by the forum's order with drift; outgoing parsed from the current text, never pingbacks", async () => {
     const { h, out } = await hub();
     expect(out.isError).toBe(false);
     expect(h.forum.requests).toHaveLength(4);
@@ -91,7 +91,7 @@ describe("get_links: a post, both directions", () => {
     expect(out.text).toContain("Outgoing: 14 forum links, 3 external links (2 sites)");
   });
 
-  it("¶2.2 step 5 past 40 s the outgoing requests are not sent: the incoming lines are shown and the page stops early", async () => {
+  it("past 40 s the outgoing requests are not sent: the incoming lines are shown and the page stops early", async () => {
     const h = createHarness({ families: FAMILIES });
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("pingbackPosts"), delayMs: 41_000, times: 1 });
     const out = await h.call("get_links", { post: HUB });
@@ -99,11 +99,11 @@ describe("get_links: a post, both directions", () => {
     expect(h.forum.requests).toHaveLength(2);
     expect(out.text).toContain("Incoming (10 shown;");
     expect(out.text).not.toContain("Outgoing:");
-    // ¶3.6 Drift, ¶4.13 Paging: the cursor continues a `top` (offset) list, so the stopped footer carries C-DRIFT as the `more` footer does.
+    // The cursor continues a `top` (offset) list, so the stopped footer carries C-DRIFT as the `more` footer does.
     expect(out.text).toMatch(/Stopped early \(time limit\); call get_links with cursor "c_[A-Za-z0-9_-]{22}" to continue\. Order can shift between pages as votes arrive\.$/);
   });
 
-  it("¶3.6 Drift: a stopped page has no C-DRIFT sentence when its cursor does not continue an offset incoming list", async () => {
+  it("Drift: a stopped page has no C-DRIFT sentence when its cursor does not continue an offset incoming list", async () => {
     const DRIFT = "Order can shift between pages as votes arrive.";
     // A wiki-page backlink list is not vote-driven: the stopped page ends without the sentence.
     const tag = createHarness({ families: FAMILIES });
@@ -115,7 +115,7 @@ describe("get_links: a post, both directions", () => {
     expect(stoppedTag.text).not.toContain(DRIFT);
     // A `top` list read to its end: only the outgoing part is left, so there is no vote-driven continuation to warn about.
     const rows = [1, 2, 3].map((i) => rawPostCard({ _id: `ShortList00000${i}`, title: `Short ${i}`, slug: `short-${i}`, af: false, baseScore: 10 - i }));
-    const whole = [gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB }, limit: 20, offset: 0 }, { results: rows, totalCount: 3 }, "§12")];
+    const whole = [gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB }, limit: 20, offset: 0 }, { results: rows, totalCount: 3 }, "get_links")];
     const done = createHarness({ families: FAMILIES, extra: whole });
     done.forum.inject({ endpoint: "graphql", when: (b) => b.includes("pingbackPosts"), delayMs: 41_000, times: 1 });
     const stoppedDone = await done.call("get_links", { post: HUB });
@@ -125,7 +125,7 @@ describe("get_links: a post, both directions", () => {
     expect(stoppedDone.text).not.toContain(DRIFT);
   });
 
-  it("P1 P4 P12 Q131 forum links resolved in one request, in order of first appearance; hidden ones masked", async () => {
+  it("forum links resolved in one request, in order of first appearance; hidden ones masked", async () => {
     const { h, out } = await hub({ direction: "outgoing" });
     const resolution = gqlTexts(h.forum).at(-1)!;
     expect(resolution).toContain('ts: tags(selector: {tagsBySlugs: {slugs: ["ai", "1lz", "bayes-rule-guide"]}}, limit: 3)');
@@ -168,7 +168,7 @@ describe("get_links: a post, both directions", () => {
     expect(cached.text).toContain('• "Rationality: A-Z" (collection_slug rationality)');
     expect(gqlTexts(again.forum).at(-1)).not.toContain("col: collections(");
     // A listing that cannot be read leaves the link by its slug alone, with the other links shown and no Partial line.
-    const failing = createHarness({ families: FAMILIES, extra: [{ source: "§11.5", match: { root: "collections", view: "default", limit: 10 }, error: { message: "Something went wrong" } }] });
+    const failing = createHarness({ families: FAMILIES, extra: [{ source: "get_links", match: { root: "collections", view: "default", limit: 10 }, error: { message: "Something went wrong" } }] });
     const bare = await failing.call("get_links", { post: HUB, direction: "outgoing" });
     expect(bare.isError, bare.text).toBe(false);
     expect(bare.text).toContain("• collection_slug rationality");
@@ -177,7 +177,7 @@ describe("get_links: a post, both directions", () => {
   });
 
   it("af_only: the af term on incoming; outgoing post and comment links filtered locally; the echo for the rest", async () => {
-    const afRows = [gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB, af: true }, limit: 20, offset: 0 }, { results: [], totalCount: 0 }, "§16")];
+    const afRows = [gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB, af: true }, limit: 20, offset: 0 }, { results: [], totalCount: 0 }, "get_links")];
     const { h, out } = await hub({ af_only: true }, afRows);
     expect(gqlTexts(h.forum)[1]).toContain('pingbackPosts: {postId: "LinkHubPost000001", af: true}');
     expect(out.text).toContain("af_only does not apply to links to wiki pages, people, sequences, collections and other sites");
@@ -191,7 +191,7 @@ describe("get_links: a post, both directions", () => {
   it("a linking post that is not frontpaged prints no front-page state, so the page has no frontpage note (the compact record, spec §1)", async () => {
     const oldOrder = ["LinkingPost000003", "LinkingPost000001", "LinkingPost000002"];
     const hydrate = gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: oldOrder } },
-      { results: oldOrder.map((id) => rawPostCard({ _id: id, title: `Linking ${id.slice(-1)}`, slug: `linking-${id.slice(-1)}`, af: false, frontpageDate: null })) }, "§12");
+      { results: oldOrder.map((id) => rawPostCard({ _id: id, title: `Linking ${id.slice(-1)}`, slug: `linking-${id.slice(-1)}`, af: false, frontpageDate: null })) }, "get_links");
     const h = createHarness({ families: FAMILIES, extra: [hydrate] });
     const out = await h.call("get_links", { post: HUB, direction: "incoming", sort: "old" });
     expect(out.text).toContain("post_id LinkingPost000003");
@@ -209,7 +209,7 @@ describe("get_links: a post, both directions", () => {
     // `sort: "old"` is the same set the other way round, hydrated in that order
     const oldOrder = ["LinkingPost000003", "LinkingPost000001", "LinkingPost000002"];
     const hydrate = gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: oldOrder } },
-      { results: oldOrder.map((id) => rawPostCard({ _id: id, title: `Linking ${id.slice(-1)}`, slug: `linking-${id.slice(-1)}`, af: false })) }, "§12");
+      { results: oldOrder.map((id) => rawPostCard({ _id: id, title: `Linking ${id.slice(-1)}`, slug: `linking-${id.slice(-1)}`, af: false })) }, "get_links");
     const oh = createHarness({ families: FAMILIES, extra: [hydrate] });
     const old = await oh.call("get_links", { post: HUB, direction: "incoming", sort: "old" });
     expect(gqlTexts(oh.forum)[2]).toContain('exactPostIds: ["LinkingPost000003", "LinkingPost000001", "LinkingPost000002"]');
@@ -219,7 +219,7 @@ describe("get_links: a post, both directions", () => {
     expect(atOld(1)).toBeLessThan(atOld(2));
   });
 
-  it("¶7 a transient 502 on the subject request is retried without charging the cap: sort new with direction both still gets its mandatory hydrate", async () => {
+  it("a transient 502 on the subject request is retried without charging the cap: sort new with direction both still gets its mandatory hydrate", async () => {
     const h = createHarness({ families: FAMILIES });
     h.forum.inject({ status: 502, times: 1 });
     const out = await h.call("get_links", { post: HUB, sort: "new", direction: "both" });
@@ -231,19 +231,19 @@ describe("get_links: a post, both directions", () => {
 });
 
 describe("get_links: a wiki page", () => {
-  it("L9 P12 incoming wiki pages and lens pages; hidden ones dropped; two requests", async () => {
+  it("incoming wiki pages and lens pages; hidden ones dropped; two requests", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_links", { tag: "interpretability-ml-and-ai", direction: "incoming" });
     expect(h.forum.requests).toHaveLength(2);
     expect(out.text).toContain("Incoming (2 shown; the wiki pages the forum's link index records as linking here, newest page first, then the lens pages that link here; it records only some of them)");
     expect(out.text).toContain('"Mechanistic interpretability" (tag_slug mechanistic-interpretability)');
     expect(out.text).toContain(`lens "Guide" (lens_slug bayes-rule-guide) of "Bayes' rule" (tag_slug bayes-rule)`);
-    // pingbackWikiPages keeps the default view, so the forum sends no admin-only page (#135); a placeholder is the row it can send and hide.
+    // pingbackWikiPages keeps the default view, so the forum sends no admin-only page; a placeholder is the row it can send and hide.
     expect(out.text).not.toMatch(/PLANTED|PlaceholdBklnk001|NullPageLens00001/);
     expectClean(h);
   });
 
-  it("L9 an error in the lens backlinks is a Partial: line", async () => {
+  it("an error in the lens backlinks is a Partial: line", async () => {
     const h = createHarness({ families: FAMILIES, extra: [lensBacklinksFailure()] });
     const out = await h.call("get_links", { tag: "interpretability-ml-and-ai", direction: "incoming" });
     expect(out.isError).toBe(false);
@@ -251,7 +251,7 @@ describe("get_links: a wiki page", () => {
     expect(out.text).toContain('"Mechanistic interpretability" (tag_slug mechanistic-interpretability)');
   });
 
-  it("L9 with the lens backlinks failed and no wiki page linking, the page does not say that nothing links here", async () => {
+  it("with the lens backlinks failed and no wiki page linking, the page does not say that nothing links here", async () => {
     const empty = gqlEntry({ root: "tags", view: "pingbackWikiPages", terms: { tagId: "56yXXrcxRjrQs6z9R" } } as never, { results: [] }, "S7");
     const h = createHarness({ families: FAMILIES, extra: [empty, lensBacklinksFailure()] });
     const out = await h.call("get_links", { tag: "interpretability-ml-and-ai", direction: "incoming" });
@@ -271,7 +271,7 @@ describe("get_links: a wiki page", () => {
     expect(h.forum.requests).toHaveLength(0);
   });
 
-  it("K3 sort with outgoing links only is echoed as not applied (given), and not echoed at all when it was not given", async () => {
+  it("sort with outgoing links only is echoed as not applied (given), and not echoed at all when it was not given", async () => {
     const h = createHarness({ families: FAMILIES });
     const given = await h.call("get_links", { post: HUB, direction: "outgoing", sort: "new" });
     expect(given.isError).toBe(false);
@@ -306,12 +306,12 @@ const WRONG = JSON.stringify({ data: null, errors: [{ message: "Something went w
 const postWithHtml = (html: string, id = BIG): FixtureEntry =>
   gqlEntry({ root: "post", id }, {
     result: { ...rawPostRef({ _id: id, title: "Many links", slug: "many-links", af: false }), postedAt: "2023-01-01T00:00:00.000Z", user: EY, debate: false, contents: { version: "1.0.0", html } },
-  }, "§12");
+  }, "get_links");
 
 const postWithText = (markdown: string, id = BIG): FixtureEntry =>
   gqlEntry({ root: "post", id }, {
     result: { ...rawPostRef({ _id: id, title: "Many links", slug: "many-links", af: false }), postedAt: "2023-01-01T00:00:00.000Z", user: EY, debate: false, contents: { version: "1.0.0", markdown } },
-  }, "§12");
+  }, "get_links");
 
 /** Every page of a call, following the cursor each one prints. */
 async function pagesOf(h: ReturnType<typeof createHarness>, first: { text: string }, args: Record<string, unknown> = {}): Promise<string[]> {
@@ -323,7 +323,7 @@ async function pagesOf(h: ReturnType<typeof createHarness>, first: { text: strin
 }
 
 describe("get_links: the text, its caches and its failures", () => {
-  it("Q50.13 a post's links come from its page each time, never from get_post's cached text (which can't tell a link from link syntax); nothing is written back", async () => {
+  it("a post's links come from its page each time, never from get_post's cached text (which can't tell a link from link syntax); nothing is written back", async () => {
     const h = createHarness({ families: FAMILIES });
     const entry: ProcessedBody = { md: "See [this](https://example.invalid/only-in-the-cache)", version: "2.0.0", words: 3, headings: [], labels: [], turnEnds: [] };
     h.services.caches.set("body", `${HUB}@2.0.0`, entry);
@@ -338,7 +338,7 @@ describe("get_links: the text, its caches and its failures", () => {
     expect(fetched.services.caches.get("body", `${HUB}@2.0.0`)).toBeUndefined();
   });
 
-  it("§6.4 a dialogue's page holds the links of its text, not the font addresses of the stylesheet in its HTML", async () => {
+  it("a dialogue's page holds the links of its text, not the font addresses of the stylesheet in its HTML", async () => {
     const html =
       '<section class="dialogue-message" display-name="Alice"><section class="dialogue-message-header"><b>Alice</b></section><div><p>See <a href="https://example.org/a">this</a> and ' +
       '<style>@font-face {src: url("https://cdn.example.org/MathJax_Zero.woff")}</style>' +
@@ -349,7 +349,7 @@ describe("get_links: the text, its caches and its failures", () => {
     expect(out.text).not.toContain("cdn.example.org");
   });
 
-  it("¶2.2 step 5 the cursor of a page stopped at 40 s reads the outgoing links next, after the incoming items already shown", async () => {
+  it("the cursor of a page stopped at 40 s reads the outgoing links next, after the incoming items already shown", async () => {
     const h = createHarness({ families: FAMILIES });
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("pingbackPosts"), delayMs: 41_000, times: 1 });
     const first = await h.call("get_links", { post: HUB });
@@ -365,7 +365,7 @@ describe("get_links: the text, its caches and its failures", () => {
     expect(texts[3]).toContain("get_links_resolution");
   });
 
-  it("¶3.6 a long outgoing list continues with the cursor: every link once, in order, each page saying where it stands", async () => {
+  it("a long outgoing list continues with the cursor: every link once, in order, each page saying where it stands", async () => {
     const sites = Array.from({ length: 150 }, (_, i) => `https://site${i}.example.org/page-${i}`);
     const h = createHarness({ families: FAMILIES, extra: [postWithText(sites.join("\n"))] });
     const pages = await pagesOf(h, await h.call("get_links", { post: BIG, direction: "outgoing", max_tokens: 2000 }), { max_tokens: 2000 });
@@ -382,7 +382,7 @@ describe("get_links: the text, its caches and its failures", () => {
     expect(pages.at(-1)).toMatch(/End of results\.$/);
   });
 
-  it("¶3.6 a text edited between two pages keeps the cursor's place and says so", async () => {
+  it("a text edited between two pages keeps the cursor's place and says so", async () => {
     const sites = Array.from({ length: 150 }, (_, i) => `https://site${i}.example.org/page-${i}`);
     const h = createHarness({ families: FAMILIES, extra: [postWithText(sites.join("\n"))] });
     const first = await h.call("get_links", { post: BIG, direction: "outgoing", max_tokens: 2000 });
@@ -439,7 +439,7 @@ describe("get_links: the text, its caches and its failures", () => {
     expect(failed.text).toMatch(/^Error \(forum_error\): /);
   });
 
-  it("D1 a continuation checks the subject again: a post that has since become hidden is not_found", async () => {
+  it("a continuation checks the subject again: a post that has since become hidden is not_found", async () => {
     const h = createHarness({ families: FAMILIES });
     const first = await h.call("get_links", { post: HUB, direction: "incoming" });
     h.clock.advance(6 * 60_000);
@@ -448,7 +448,7 @@ describe("get_links: the text, its caches and its failures", () => {
     expect(second.text).toMatch(/^Error \(not_found\): /);
   });
 
-  it("¶3.6 given parameters are resolved before they are compared: the same post by URL continues, another direction is bad_input", async () => {
+  it("given parameters are resolved before they are compared: the same post by URL continues, another direction is bad_input", async () => {
     const h = createHarness({ families: FAMILIES });
     const cursor = printedCursor((await h.call("get_links", { post: HUB })).text);
     const same = await h.call("get_links", { cursor, post: "https://www.lesswrong.com/posts/LinkHubPost000001/a-post-full-of-links", limit: 10 });
@@ -461,7 +461,7 @@ describe("get_links: the text, its caches and its failures", () => {
 });
 
 describe("get_links: the incoming list", () => {
-  it("¶3.5 af_only re-checks the light rows locally, and names what it left out of the outgoing links", async () => {
+  it("af_only re-checks the light rows locally, and names what it left out of the outgoing links", async () => {
     const h = createHarness({ families: FAMILIES });
     const out = await h.call("get_links", { post: HUB, direction: "incoming", sort: "new", af_only: true });
     expect(out.text).toContain('No posts match: linking to "A post full of links" (post_id LinkHubPost000001), AF only.');
@@ -477,8 +477,8 @@ describe("get_links: the incoming list", () => {
     const cards = ["LinkingPost000001", "LinkingPost000002", "LinkingPost000003"].map((id, i) =>
       rawPostCard({ _id: id, title: `Linking ${i + 1}`, slug: `linking-${i + 1}`, af: false, postedAt: ["2024-03-01", "2025-01-01", "2023-06-01"][i] + "T00:00:00.000Z" }));
     const extra = [
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["LinkingPost000002", "LinkingPost000001"] } }, { results: [cards[0], cards[1]] }, "§12"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["LinkingPost000003"] } }, { results: [cards[2]] }, "§12"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["LinkingPost000002", "LinkingPost000001"] } }, { results: [cards[0], cards[1]] }, "get_links"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["LinkingPost000003"] } }, { results: [cards[2]] }, "get_links"),
     ];
     const h = createHarness({ families: FAMILIES, extra });
     const first = await h.call("get_links", { post: HUB, direction: "incoming", sort: "new", limit: 2 });
@@ -496,8 +496,8 @@ describe("get_links: the incoming list", () => {
     const cards = ["LinkingPost000001", "LinkingPost000002", "LinkingPost000003"].map((id, i) =>
       rawPostCard({ _id: id, title: `Linking ${i + 1}`, slug: `linking-${i + 1}`, af: false, postedAt: ["2024-03-01", "2025-01-01", "2023-06-01"][i] + "T00:00:00.000Z" }));
     const extra = [
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["LinkingPost000002", "LinkingPost000001"] } }, { results: [cards[0], cards[1]] }, "§12"),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["LinkingPost000003"] } }, { results: [cards[2]] }, "§12"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["LinkingPost000002", "LinkingPost000001"] } }, { results: [cards[0], cards[1]] }, "get_links"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: ["LinkingPost000003"] } }, { results: [cards[2]] }, "get_links"),
     ];
     const h = createHarness({ families: FAMILIES, extra });
     const first = await h.call("get_links", { post: HUB, direction: "incoming", sort: "new", limit: 2 });
@@ -517,7 +517,7 @@ describe("get_links: the incoming list", () => {
   it("the heading counts the incoming items that fit: when not all do, the page ends there and the cursor goes on with the rest", async () => {
     const rows = Array.from({ length: 12 }, (_, i) =>
       rawPostCard({ _id: `LongTitle${String(i + 1).padStart(8, "0")}`, title: `T${i + 1} ${"wörd ".repeat(58)}`.trim(), slug: `long-title-${i + 1}`, af: false, baseScore: 100 - i }));
-    const extra = [gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB }, limit: 20, offset: 0 }, { results: rows, totalCount: 12 }, "§12")];
+    const extra = [gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB }, limit: 20, offset: 0 }, { results: rows, totalCount: 12 }, "get_links")];
     const h = createHarness({ families: FAMILIES, extra });
     const pages = await pagesOf(h, await h.call("get_links", { post: HUB, max_tokens: 2000 }), { max_tokens: 2000 });
     expect(pages.length).toBeGreaterThan(1);
@@ -531,7 +531,7 @@ describe("get_links: the incoming list", () => {
     expect(pages.join("\n").match(/Outgoing: 14 forum links/g)).toHaveLength(1);
   });
 
-  it("P2 P3 P7 D11 incoming rows: only listable posts, an event stays, no anonymous author named", async () => {
+  it("incoming rows: only listable posts, an event stays, no anonymous author named", async () => {
     const anon = { _id: "anonAuthorUser001", slug: "anon-author", displayName: "PLANTED-P7-anonymous", deleted: false, deleteContent: false };
     const rows = [
       rawPostCard({ _id: "RejectedLinker0001", title: "PLANTED rejected", slug: "a-rejected-linker", rejected: true, af: false }),
@@ -540,7 +540,7 @@ describe("get_links: the incoming list", () => {
       rawPostCard({ _id: "EventLinker0000001", title: "A meetup", slug: "a-meetup", isEvent: true, hideAuthor: true, userId: anon._id, user: anon, af: false }),
       rawPostCard({ _id: "PlainLinker0000001", title: "A plain post", slug: "a-plain-post", af: false }),
     ];
-    const extra = [gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB }, limit: 20, offset: 0 }, { results: rows, totalCount: 5 }, "§12")];
+    const extra = [gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB }, limit: 20, offset: 0 }, { results: rows, totalCount: 5 }, "get_links")];
     const h = createHarness({ families: FAMILIES, extra });
     const out = await h.call("get_links", { post: HUB, direction: "incoming" });
     expect(out.text).toContain("Incoming (2 shown;");
@@ -566,8 +566,8 @@ describe("get_links: the incoming list", () => {
   it("C-DEPTH a top list ends at offset 2000 with the forum-limit sentence and get_links' own hint: af_only shortens the list (never date_from or sort, which it refuses here)", async () => {
     const rows = [1, 2, 3].map((i) => rawPostCard({ _id: `DeepLinking${String(i).padStart(6, "0")}`, title: `Deep ${i}`, slug: `deep-${i}`, af: true }));
     const extra = [
-      gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB }, limit: 20, offset: 2000 }, { results: rows, totalCount: 2500 }, "§12"),
-      gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB, af: true }, limit: 20, offset: 2000 }, { results: rows, totalCount: 2500 }, "§12"),
+      gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB }, limit: 20, offset: 2000 }, { results: rows, totalCount: 2500 }, "get_links"),
+      gqlEntry({ root: "posts", view: "pingbackPosts", terms: { postId: HUB, af: true }, limit: 20, offset: 2000 }, { results: rows, totalCount: 2500 }, "get_links"),
     ];
     const h = createHarness({ families: FAMILIES, extra });
     const deep = (afOnly: boolean) => h.services.cursors.issue(
@@ -586,7 +586,7 @@ describe("get_links: the incoming list", () => {
 });
 
 describe("get_links: a cursor and its subject", () => {
-  it("¶2.3 a remembered not_found for the post subject costs no request", async () => {
+  it("a remembered not_found for the post subject costs no request", async () => {
     const h = createHarness({ families: FAMILIES });
     const first = await h.call("get_links", { post: "AAAAAAAAAAAAAAAAA" });
     expect(first.text).toMatch(/^Error \(not_found\): /);
@@ -600,7 +600,7 @@ describe("get_links: a cursor and its subject", () => {
     expect(h.forum.requests).toHaveLength(2);
   });
 
-  it("¶3.6 the same arguments in reversed key order give the same first page, and their cursors the same second page", async () => {
+  it("the same arguments in reversed key order give the same first page, and their cursors the same second page", async () => {
     const args = { post: HUB, direction: "both", sort: "top", af_only: false, limit: 10, max_tokens: 15000 };
     const pages = async (given: Record<string, unknown>) => {
       const h = createHarness({ families: FAMILIES });
@@ -620,7 +620,7 @@ describe("get_links: a cursor and its subject", () => {
     expect(reversedStored).toEqual(stored);
   });
 
-  it("D1 a cursor whose first string now names another wiki page is not_found, and the other page is not read", async () => {
+  it("a cursor whose first string now names another wiki page is not_found, and the other page is not read", async () => {
     const h = createHarness({ families: FAMILIES });
     const first = await h.call("get_links", { tag: "interpretability-ml-and-ai", direction: "incoming", limit: 1 });
     h.clock.advance(31 * 60_000);
@@ -633,7 +633,7 @@ describe("get_links: a cursor and its subject", () => {
 });
 
 describe("get_links: forum links", () => {
-  it("P1 a comment is placed by its wiki page first; one on a hidden post or page, or a deleted placeholder, can't be shown", async () => {
+  it("a comment is placed by its wiki page first; one on a hidden post or page, or a deleted placeholder, can't be shown", async () => {
     const md = [
       "https://www.lesswrong.com/posts/draftPost00000001/x/comment/onHiddenPostCmnt1",
       "https://www.lesswrong.com/w/ai/discussion?commentId=wikiDiscussCmnt01",
@@ -647,7 +647,7 @@ describe("get_links: forum links", () => {
     expect(out.text).not.toMatch(/onHiddenPostCmnt1|wikiHiddenCmnt001|draftPost00000001|deletedTag0000001|DeletedPubComment/);
   });
 
-  it("¶4.13 post links by slug are asked for ten at most; the rest are forum links that are not resolved", async () => {
+  it("post links by slug are asked for ten at most; the rest are forum links that are not resolved", async () => {
     const md = Array.from({ length: 12 }, (_, i) => `https://www.lesswrong.com/posts/slug/no-such-post-${i + 1}`).join("\n");
     const h = createHarness({ families: FAMILIES, extra: [postWithText(md)] });
     const out = await h.call("get_links", { post: BIG, direction: "outgoing" });
@@ -660,7 +660,7 @@ describe("get_links: forum links", () => {
     expect(out.text).toContain("Outgoing: 12 forum links, 0 external links (0 sites)");
   });
 
-  it("¶4.13 comments, people and sequences are asked for twenty each; tags by current slug all, by older slug and as lenses twenty", async () => {
+  it("comments, people and sequences are asked for twenty each; tags by current slug all, by older slug and as lenses twenty", async () => {
     const pad = (i: number, stem: string, length = 17) => stem + String(i).padStart(length - stem.length, "0");
     const md = Array.from({ length: 22 }, (_, i) => [
       `https://www.lesswrong.com/posts/uMQ3cqWDPHhjtiesc/x/comment/${pad(i, "Cmnt")}`, `https://www.lesswrong.com/w/tag-${i}`,
@@ -677,14 +677,14 @@ describe("get_links: forum links", () => {
 });
 
 describe("get_links: link forms the site reads", () => {
-  it("¶4.13 an old /lw/ link is looked up by its old id, a post and a comment; twenty of each, the rest not resolved", async () => {
+  it("an old /lw/ link is looked up by its old id, a post and a comment; twenty of each, the rest not resolved", async () => {
     const extra = Array.from({ length: 21 }, (_, i) => `z${i.toString(36)}`);
     const md = [
       "https://www.lesswrong.com/lw/g/some_title/",
       "https://www.lesswrong.com/lw/g/some_title/109",
       ...extra.map((b36) => `https://www.lesswrong.com/lw/${b36}/an_old_post/`),
     ].join("\n");
-    const none = extra.slice(0, 19).map((b36) => gqlEntry({ root: "posts", view: "legacyIdPost", terms: { legacyId: b36 }, limit: 1 }, { results: [] }, "§3.1"));
+    const none = extra.slice(0, 19).map((b36) => gqlEntry({ root: "posts", view: "legacyIdPost", terms: { legacyId: b36 }, limit: 1 }, { results: [] }, "get_links"));
     const h = createHarness({ families: FAMILIES, extra: [postWithText(md), ...none] });
     const out = await h.call("get_links", { post: BIG, direction: "outgoing" });
     const request = gqlTexts(h.forum).at(-1)!;
@@ -701,15 +701,15 @@ describe("get_links: link forms the site reads", () => {
     expectClean(h);
   });
 
-  it("¶4.13 a post link ending #<id> is the comment when the forum has one by that id, else the post it names", async () => {
+  it("a post link ending #<id> is the comment when the forum has one by that id, else the post it names", async () => {
     const P = "uMQ3cqWDPHhjtiesc";
     const Q = "AnchorOnlyPost001";
     const md = [`https://www.lesswrong.com/posts/${P}/agi-ruin#HRDoDnHv8bvoW7oPZ`, `https://www.lesswrong.com/posts/${Q}/x#Introduction01234`].join("\n");
     const cards = [rawPostCard({ _id: P, title: "AGI Ruin: A List of Lethalities", slug: "agi-ruin-a-list-of-lethalities", af: true }), rawPostCard({ _id: Q, title: "An Anchored Post", slug: "x", af: false })];
     const h = createHarness({ families: FAMILIES, extra: [
       postWithText(md),
-      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: [P, Q] } }, { results: cards }, "§9.3"),
-      gqlEntry({ root: "comment", id: "Introduction01234" }, { result: null }, "§13.3"),
+      gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: [P, Q] } }, { results: cards }, "get_links"),
+      gqlEntry({ root: "comment", id: "Introduction01234" }, { result: null }, "get_links"),
     ] });
     const out = await h.call("get_links", { post: BIG, direction: "outgoing" });
     expect(out.text).toContain('• comment_id HRDoDnHv8bvoW7oPZ (AF) on "AGI Ruin: A List of Lethalities" (post_id uMQ3cqWDPHhjtiesc, AF)');
@@ -719,7 +719,7 @@ describe("get_links: link forms the site reads", () => {
     expectClean(h);
   });
 
-  it("¶4.13 a post's links are the links on its page: an address shown as code or as plain text is not one", async () => {
+  it("a post's links are the links on its page: an address shown as code or as plain text is not one", async () => {
     const md = [
       "A [linked page](https://example.com/linked) and https://example.net/bare which the page links.",
       "",
@@ -741,9 +741,9 @@ describe("get_links: link forms the site reads", () => {
 describe("get_links: a post's links are the links on its page", () => {
   const P = "uMQ3cqWDPHhjtiesc";
   const cards = (...rows: { _id: string; title: string; af: boolean }[]) =>
-    gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: rows.map((r) => r._id) } }, { results: rows.map((r) => rawPostCard({ ...r, slug: "x" })) }, "§9.3");
+    gqlEntry({ root: "posts", view: "default", terms: { exactPostIds: rows.map((r) => r._id) } }, { results: rows.map((r) => rawPostCard({ ...r, slug: "x" })) }, "get_links");
 
-  it("¶4.13 every <a href> with text counts, whatever its text, title, address or image: brackets, quotes, angle brackets, a data: image", async () => {
+  it("every <a href> with text counts, whatever its text, title, address or image: brackets, quotes, angle brackets, a data: image", async () => {
     const html = '<p>Previously: <a href="https://www.lesswrong.com/posts/BrainLikeAgi00003/intro">[Intro to brain-like-AGI safety] 3. Two subsystems</a>, '
       + 'as shown<a href="https://example.com/ref1">[1]</a>; the <a href="https://example.com/paper.pdf">[PDF]</a>; '
       + '<a href="https://example.com/e" title=\'The "best" page\'>titled</a>; <a href="https://example.com/g"><img src="https://img.example.org/a b.png" alt="x"></a>; '
@@ -761,7 +761,7 @@ describe("get_links: a post's links are the links on its page", () => {
   it("an old-style debate post's outgoing links say they are its own body's, and that its turns' links are not listed", async () => {
     const post = { ...rawPostRef({ _id: BIG, title: "Many links", slug: "many-links", af: false }), postedAt: "2023-01-01T00:00:00.000Z", user: EY, debate: true,
       contents: { version: "1.0.0", html: '<p>See <a href="https://example.com/x">this</a>.</p>' } };
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "post", id: BIG }, { result: post }, "§12")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "post", id: BIG }, { result: post }, "get_links")] });
     const out = (await h.call("get_links", { post: BIG, direction: "outgoing" })).text;
     expect(out).toContain("Outgoing: 0 forum links, 1 external link (1 site)\nOld-style debate post: these are the links in the post's own body, where the debate editor asked authors to write their first dialogue comment; its page shows the debate turns in its place, and their links are not listed (the turns are in get_post).\n• example.com (1): https://example.com/x");
     expectClean(h);
@@ -769,16 +769,16 @@ describe("get_links: a post's links are the links on its page", () => {
   it("no debate line on any other post's outgoing links", async () => {
     const post = { ...rawPostRef({ _id: BIG, title: "Many links", slug: "many-links", af: false }), postedAt: "2023-01-01T00:00:00.000Z", user: EY, debate: false,
       contents: { version: "1.0.0", html: '<p>See <a href="https://example.com/x">this</a>.</p>' } };
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "post", id: BIG }, { result: post }, "§12")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "post", id: BIG }, { result: post }, "get_links")] });
     expect((await h.call("get_links", { post: BIG, direction: "outgoing" })).text).not.toContain("Old-style debate post");
     expectClean(h);
   });
 
-  // #164: the forum's API returns no current text (null contents) when the current version is not public or missing: its links are
+  // The forum's API returns no current text (null contents) when the current version is not public or missing: its links are
   // unknown, not none.
-  it("#164 a post whose current text the forum's API returns as none: its outgoing links are not listed", async () => {
+  it("a post whose current text the forum's API returns as none: its outgoing links are not listed", async () => {
     const post = { ...rawPostRef({ _id: BIG, title: "Many links", slug: "many-links", af: false }), postedAt: "2023-01-01T00:00:00.000Z", user: EY, debate: false, contents: null };
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "post", id: BIG }, { result: post }, "§12")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "post", id: BIG }, { result: post }, "get_links")] });
     const out = await h.call("get_links", { post: BIG, direction: "outgoing" });
     expect(out.text).toContain("Outgoing: not listed: the forum's API gives logged-out readers no current version of this post.");
     expect(out.text).not.toMatch(/\d+ forum links?, \d+ external links?/);
@@ -786,17 +786,17 @@ describe("get_links: a post's links are the links on its page", () => {
     expectClean(h);
   });
 
-  it("¶4.13 the same, after get_post has stored the post's text: a linked data: image is still a link", async () => {
+  it("the same, after get_post has stored the post's text: a linked data: image is still a link", async () => {
     const html = '<p><a href="https://example.com/linked-image"><img alt="chart" src="data:image/png;base64,iVBORw0KGgo="></a> and <a href="https://example.org/other">other</a></p>';
     const post = rawPostFull({ _id: BIG, title: "Many links", slug: "many-links", af: false, contents: { version: "1.0.0", editedAt: "2023-01-01T00:00:00.000Z", html } });
-    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "post", id: BIG }, { result: post }, "§12")] });
+    const h = createHarness({ families: FAMILIES, extra: [gqlEntry({ root: "post", id: BIG }, { result: post }, "get_links")] });
     const before = await h.call("get_links", { post: BIG, direction: "outgoing" });
     expect((await h.call("get_post", { post: BIG })).isError).toBe(false);
     const after = await h.call("get_links", { post: BIG, direction: "outgoing" });
     for (const out of [before, after]) expect(out.text).toContain("Outgoing: 0 forum links, 2 external links (2 sites)");
   });
 
-  it("¶4.13 an address the page shows as code or plain text is no link; a link inside code is one; a link the page doesn't show is none", async () => {
+  it("an address the page shows as code or plain text is no link; a link inside code is one; a link the page doesn't show is none", async () => {
     const html = '<p>To make a link, write <code>[text](https://example.com/in-span)</code>, or a plain https://example.org/plain.</p>'
       + '<pre><code>[x](https://example.org/in-block)\ncurl https://example.org/bare-in-block</code></pre>'
       + '<p>Real: <a href="https://example.net/real">real</a> and <code><a href="https://example.net/in-code">a linked name</a></code>.</p>'
@@ -808,14 +808,14 @@ describe("get_links: a post's links are the links on its page", () => {
     expect(out.text).not.toMatch(/example\.(com|org)/);
   });
 
-  it("¶4.13 one heading anchor on two posts is two links; a post linked plainly and by an anchor that names no comment is listed once", async () => {
+  it("one heading anchor on two posts is two links; a post linked plainly and by an anchor that names no comment is listed once", async () => {
     const A = "AnchorOnlyPost001";
     const B = "OtherAnchorPost01";
     const html = `<p><a href="https://www.lesswrong.com/posts/${A}/x#Superintelligence">a</a> <a href="https://www.lesswrong.com/posts/${B}/y#Superintelligence">b</a> `
       + `<a href="https://www.lesswrong.com/posts/${A}/x">a again</a></p>`;
     const h = createHarness({ families: FAMILIES, extra: [
       postWithHtml(html), cards({ _id: A, title: "Post A", af: false }, { _id: B, title: "Post B", af: false }),
-      gqlEntry({ root: "comment", id: "Superintelligence" }, { result: null }, "§13.3"),
+      gqlEntry({ root: "comment", id: "Superintelligence" }, { result: null }, "get_links"),
     ] });
     const out = await h.call("get_links", { post: BIG, direction: "outgoing" });
     expect(out.text).toContain("Outgoing: 2 forum links, 0 external links (0 sites)");
@@ -823,7 +823,7 @@ describe("get_links: a post's links are the links on its page", () => {
     expect(out.text).toContain('• "Post B" (post_id OtherAnchorPost01, LW only)');
   });
 
-  it("¶4.13 one comment linked in several forms, or anchored on two posts, is listed once", async () => {
+  it("one comment linked in several forms, or anchored on two posts, is listed once", async () => {
     const C = "HRDoDnHv8bvoW7oPZ";
     const A = "AnchorOnlyPost001";
     const html = `<p><a href="https://www.lesswrong.com/posts/${P}/agi-ruin?commentId=${C}">q</a> <a href="https://www.lesswrong.com/posts/${P}/agi-ruin#${C}">h</a> `
@@ -834,14 +834,14 @@ describe("get_links: a post's links are the links on its page", () => {
     expect(out.text.match(/• comment_id HRDoDnHv8bvoW7oPZ /g)).toHaveLength(1);
   });
 
-  it("¶4.13 a post first linked by an anchor that names no comment is listed at that first link", async () => {
+  it("a post first linked by an anchor that names no comment is listed at that first link", async () => {
     const A = "AnchorOnlyPost001";
     const B = "OtherAnchorPost01";
     const html = `<p><a href="https://www.lesswrong.com/posts/${A}/x#Superintelligence">a</a> <a href="https://www.lesswrong.com/posts/${B}/y">b</a> `
       + `<a href="https://www.lesswrong.com/posts/${A}/x">a again</a></p>`;
     const h = createHarness({ families: FAMILIES, extra: [
       postWithHtml(html), cards({ _id: A, title: "Post A", af: false }, { _id: B, title: "Post B", af: false }),
-      gqlEntry({ root: "comment", id: "Superintelligence" }, { result: null }, "§13.3"),
+      gqlEntry({ root: "comment", id: "Superintelligence" }, { result: null }, "get_links"),
     ] });
     const out = await h.call("get_links", { post: BIG, direction: "outgoing" });
     expect(out.text).toContain('Outgoing: 2 forum links, 0 external links (0 sites)\n• "Post A" (post_id AnchorOnlyPost001, LW only)\n• "Post B" (post_id OtherAnchorPost01, LW only)');
@@ -859,11 +859,11 @@ describe("get_links: a post's links are the links on its page", () => {
     expect(out.text).not.toContain("example.com");
   });
 
-  it("¶4.13 a #<id> link past the twenty comments asked for is not resolved, like any other comment link there", async () => {
+  it("a #<id> link past the twenty comments asked for is not resolved, like any other comment link there", async () => {
     const pad = (i: number) => "Cmnt" + String(i).padStart(13, "0");
     const links = Array.from({ length: 20 }, (_, i) => `<a href="https://www.lesswrong.com/posts/${P}/x/comment/${pad(i)}">c${i}</a>`);
     const html = `<p>${links.join(" ")} <a href="https://www.lesswrong.com/posts/${P}/agi-ruin#noVotesCmnt000001">anchored</a></p>`;
-    const none = Array.from({ length: 20 }, (_, i) => gqlEntry({ root: "comment", id: pad(i) }, { result: null }, "§13.3"));
+    const none = Array.from({ length: 20 }, (_, i) => gqlEntry({ root: "comment", id: pad(i) }, { result: null }, "get_links"));
     const h = createHarness({ families: FAMILIES, extra: [postWithHtml(html), ...none] });
     const out = await h.call("get_links", { post: BIG, direction: "outgoing" });
     expect(out.text).toContain(`• forum link (not resolved): https://www.lesswrong.com/posts/${P}/agi-ruin#noVotesCmnt000001`);
@@ -874,15 +874,15 @@ describe("get_links: a post's links are the links on its page", () => {
 describe("get_links: wiki pages and lenses", () => {
   const ADDITIONAL = FAMILIES;
 
-  it("a lens opens its own text for the outgoing links and its page for the incoming ones (P12)", async () => {
+  it("a lens opens its own text for the outgoing links and its page for the incoming ones", async () => {
     const none = [
-      gqlEntry({ root: "tags", view: "pingbackWikiPages", terms: { tagId: "RkznxXmmh9b5ovdSq" } }, { results: [] }, "§10.2"),
-      gqlEntry({ root: "multiDocuments", view: "pingbackLensPages", terms: { documentId: "RkznxXmmh9b5ovdSq" } }, { results: [] }, "§10.2"),
+      gqlEntry({ root: "tags", view: "pingbackWikiPages", terms: { tagId: "RkznxXmmh9b5ovdSq" } }, { results: [] }, "get_links"),
+      gqlEntry({ root: "multiDocuments", view: "pingbackLensPages", terms: { documentId: "RkznxXmmh9b5ovdSq" } }, { results: [] }, "get_links"),
     ];
     const h = createHarness({ families: ADDITIONAL, extra: none });
     const out = await h.call("get_links", { tag: "bayes-rule-guide", direction: "incoming" });
     expect(out.text.split("\n")[0]).toBe(`get_links — lens "Guide" of "Bayes' rule"`);
-    // ¶3.1.2: the echo says the lens itself was opened; the incoming side is still the page's, and says so
+    // The echo says the lens itself was opened; the incoming side is still the page's, and says so
     expect(out.text).not.toContain("→ page");
     expect(out.text.split("\n")[1]).toBe(`Request: tag → "Bayes' rule" (tag_slug bayes-rule, tag_id RkznxXmmh9b5ovdSq) · lens_slug bayes-rule-guide of page "Bayes' rule" (incoming links are the page's) · direction incoming · limit 10 (default)`);
     expect(out.text).toContain(`No wiki pages match: linking to "Bayes' rule" (tag_slug bayes-rule).`);
@@ -910,11 +910,11 @@ describe("get_links: wiki pages and lenses", () => {
     expect(gqlTexts(lens.forum).at(-1)).toContain('lb: multiDocument(selector: {_id: "BayesGuideLens001"})');
   });
 
-  it("#135 an outgoing link to an admin-only page is named, flagged, through the slug fallback; a lens of one is a backlink, flagged", async () => {
+  it("an outgoing link to an admin-only page is named, flagged, through the slug fallback; a lens of one is a backlink, flagged", async () => {
     // tagsBySlugs keeps the default view, so the forum answers an admin-only slug only through tagBySlug and TagPreview, as the site's
     // link preview does (TagsRepo.getTagWithSummaries filters deleted pages only); pingbackLensPages lists lenses whatever their page.
-    const page = gqlEntry({ root: "tag", id: "56yXXrcxRjrQs6z9R" }, { result: { _id: "56yXXrcxRjrQs6z9R", description: { version: "3.1.0", markdown: "See [the scheme](/w/admin-only-tag)." } } }, "§10.2");
-    const none = gqlEntry({ root: "tags", view: "tagsBySlugs", terms: { slugs: ["admin-only-tag"] } }, { results: [] }, "§10.2, #135");
+    const page = gqlEntry({ root: "tag", id: "56yXXrcxRjrQs6z9R" }, { result: { _id: "56yXXrcxRjrQs6z9R", description: { version: "3.1.0", markdown: "See [the scheme](/w/admin-only-tag)." } } }, "get_links");
+    const none = gqlEntry({ root: "tags", view: "tagsBySlugs", terms: { slugs: ["admin-only-tag"] } }, { results: [] }, "get_links");
     const h = createHarness({ families: ADDITIONAL, extra: [page, none] });
     const out = await h.call("get_links", { tag: "interpretability-ml-and-ai", direction: "outgoing" });
     expect(out.text).toContain('• "Admin Only Tag" (tag_slug admin-only-tag, admin-only (left off posts and out of search))');
@@ -923,8 +923,8 @@ describe("get_links: wiki pages and lenses", () => {
     const lens = rawMdocRef({ _id: "adminLens00000003", slug: "admin-lens-three", title: "Admin lens", tabTitle: "Lens", fieldName: "description", collectionName: "Tags",
       deleted: false, parentTag: rawTagRef({ _id: "adminOnlyTag00001", name: "Admin Only Tag", slug: "admin-only-tag", adminOnly: true }), parentLens: null });
     const back = createHarness({ families: ADDITIONAL, extra: [
-      gqlEntry({ root: "tags", view: "pingbackWikiPages", terms: { tagId: "56yXXrcxRjrQs6z9R" } }, { results: [] }, "§10.2"),
-      gqlEntry({ root: "multiDocuments", view: "pingbackLensPages", terms: { documentId: "56yXXrcxRjrQs6z9R" } }, { results: [lens] }, "§10.2, #135"),
+      gqlEntry({ root: "tags", view: "pingbackWikiPages", terms: { tagId: "56yXXrcxRjrQs6z9R" } }, { results: [] }, "get_links"),
+      gqlEntry({ root: "multiDocuments", view: "pingbackLensPages", terms: { documentId: "56yXXrcxRjrQs6z9R" } }, { results: [lens] }, "get_links"),
     ] });
     const incoming = await back.call("get_links", { tag: "interpretability-ml-and-ai", direction: "incoming" });
     expect(incoming.text).toContain('lens "Admin lens" (lens_slug admin-lens-three) of "Admin Only Tag" (tag_slug admin-only-tag, admin-only (left off posts and out of search))');
@@ -932,8 +932,8 @@ describe("get_links: wiki pages and lenses", () => {
   });
 
   it("a page's description is the text of its outgoing links, and its backlinks continue as a list", async () => {
-    const page = gqlEntry({ root: "tag", id: "56yXXrcxRjrQs6z9R" }, { result: { _id: "56yXXrcxRjrQs6z9R", description: { version: "3.1.0", markdown: "See [AI](/w/ai) and https://example.org/x." } } }, "§10.2");
-    const ai = gqlEntry({ root: "tags", view: "tagsBySlugs", terms: { slugs: ["ai"] } }, { results: [rawTagRef({ _id: "sYm3HiWcfZvrGu3ui", name: "AI", slug: "ai", core: true })] }, "§10.2");
+    const page = gqlEntry({ root: "tag", id: "56yXXrcxRjrQs6z9R" }, { result: { _id: "56yXXrcxRjrQs6z9R", description: { version: "3.1.0", markdown: "See [AI](/w/ai) and https://example.org/x." } } }, "get_links");
+    const ai = gqlEntry({ root: "tags", view: "tagsBySlugs", terms: { slugs: ["ai"] } }, { results: [rawTagRef({ _id: "sYm3HiWcfZvrGu3ui", name: "AI", slug: "ai", core: true })] }, "get_links");
     const h = createHarness({ families: ADDITIONAL, extra: [page, ai] });
     const out = await h.call("get_links", { tag: "interpretability-ml-and-ai", direction: "outgoing" });
     expect(out.text).toContain("Outgoing: 1 forum link, 1 external link (1 site)");

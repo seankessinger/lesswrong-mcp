@@ -7,7 +7,7 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
   scripts: Record<string, string>; dependencies: Record<string, string>; devDependencies: Record<string, string>;
 };
 
-describe("¶9 offline harness", () => {
+describe("offline harness", () => {
   it("the global fetch is the tripwire: any network attempt fails the test", () => {
     expect(globalThis.fetch).toBe(tripwireFetch);
     expect(() => fetch("https://www.lesswrong.com/graphql")).toThrow(
@@ -16,7 +16,7 @@ describe("¶9 offline harness", () => {
   });
 });
 
-describe("¶10 repository", () => {
+describe("repository", () => {
   it("package.json: name, version, module type, licence, Node floor and scripts", () => {
     expect(pkg).toMatchObject({ name: "lesswrong-mcp", version: "1.1.0", private: true, type: "module", license: "MIT", engines: { node: ">=22.12" } });
     expect(pkg.scripts).toEqual({
@@ -34,7 +34,7 @@ describe("¶10 repository", () => {
     expect(lines).toEqual(expect.arrayContaining(["node_modules/", "build/"]));
   });
 
-  it("D16 LICENSE is MIT, Sean Kessinger, 2026", () => {
+  it("LICENSE is MIT, Sean Kessinger, 2026", () => {
     const text = readFileSync("LICENSE", "utf8");
     expect(text.startsWith("MIT License\n")).toBe(true);
     expect(text).toContain("Copyright (c) 2026 Sean Kessinger");
@@ -43,7 +43,7 @@ describe("¶10 repository", () => {
 });
 
 describe("Global Constraints: pinned dependencies", () => {
-  it("C5 exactly the allowed packages, each pinned to an exact version", () => {
+  it("exactly the allowed packages, each pinned to an exact version", () => {
     expect(Object.keys(pkg.dependencies).sort()).toEqual(["zod", "turndown", "diff", "@modelcontextprotocol/server"].sort());
     expect(Object.keys(pkg.devDependencies).sort()).toEqual(
       ["typescript", "@types/node", "@types/turndown", "esbuild", "vitest", "fast-check", "tsx", "graphql", "@anthropic-ai/mcpb", "@modelcontextprotocol/client"].sort(),

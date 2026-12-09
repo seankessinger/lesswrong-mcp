@@ -56,7 +56,7 @@ const EXPECTED_TAGS = [
 ];
 
 describe("toPostRecord", () => {
-  it("¶3.8.1 maps every field of the post list form", () => {
+  it("maps every field of the post list form", () => {
     expect(toPostRecord(AGI)).toEqual({
       id: "uMQ3cqWDPHhjtiesc", title: "AGI Ruin: A List of Lethalities",
       url: "https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities",
@@ -73,7 +73,7 @@ describe("toPostRecord", () => {
     });
   });
 
-  it("¶3.5 ¶3.1.3 a non-AF post links to lesswrong.com and has no AF karma (GLM: afBaseScore 34)", () => {
+  it("a non-AF post links to lesswrong.com and has no AF karma (GLM: afBaseScore 34)", () => {
     expect(toPostRecord(GLM)).toMatchObject({
       url: "https://www.lesswrong.com/posts/R5g8YT25G9DXJJ48n/glm-5-3-sometimes-considers-how-train-time-actions-shape",
       af: false, afKarma: null,
@@ -91,13 +91,13 @@ describe("toPostRecord", () => {
     expect(orphan.authors).toEqual([{ kind: "none", why: "account not publicly visible" }]);
   });
 
-  it("P7 Q116 a hideAuthor post names nobody", () => {
+  it("a hideAuthor post names nobody", () => {
     const anonymous = toPostRecord({ ...SAMPLE, hideAuthor: true, coauthors: [COAUTHOR] });
     expect(anonymous.authors).toEqual([{ kind: "none", why: "author not publicly visible" }]);
     expect(JSON.stringify(anonymous)).not.toMatch(/samplePerson00001|sample[- ]person|sampleCoauthor001|sample[- ]coauthor/i);
   });
 
-  it("Q50.10 P12 tags are the visible tags by relevance, high first, with their number; one-vote stray tags sort last", () => {
+  it("tags are the visible tags by relevance, high first, with their number; one-vote stray tags sort last", () => {
     const rec = toPostRecord(SAMPLE);
     expect(rec.tags).toEqual(EXPECTED_TAGS);
     expect(JSON.stringify(rec)).not.toMatch(/PLANTED|planted/);
@@ -107,7 +107,7 @@ describe("toPostRecord", () => {
     ]);
   });
 
-  it("Q50.25 the excerpt comes from plaintextDescription only when asked, at most 280 characters", () => {
+  it("the excerpt comes from plaintextDescription only when asked, at most 280 characters", () => {
     expect(toPostRecord(AGI).excerpt).toBeUndefined();
     expect(toPostRecord(AGI, { excerpt: true }).excerpt).toBe(EXCERPT_TEXT);
     expect(toPostRecord({ ...AGI, contents: { plaintextDescription: "x".repeat(400) } }, { excerpt: true }).excerpt)
@@ -115,7 +115,7 @@ describe("toPostRecord", () => {
     expect(toPostRecord({ ...AGI, contents: null }, { excerpt: true }).excerpt).toBeUndefined();
   });
 
-  it("Q50.1 Q50.4 Q50.6 Q50.16 score, maxBaseScore, topLevelCommentCount and other stale fields are never carried", () => {
+  it("score, maxBaseScore, topLevelCommentCount and other stale fields are never carried", () => {
     const raw = withExtra(SAMPLE, {
       score: 909090.5, maxBaseScore: 808080, topLevelCommentCount: 707070, totalDialogueResponseCount: 606060,
       afLastCommentedAt: "PLANTED-Q50.6-afLastCommentedAt", modifiedAt: "PLANTED-Q50.6-modifiedAt",
@@ -129,7 +129,7 @@ describe("toPostRecord", () => {
 });
 
 describe("toPostRecord, further cases", () => {
-  it("P12 hidden tags are dropped; wiki-only and placeholder pages stay, wiki-only ones flagged", () => {
+  it("hidden tags are dropped; wiki-only and placeholder pages stay, wiki-only ones flagged", () => {
     const wiki = tag(seedId(201), "A wiki page", "a-wiki-page", { wikiOnly: true });
     const placeholder = tag(seedId(202), "A placeholder", "a-placeholder", { isPlaceholderPage: true });
     const deleted = tag("PLANTEDdeletedTag1", "PLANTED-P12-deleted", "planted-p12-deleted", { deleted: true });
@@ -141,7 +141,7 @@ describe("toPostRecord, further cases", () => {
     expect(JSON.stringify(rec)).not.toMatch(/PLANTED|planted/);
   });
 
-  it("Q50.25 a POST_FULL row has no plaintextDescription key, so it gets no excerpt even when one is asked for", () => {
+  it("a POST_FULL row has no plaintextDescription key, so it gets no excerpt even when one is asked for", () => {
     const full = rawPostFull({ contents: { version: "1.0.0", editedAt: "2022-06-05T22:05:52.224Z", markdown: "A long body." } });
     const rec = toPostRecord(full, { excerpt: true });
     expect(rec.excerpt).toBeUndefined();
@@ -150,7 +150,7 @@ describe("toPostRecord, further cases", () => {
   });
 
   // The forum's stored date moves for every new comment, a draft's too, and no page prints it (commentsNewOperations): no record carries it.
-  it("¶3.8.1 a post record never carries the forum's lastCommentedAt; a blank excerpt is left out", () => {
+  it("a post record never carries the forum's lastCommentedAt; a blank excerpt is left out", () => {
     for (const lastCommentedAt of [null, "2026-10-19T14:02:00.000Z"]) {
       const rec = toPostRecord({ ...AGI, lastCommentedAt, contents: { plaintextDescription: "  \n " } }, { excerpt: true });
       expect("lastCommentedAt" in rec, String(lastCommentedAt)).toBe(false);
@@ -161,7 +161,7 @@ describe("toPostRecord, further cases", () => {
 });
 
 describe("excerptOf", () => {
-  it("Q50.25 at most 280 characters, ending … when cut; single line; none for empty text", () => {
+  it("at most 280 characters, ending … when cut; single line; none for empty text", () => {
     expect(excerptOf(null)).toBeUndefined();
     expect(excerptOf(undefined)).toBeUndefined();
     expect(excerptOf("")).toBeUndefined();
@@ -173,8 +173,8 @@ describe("excerptOf", () => {
   });
 });
 
-describe("postStatus (¶3.8.2)", () => {
-  it("Q50.48 Q50.9 Q112 pinned, frontpage, curated and Best of", () => {
+describe("postStatus", () => {
+  it("pinned, frontpage, curated and Best of", () => {
     expect(postStatus({ ...AGI, sticky: true }).pinned).toBe(true);
     expect(postStatus({ ...AGI, frontpageDate: null }).frontpage).toBe(false);
     expect(postStatus(AGI).frontpage).toBe(true);
@@ -184,7 +184,7 @@ describe("postStatus (¶3.8.2)", () => {
     expect(postStatus({ ...AGI, reviewWinner: null }).bestOf).toBeUndefined();
   });
 
-  it("Q50.49 kinds of post: question, dialogue, debate, event, container, sub-question, group post, unlisted", () => {
+  it("kinds of post: question, dialogue, debate, event, container, sub-question, group post, unlisted", () => {
     expect(postStatus({ ...AGI, question: true }).question).toBe(true);
     expect(postStatus({ ...AGI, collabEditorDialogue: true }).dialogue).toBe(true);
     expect(postStatus({ ...AGI, debate: true }).debate).toBe(true);
@@ -195,7 +195,7 @@ describe("postStatus (¶3.8.2)", () => {
     expect(postStatus({ ...AGI, unlisted: true }).unlisted).toBe(true);
   });
 
-  it("Q117 Q50.6 a linkpost needs a non-empty url; postCategory is never read", () => {
+  it("a linkpost needs a non-empty url; postCategory is never read", () => {
     const withCategory = (url: string | null) => withExtra({ ...AGI, url }, { postCategory: "linkpost" });
     expect(postStatus(withCategory("")).linkUrl).toBeUndefined();
     expect(postStatus(withCategory("   ")).linkUrl).toBeUndefined();
@@ -211,7 +211,7 @@ describe("postStatus (¶3.8.2)", () => {
     ["2007-01-02T00:00:00.000Z", false],
     ["2006-12-31T23:59:59.999Z", false],
     ["2022-01-01T00:00:00.000Z", false],
-  ])("Q115 Q50.8 postedAt %s → placeholder date %s", (postedAt, flag) => {
+  ])("postedAt %s → placeholder date %s", (postedAt, flag) => {
     expect(postStatus({ ...AGI, postedAt }).placeholderDate).toBe(flag);
   });
 
@@ -221,7 +221,7 @@ describe("postStatus (¶3.8.2)", () => {
 });
 
 describe("postStatus, further cases", () => {
-  it("¶3.8.2 curatedDate, bestOf and linkUrl are absent keys when unset, not undefined values", () => {
+  it("curatedDate, bestOf and linkUrl are absent keys when unset, not undefined values", () => {
     const flags = postStatus({ ...AGI, curatedDate: null, reviewWinner: null, url: null });
     for (const key of ["curatedDate", "bestOf", "linkUrl"]) expect(flags).not.toHaveProperty(key);
     expect(Object.keys(postStatus({ ...AGI, url: "https://example.com/" }))).toEqual([
@@ -230,14 +230,14 @@ describe("postStatus, further cases", () => {
     ]);
   });
 
-  it("Q50.49 an empty groupId is not a group post", () => {
+  it("an empty groupId is not a group post", () => {
     expect(postStatus({ ...AGI, groupId: "" }).groupPost).toBe(false);
     expect(postStatus({ ...AGI, groupId: null }).groupPost).toBe(false);
   });
 });
 
-describe("urls (¶3.1.3)", () => {
-  it("Q50.7 post URLs: the AF host for AF posts, LessWrong otherwise; the slug appears only inside the URL", () => {
+describe("urls", () => {
+  it("post URLs: the AF host for AF posts, LessWrong otherwise; the slug appears only inside the URL", () => {
     expect(postUrl({ _id: "uMQ3cqWDPHhjtiesc", slug: "agi-ruin-a-list-of-lethalities", af: true }))
       .toBe("https://www.alignmentforum.org/posts/uMQ3cqWDPHhjtiesc/agi-ruin-a-list-of-lethalities");
     expect(postUrl({ _id: "zHhGa3iQBQcdSifFL", slug: "a-critical-look-at-lean4-1", af: false }))

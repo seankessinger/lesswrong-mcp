@@ -34,7 +34,7 @@ describe("fake clock", () => {
   });
 });
 
-describe("CallContext (¶2.2 step 5, ¶7 cap semantics)", () => {
+describe("CallContext (cap semantics)", () => {
   it("the per-tool request cap from CONFIG; beginRequest counts and then throws CallStopped", () => {
     const clock = createClock(START);
     const ctx = createCallContext("get_post", { now: clock.now });
@@ -109,7 +109,7 @@ describe("CallContext (¶2.2 step 5, ¶7 cap semantics)", () => {
     expect([ctx.requestsUsed, ctx.bytesUsed, isConfirmed("tag", "tagId0000000000001")]).toEqual([1, 10, true]);
   });
 
-  it("Q16 per-request timeout is min(45 s, time left before the 50 s deadline)", () => {
+  it("per-request timeout is min(45 s, time left before the 50 s deadline)", () => {
     const clock = createClock(START);
     const ctx = createCallContext("search", { now: clock.now });
     expect(ctx.requestTimeoutMs()).toBe(45_000);
@@ -131,7 +131,7 @@ describe("CallContext (¶2.2 step 5, ¶7 cap semantics)", () => {
     expect(ctx.stopped).toBe("request cap");
   });
 
-  it("¶7 beginRetry() at the request cap does not throw and leaves requestsUsed: a retry of the same request is not charged", () => {
+  it("beginRetry() at the request cap does not throw and leaves requestsUsed: a retry of the same request is not charged", () => {
     const clock = createClock(START);
     const ctx = createCallContext("get_tag", { now: clock.now });
     ctx.beginRequest();
@@ -143,7 +143,7 @@ describe("CallContext (¶2.2 step 5, ¶7 cap semantics)", () => {
     expect(ctx.requestsUsed).toBe(2);
   });
 
-  it("¶7 beginRetry() after 40 s throws time limit, and past 20 MB throws request cap; it counts no request", () => {
+  it("beginRetry() after 40 s throws time limit, and past 20 MB throws request cap; it counts no request", () => {
     const clock = createClock(START);
     const ctx = createCallContext("get_post", { now: clock.now, maxRequests: 1 });
     ctx.beginRequest();
@@ -210,7 +210,7 @@ describe("CallContext (¶2.2 step 5, ¶7 cap semantics)", () => {
     expect(createCallContext("get_comments", { now: createClock(START).now }).given.size).toBe(0);
   });
 
-  it("P17 only confirmPublic makes Public ids, one kind at a time", () => {
+  it("only confirmPublic makes Public ids, one kind at a time", () => {
     const ctx = createCallContext("get_comments", { now: createClock(START).now });
     expect(ctx.isConfirmed("post", "uMQ3cqWDPHhjtiesc")).toBe(false);
     const id: PublicPostId = ctx.confirmPublic("post", "uMQ3cqWDPHhjtiesc");

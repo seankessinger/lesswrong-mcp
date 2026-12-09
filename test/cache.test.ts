@@ -7,7 +7,7 @@ function clock(start = 0) {
   return { now: () => t, advance: (ms: number) => { t += ms; } };
 }
 
-describe("Lru (¶2.3, C1)", () => {
+describe("Lru", () => {
   it("returns a value until its TTL has passed, counted from insert", () => {
     const c = clock();
     const lru = new Lru<string>({ maxEntries: 10, now: c.now });
@@ -68,7 +68,7 @@ describe("Lru (¶2.3, C1)", () => {
   });
 });
 
-describe("createCaches (¶2.3)", () => {
+describe("createCaches", () => {
   it("namespaces keys and applies each namespace's default TTL", () => {
     const c = clock();
     const lru = new Lru<unknown>({ maxBytes: 1_000_000, now: c.now });
