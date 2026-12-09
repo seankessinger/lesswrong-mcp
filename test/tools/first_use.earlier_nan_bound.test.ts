@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createHarness } from "../support/harness";
 import { gqlEntry, rawPostCard, searchEntry } from "../support/builders";
 
-// No verified use. Two checked candidates; the forum's record of the newer one has an unreadable postedAt (the search hit's
-// date is readable). An anonymous rejected hit dated before both is counted, never named; it should still be counted.
+// With no verified use and two checked candidates, one of whose forum records has an unreadable postedAt (its search hit's
+// date is readable), an anonymous rejected hit dated before both is still counted, never named.
 describe("first_use: one undated candidate record does not erase the earlier-looking count", () => {
   it("counts the anonymous rejected hit dated before every candidate", async () => {
     const P = "zorblax quux";

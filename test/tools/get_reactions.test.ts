@@ -289,7 +289,7 @@ const LIKED_LENS = "likedPageLens0001";
 const UNNAMED_PAGE = "unnamedLikesTag01";
 
 /**
- * L10 (live check 2026-10-24): a page and a lens whose likers carry their user id as `_id`, the shape the forum returned for every
+ * A page and a lens whose likers carry their user id as `_id`, the shape the forum returned for every
  * one of 139 `usersWhoLiked` entries; and a page whose one liker carries no id at all. The users batch drops GONE.
  */
 const liveShapeLikers = (): FixtureEntry[] => {

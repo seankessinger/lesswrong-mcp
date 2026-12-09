@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createHarness } from "../support/harness";
 import { gqlEntry, rawPostCard, searchEntry } from "../support/builders";
 
-// No verified candidate; the newest checked candidate is dropped by the hydrate (not publicly visible). A rejected hit dated
-// after the only shown candidate should not be called "earlier-looking".
+// With no verified candidate, a checked candidate the hydrate drops (not publicly visible) does not count toward the
+// earlier-looking bound: a rejected hit dated after the only shown candidate is not called earlier-looking.
 describe("first_use: with no verified use, a hidden newer candidate does not widen the earlier-looking bound", () => {
   it("does not list a hit dated after every shown candidate as earlier-looking", async () => {
     const P = "zorblax quux";

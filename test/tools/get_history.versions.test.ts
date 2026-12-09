@@ -403,7 +403,7 @@ describe("get_history: the version list", () => {
     expect((await h.call("get_history", { cursor, post: "uMQ3cqWDPHhjtiesc" })).text)
       .toMatch(/^Error \(bad_input\): this cursor was issued for different parameters \(post: cursor has "zHhGa3iQBQcdSifFL", call has "uMQ3cqWDPHhjtiesc"\)/);
     expect((await h.call("get_history", { cursor, sort: "old" })).text).toMatch(/^Error \(bad_input\): this cursor was issued for different parameters \(sort: /);
-    // D1 on every continuation: the stored id is tried again as id and slug; another document holding that slug is not the cursor's.
+    // On every continuation the stored id is tried again as id and slug; another document holding that slug is not the cursor's.
     h.clock.advance(6 * 60_000);   // past the raw-response cache: the document is asked again
     const other = { ...rawPostRef({ _id: "AnotherLeanPost01", title: "Another post", slug: LEAN, af: false }), postedAt: "2025-01-01T00:00:00.000Z", hideAuthor: false, contents: { version: "1.0.0", editedAt: "2025-01-01T00:00:00.000Z" } };
     h.forum.inject({ endpoint: "graphql", when: (b) => b.includes("get_history_req1"), body: JSON.stringify({ data: { p: { result: null }, s: { results: [other] } } }) });

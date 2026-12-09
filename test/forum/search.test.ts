@@ -34,10 +34,10 @@ const emptyResults = (n: number) => JSON.stringify(Array.from({ length: n }, () 
 
 describe("query text", () => {
   it.each([
-    ["Q29 exact phrases are quoted", { phrases: [MESA, ANDOR, RD] }, { text: '"mesa optimizer" "and or" "R D"', simple: false, excludeLocally: false }],
-    ["Q30 query words, a phrase and an exclude", { query: "corrigibility", phrases: [MESA], exclude: ["shutdown"] }, { text: 'corrigibility "mesa optimizer" -shutdown', simple: false, excludeLocally: false }],
-    ["Q30 exclude without phrases switches to advanced mode", { query: "corrigibility", exclude: ["shutdown"] }, { text: "corrigibility -shutdown", simple: false, excludeLocally: false }],
-    ["Q29 every phrase loose: simple mode, exclude applied locally", { phrases: [GPT, GODEL, NEWCOMB], exclude: ["benchmark"] }, { text: "GPT 4.5 Gödel Newcomb's problem", simple: true, excludeLocally: true }],
+    ["exact phrases are quoted", { phrases: [MESA, ANDOR, RD] }, { text: '"mesa optimizer" "and or" "R D"', simple: false, excludeLocally: false }],
+    ["query words, a phrase and an exclude", { query: "corrigibility", phrases: [MESA], exclude: ["shutdown"] }, { text: 'corrigibility "mesa optimizer" -shutdown', simple: false, excludeLocally: false }],
+    ["exclude without phrases switches to advanced mode", { query: "corrigibility", exclude: ["shutdown"] }, { text: "corrigibility -shutdown", simple: false, excludeLocally: false }],
+    ["every phrase loose: simple mode, exclude applied locally", { phrases: [GPT, GODEL, NEWCOMB], exclude: ["benchmark"] }, { text: "GPT 4.5 Gödel Newcomb's problem", simple: true, excludeLocally: true }],
     ["a loose phrase beside an exact one is sent as plain words", { query: "scaling", phrases: [MESA, GPT] }, { text: 'scaling "mesa optimizer" GPT 4.5', simple: false, excludeLocally: false }],
     ["a date sort repeats a loose phrase, so that every word is required", { sort: "old", phrases: [NEWCOMB] }, { text: "Newcomb's problem Newcomb's problem Newcomb's problem Newcomb's problem", simple: true, excludeLocally: false }],
     ["a karma sort repeats it too, beside the query words", { sort: "top", query: "boxes", phrases: [GPT] }, { text: "boxes GPT 4.5 GPT 4.5 GPT 4.5 GPT 4.5", simple: true, excludeLocally: false }],
@@ -205,7 +205,7 @@ describe("createSearch", () => {
   });
 
   it.each([
-    ["Q27 a body that is not JSON", "{not json", "unexpected non-JSON response (possibly bot protection)"],
+    ["a body that is not JSON", "{not json", "unexpected non-JSON response (possibly bot protection)"],
     ["fewer results than queries", "[]", "malformed search response"],
     ["an object instead of an array", JSON.stringify({ hits: [] }), "malformed search response"],
     ["a result that is not an object", "[null]", "malformed search response"],

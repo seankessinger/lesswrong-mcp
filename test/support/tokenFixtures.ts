@@ -1,4 +1,4 @@
-// Hand-made entries for the token-cost golden cases (all names, ids and text invented): each builder returns the fixture entries
+// Hand-made entries for the golden cases of the rules in docs/design.md (all names, ids and text invented): each builder returns the fixture entries
 // one case needs, matched before the families' own (see `extra` in goldenCases.ts).
 import { forestEntries, gqlEntry, searchEntry, rawCommentRef, rawCommentTree, rawPostCard, rawPostFull, rawPostRef, rawRevRow, rawTagRef, rawUserRef } from "./builders";
 import type { FixtureEntry } from "./fixtures";

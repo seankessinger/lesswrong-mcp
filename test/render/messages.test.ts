@@ -162,7 +162,7 @@ describe("footers (: exactly one of four forms)", () => {
       .toBe("End of reachable results: this server reads to about the 2,000th result in this order; narrow with date_from/date_to, or use sort new or old.");
     expect(endDepth(DEPTH_HINT.datesOnly)).toBe("this server reads to about the 2,000th result in this order; narrow with date_from/date_to");
     expect(endDepth(DEPTH_HINT.afOnly)).toBe("this server reads to about the 2,000th result in this order; use af_only to shorten the list");
-    // the description caveat stays the one sentence (C6: the descriptions quote it)
+    // the description caveat stays the one sentence (the descriptions quote it)
     expect(CAVEAT["C-DEPTH"]).toBe("This server reads to about the 2,000th result in this order.");
   });
   it("has the canonical end reasons", () => {

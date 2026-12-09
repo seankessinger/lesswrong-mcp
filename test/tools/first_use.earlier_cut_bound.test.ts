@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createHarness } from "../support/harness";
 import { gqlEntry, rawPostCard, rawUserRef, searchEntry } from "../support/builders";
 
-// No verified candidate; the page is cut by max_tokens so only the first candidates show. A rejected hit dated after every
-// candidate SHOWN (but before a checked candidate cut off the page) should not be called "earlier-looking" on this page.
+// With no verified candidate and a page cut by max_tokens, "earlier-looking" is judged against the candidates the page shows:
+// a rejected hit dated after every shown candidate (though before one cut off the page) is not called earlier-looking.
 describe("first_use: with no verified use, a page cut by max_tokens calls no hit after its candidates earlier-looking", () => {
   it("does not list a hit dated after every shown candidate as earlier-looking", async () => {
     const P = "zorblax quux";

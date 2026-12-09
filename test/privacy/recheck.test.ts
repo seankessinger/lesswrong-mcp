@@ -1,4 +1,4 @@
-// The server's own re-checks of what the forum returns (D1: every row is checked again here, whatever the request asked for).
+// The server's own re-checks of what the forum returns (every row is checked again here, whatever the request asked for).
 // Each test takes a call that already works, makes one document in the forum's answer hidden in one way (rejected, unlisted,
 // deleted, a placeholder, someone else's), replaces its printed name with a `PLANTED-RC-…` marker, and checks that the reply
 // neither shows it nor fails. Every test here was proven by switching its check off: the test must then fail.

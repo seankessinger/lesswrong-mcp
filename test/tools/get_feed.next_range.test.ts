@@ -3,7 +3,7 @@ import { feed, h0 } from "../support/feeds";
 import { printedCursor } from "../support/requests";
 import { gqlEntry, rawPostCard } from "../support/builders";
 
-// a whole-list feed knows its length, yet its `next:` range runs past it (every other whole-set tool clamps it).
+// A whole-list feed knows its length, so its `next:` range stops at the last item, as every other whole-set tool's does.
 describe("get_feed whole-list next range", () => {
   it("dialogues with 13 rows and limit 10: page 1 says next items 11–13, not 11–20", async () => {
     const dl = Array.from({ length: 13 }, (_, i) => rawPostCard({ _id: `dlgProbe${String(i).padStart(9, "0")}`, collabEditorDialogue: true }));

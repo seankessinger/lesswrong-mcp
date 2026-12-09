@@ -3,9 +3,8 @@ import { createHarness } from "../support/harness";
 import { printedCursor } from "../support/requests";
 import { rawCommentList, rawPostRef } from "../support/builders";
 
-// F-r15: list_comments site-wide sort top pages by offset; a comment cut by max_tokens (always the first item of its page)
-// resumes at a stored character offset with no check that the next page's first comment is the one that was cut
-// (the D-r14-1 pattern, guarded for get_feed only).
+// list_comments site-wide sort top pages by offset; a comment cut by max_tokens (always the first item of its page) resumes at a
+// stored character offset only when the next page's first comment is the one that was cut, as get_feed's cut items do.
 const FAMILIES = ["users", "posts", "comments", "lists", "joins"] as const;
 const words = (tag: string, n: number) => Array.from({ length: n }, (_, w) => `${tag}w${w}`).join(" ");
 const mk = (i: number, score: number, n: number) => rawCommentList({

@@ -3,9 +3,9 @@ import { createHarness } from "../support/harness";
 import { gqlEntry, manyTagHitsFor, rawPostCard, searchEntry } from "../support/builders";
 import { printedCursor } from "../support/requests";
 
-// a post by a deleted account whose slug is the query's slug and which is also a search hit,
-// with a title holding none of the query words. Page 1 keeps it (a slug row is exempt from anonymousOffTitle) under the plain
-// search label; a continuation's re-read (stillShown) only exempts rows labelled "found by slug", so it would drop the row.
+// A post by a deleted account whose slug is the query's slug and which is also a search hit, with a title holding none of the
+// query words, is kept wherever its item is listed: a slug row is exempt from anonymousOffTitle on page 1 (under the plain search
+// label) and on a continuation's re-read (stillShown) alike.
 const GONE = { _id: "goneAuthorUser002", slug: "gone-writer", displayName: "Gone Writer", deleted: true, deleteContent: false };
 const FAMS = ["posts", "users", "tags", "sequences", "search", "comments"] as const;
 const POST = "renamedPost000001";
@@ -29,7 +29,7 @@ describe("find: a slug row that is also a search hit, by a deleted account, on a
     expect(all).toContain(`post_id ${POST}`);
   });
 
-  // Controls (pass today): page 1 keeps the row when it fits there; a continuation keeps it when the author is public.
+  // Controls: page 1 keeps the row when it fits there; a continuation keeps it when the author is public.
   it("control: page 1 alone keeps it", async () => {
     const h = createHarness({ families: FAMS, extra: [
       searchEntry({ index: "posts", query: "Zorblat Quixote" }, { hits: [{ objectID: POST, _id: POST, title: "Mesa Notes Revised", authorDisplayName: "Gone Writer" }], nbHits: 1 }, "slug"),

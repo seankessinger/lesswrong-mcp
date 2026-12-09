@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createHarness } from "../support/harness";
 import { gqlEntry, rawPostCard, searchEntry } from "../support/builders";
 
-// No candidate on the page is verified (its published version is not available). A hit dated AFTER the only candidate,
-// which matched the search but not the phrase, should not be listed under "Earlier-looking hits ruled out".
+// With no verified candidate on the page (its published version is not available), only hits dated before a checked candidate
+// are listed under "Earlier-looking hits ruled out"; a hit dated after the only candidate is not.
 describe("first_use: with no verified candidate, only hits dated before a checked candidate are earlier-looking", () => {
   it("a hit dated after every candidate is not called earlier-looking", async () => {
     const P = "zorblax quux";

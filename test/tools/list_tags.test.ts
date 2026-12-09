@@ -409,7 +409,7 @@ describe("list_tags: pages, cursors and hand-offs", () => {
     expect(third.text).toContain("Position: items 7–9");
     expect(third.text).not.toContain("The list changed");
     expect(h.forum.requests.length - sent).toBeLessThanOrEqual(2);
-    // Resolving the given tag is the D1 re-check, and the echo notes of the first page return with it.
+    // Resolving the given tag is the re-check, and the echo notes of the first page return with it.
     expect(third.text).toContain('lens ai-guide → page "AI"');
   });
 

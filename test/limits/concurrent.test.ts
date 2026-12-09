@@ -1,5 +1,5 @@
 // Limits sweep: two tool calls started together, with the real 3 s spacing, over all fixture families.
-// Right behaviour: request starts stay at least 3,000 ms apart across both calls; each call's reply is what it is when run alone
+// Request starts stay at least 3,000 ms apart across both calls; each call's reply is what it is when run alone
 // (unless it says it stopped early), each call sends no more than its own cap; the same call twice at once sends its requests once.
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";

@@ -30,7 +30,7 @@ describe("search under user: no own count tells of the person's anonymous hits",
     const plain = await run(false);
     expect(withAnon.text).not.toContain("ownAnonymous00001");
     expect(plain.text).toContain("ownAnonymous00001");
-    // Right behaviour: no own count that includes the hidden (anonymous) hit under an author filter.
+    // No own count that includes the hidden (anonymous) hit under an author filter.
     expect(withAnon.text).not.toMatch(/of the first 2 hits contain the exact phrase/);
   });
   it("counts only what the page shows: the hits shown that hold the phrase, and on the last page the hits listed in all", async () => {

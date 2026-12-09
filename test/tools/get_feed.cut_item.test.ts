@@ -4,9 +4,9 @@ import { printedCursor } from "../support/requests";
 import { gqlEntry, rawCommentList, rawPostCard } from "../support/builders";
 import { recentDiscussionSamePost } from "../support/tokenFixtures";
 
-// A comment cut by max_tokens continues at a character offset; when the popular_comments list is read again
-// (its 2-minute cache expired) and the cut comment is gone, the offset is applied to the NEXT comment, whose text then shows
-// headless, as if it were the rest of the cut comment.
+// A comment cut by max_tokens continues at a character offset. When the popular_comments list is read again (its 2-minute
+// cache expired) and the cut comment is gone, the offset is not applied to the comment that now comes next: that comment
+// starts with its own header.
 describe("get_feed popular_comments: a sliced comment that left the list", () => {
   it("the continuation does not show another comment's text from the middle", async () => {
     const mk = (i: number, who: string) => rawCommentList({

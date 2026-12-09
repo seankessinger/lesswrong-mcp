@@ -259,7 +259,7 @@ describe("find", () => {
       searchEntry({ index: "tags", query: "Superintelligence", page: 0, hitsPerPage: 10, facetFilters: [] }, { hits: [{ objectID: page._id, _id: page._id, name: page.name }], nbHits: 1 }, "find"),
       searchEntry({ index: "tags", query: "Superintelligence", page: 0, hitsPerPage: 3, facetFilters: [["wikiOnly:true"]] }, { hits: [], nbHits: 0 }, "find"),
       gqlEntry({ root: "tag", id: page._id }, { result: page }, "find"),
-      // the word tried as an id (D1: a missing and a hidden id read alike) and as a slug (the catch-alls: no page has it in this case)
+      // the word tried as an id (a missing and a hidden id read alike) and as a slug (the catch-alls: no page has it in this case)
       { source: "find", match: { root: "tag", id: "Superintelligence" }, error: { message: "app.missing_document" } },
       { source: "find", match: { root: "multiDocument", id: "Superintelligence" }, error: { message: "app.missing_document" } },
     ]);
@@ -1027,7 +1027,7 @@ describe("find: the best match in full, three runners-up compact, the rest minim
     // Every candidate names the person with their label (spec §4: people always print in full): 5 items × 10 candidates.
     expect(out.match(/\(user_slug tc-writer-1\)/g)).toHaveLength(50);
     expect(out.match(/"Writer One"/g)).toHaveLength(50);
-    // The search request is the one v1.0.0 sent: one query per item, page 0, 10 hits each; and one hydrate of all 50 ids.
+    // One search request with one query per item, page 0, 10 hits each; and one hydrate of all 50 ids.
     expect(paramsOf(h)).toEqual(titles.map((query) => ({ indexName: "posts", query, page: 0, hitsPerPage: 10, highlightPreTag: expect.anything(), highlightPostTag: expect.anything() })));
     expect(h.forum.requests.map((r) => r.endpoint)).toEqual(["search", "graphql"]);
     expectClean(h);

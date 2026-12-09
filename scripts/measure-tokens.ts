@@ -15,7 +15,7 @@ import { installTripwire } from "../test/support/tripwire";
 /** The name of a case in `GOLDEN`. */
 export type GoldenCaseRef = string;
 
-/** The cases whose replies are measured: the hand-made cases added for the rules in docs/design.md, then golden cases those rules shorten. */
+/** The cases whose replies are measured: the hand-made cases for the rules in docs/design.md, then golden cases those rules shorten. */
 export const MEASURED_CASES: readonly GoldenCaseRef[] = [
   "list_posts ten authors",
   "list_posts ten posts",

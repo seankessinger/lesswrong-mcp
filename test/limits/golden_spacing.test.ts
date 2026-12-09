@@ -1,5 +1,5 @@
 // Limits sweep: every golden case (first page and its continuation) run with the real 3 s spacing.
-// Right behaviour: each call sends at most its tool's cap of requests, consecutive request starts are at least 3,000 ms apart
+// Each call sends at most its tool's cap of requests, consecutive request starts are at least 3,000 ms apart
 // (also across the first call and its continuation), no reply is an internal error, and the replies are the same as with
 // spacing 0 (the spacing alone never brings a call to its 40 s mark on these fixtures).
 import { describe, expect, it } from "vitest";

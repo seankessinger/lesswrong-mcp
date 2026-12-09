@@ -251,7 +251,7 @@ describe("schemaCheck: and the report", () => {
   });
 
   it("typeViolations works on a document that fails validation: an undefined spread or a fragment cycle skips the inlined walk", () => {
-    // (a) A spread with no definition used to throw a TypeError when the walk inlined it.
+    // (a) A spread with no definition is skipped, not inlined.
     const undefinedSpread = parse('query t { c: comment(selector: {_id: "HRDoDnHv8bvoW7oPZ"}) { result { ...NOPE } } }');
     expect(typeViolations(undefinedSpread)).toEqual([]);
     // (b) Two fragments that spread each other never finished inlining.
@@ -287,7 +287,7 @@ describe("template catalog: coverage", () => {
 });
 
 describe("template catalog: every template, every rule", () => {
-  it.each(CATALOG.map((e) => [e.name, e] as const))("schema R1–R12 %s validates against the forum schema and passes every rule", (_name, entry) => {
+  it.each(CATALOG.map((e) => [e.name, e] as const))("%s validates against the forum schema and passes every rule", (_name, entry) => {
     const ops = entry.build();
     expect(ops.length).toBeGreaterThan(0);
     for (const o of ops) {

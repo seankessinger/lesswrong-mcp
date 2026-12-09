@@ -32,7 +32,7 @@ const PHRASES: readonly { mechanism: string; tools: readonly ToolName[]; texts: 
   { mechanism: "tag relevance (lists)", tools: ["list_posts"], texts: ["tag_relevance (needs tag: the tag's relevance score on the post, not quality)"] },
   { mechanism: "page types (get_tag)", tools: ["get_tag"], texts: ["wiki-only page, which the site doesn't offer as a tag, though it can hold posts, or placeholder page"] },
   // /tags/all redirects to /wikitags/all, grouped by core tag; wiki-only pages hold posts tagged before; placeholders are not yet created.
-  // Many wiki-only pages were created wiki-only (Arbital imports, the site's "wiki page" option), so "no longer" was false of them.
+  // Many wiki-only pages were created wiki-only (Arbital imports, the site's "wiki page" option), not demoted from tags.
   // The site's tag pickers leave wiki-only pages out (AddTagButton, TagMultiselect), but the API and the parent-tag cascade can
   // still apply one, and many were created wiki-only: "the site doesn't offer" is what holds.
   { mechanism: "list_tags pages", tools: ["list_tags"], texts: ["(about 1,010), alphabetically.", "(articles the site doesn't offer as tags, though some hold posts)", "Placeholder pages (pages not yet created) are not listed"] },

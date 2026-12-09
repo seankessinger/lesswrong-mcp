@@ -1,6 +1,6 @@
 // Limits sweep: every golden case (first page, and its continuation) stopped at each of its requests in turn, by a session window
 // (politeness_cap) and by the 40 s mark (slow answers).
-// Right behaviour: a call stopped before a request it would have sent never ends as if complete: the reply is the error
+// A call stopped before a request it would have sent never ends as if complete: the reply is the error
 // (politeness_cap / timeout), or the page says it stopped (`Stopped early (time limit)` / `Partial: … (politeness_cap: …)`)
 // and, where it lists results, gives a cursor or a way on. No request starts at or after the call's 40 s mark, no reply is an
 // internal error, and a politeness_cap message names the window's true count.
