@@ -1,8 +1,8 @@
 // Layer 3. The shared wording of what the server says besides record data (footers and notes, the match line and cut
 // markers, number format and approximation notations, flags, caveats, the error prefix, empty results and `Partial:`
 // lines), kept here; the masked-person labels are also the Person type's values (domain/visibility.ts, domain/posts.ts).
-// Tests assert these strings; a description sentence cut because one of these lines states it is listed in
-// docs/superpowers/description-cuts.md. A tool's own lines live in its file. Free text
+// Tests assert these strings; a description leaves out a sentence only when one of these lines states it (docs/design.md §7).
+// A tool's own lines live in its file. Free text
 // that goes inside a message passes `oneLine` (forum content is quoted data); everything else is built from numbers, ids
 // and the caller's own already-clean words. Pure: no I/O, never throws.
 import { CONFIG } from "../config";

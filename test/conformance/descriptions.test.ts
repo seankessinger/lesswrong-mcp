@@ -15,7 +15,7 @@ const has = (tools: readonly ToolName[], text: string) => { for (const t of tool
 /**
  * ¶9.3: canonical sentences keyed by mechanism; every tool that uses the mechanism contains them. A description keeps what
  * chooses the tool and shapes the first call; a quirk the reply or an error states when it happens is cut from the description
- * (docs/superpowers/description-cuts.md), and "the lines that carry cut sentences" below pins that line instead: C-DEPTH and
+ * (docs/design.md §7), and "the lines that carry cut sentences" below pins that line instead: C-DEPTH and
  * C-DRIFT (the footers), C-SEARCH and C-EVENTS (each page's notes), the feeds' definitions (each get_feed Request line).
  */
 const PHRASES: readonly { mechanism: string; tools: readonly ToolName[]; texts: readonly string[] }[] = [
@@ -42,7 +42,7 @@ const PHRASES: readonly { mechanism: string; tools: readonly ToolName[]; texts: 
   { mechanism: "core groupings", tools: ["list_tags"], texts: ["all the tags grouped under it, in the forum's order"] },
   // The 7 core tags, spelled as the slugs list_tags accepts (CONFIG.coreTags).
   { mechanism: "core tags (list_tags)", tools: ["list_tags"], texts: ["(rationality, ai, world-modeling, world-optimization, practical, community, site-meta)"] },
-  // Rules moved into errors (docs/superpowers/description-cuts.md, Task 3): the shortened wording stays.
+  // Rules moved into errors (docs/design.md §7): the shortened wording stays.
   { mechanism: "find items", tools: ["find"], texts: ["items: 1–5 {kind, query}, each resolved alone", "or \"item:N\" for item N's best match)"] },
   { mechanism: "first_use forms", tools: ["first_use"], texts: ["forms: the phrase and other forms ("] },
   { mechanism: "get_links sort", tools: ["get_links"], texts: ["sort: top (karma), new, old."] },
@@ -164,7 +164,7 @@ describe("description conformance (¶4, ¶9.3, C6)", () => {
     }
   });
   // Each sentence cut from a description because a reply or error line states it when it matters
-  // (docs/superpowers/description-cuts.md): that line keeps stating it.
+  // (docs/design.md §7): that line keeps stating it.
   it("the lines that carry cut description sentences still state them", () => {
     expect(footerText({ kind: "reachable", reason: END_DEPTH })).toBe("End of reachable results: this server reads to about the 2,000th result in this order.");
     expect(CAVEAT["C-DEPTH"]).toBe("This server reads to about the 2,000th result in this order.");
